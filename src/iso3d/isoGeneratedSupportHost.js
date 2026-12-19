@@ -1,8 +1,12 @@
+import { isoVerticalSupport } from './isoVerticalSupport.js';
+
 /** A generated node restraint is tied to an actual adjacent member endpoint.
  * Directional restraints must match the existing editor tangent, never an arbitrary crossing.
  */
 export function generatedSupportHost(node, spans, nodes) {
-  const axis=/^(?:GUIDE|STOP)_([XYZ])$/.exec(String(node.restraint))?.[1]??null;
+  const preset = isoVerticalSupport(node.meta?.isoSupport?.preset);
+  const axis = preset?.guide || preset?.stop || ['GUIDE','STOP','GUIDE_STOP'].includes(node.meta?.isoSupport?.preset) ? node.meta?.isoSupport?.tangentAxis
+    : /^(?:GUIDE|STOP)_([XYZ])$/.exec(String(node.restraint))?.[1] ?? null;
   const choices=spans.filter(s=>s.startNodeId===node.id||s.endNodeId===node.id).map(s=>{
     const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId);
     if(!a||!b)return null;

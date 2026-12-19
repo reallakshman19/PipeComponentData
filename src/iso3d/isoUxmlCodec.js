@@ -48,7 +48,8 @@ export function isoDocToUxmlGraph(doc, { idNamespace = 'iso3d' } = {}) {
   const anchors = doc.nodes.map((n, i) => {
     const pt = [n.x, n.y, n.z].map((c) => Number(c));
     if (pt.some((c) => !Number.isFinite(c))) throw Error(`Invalid coordinate on node ${n?.id ?? i}.`);
-    const hasSup = Boolean((n.restraint && n.restraint !== 'FREE') || n.meta?.contacts?.length || n.meta?.springs);
+    const hasSup = Boolean((n.restraint && n.restraint !== 'FREE') || n.meta?.contacts?.length || n.meta?.springs
+      || n.meta?.isoSupport?.preset && n.meta.isoSupport.preset !== 'FREE');
     return cleanJson({
       id: String(n.id),
       componentId: `ISO3D_NODE:${n.id}`,
@@ -111,6 +112,7 @@ export function isoDocToUxmlGraph(doc, { idNamespace = 'iso3d' } = {}) {
         activeNodeId: doc.activeNodeId ?? doc.nodes[0]?.id ?? 'N1',
         selectedNodeId: doc.selectedNodeId ?? null,
         selectedSegmentId: doc.selectedSegmentId ?? null,
+        ...(doc.caseInputs?{caseInputs:doc.caseInputs}:{}),
         activeDefaults: doc.activeDefaults ?? { diameter: null, thickness: null, schedule: null, catalogRowId: null, material: null, process: {} },
       },
     }),

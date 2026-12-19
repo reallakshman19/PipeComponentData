@@ -5,18 +5,21 @@ import {
   createEmptyIsoDoc,
   extricateRouteFromNode,
 } from '../../../src/iso3d/isoRouteModel.js';
-import {defaultIsoGestureSettings,normalizeIsoGestureSettings} from './isoGestureSettings.js';
+import {defaultIsoGestureSettings,normalizeIsoGestureSettings,normalizeIsoDefaultPipeClass} from './isoGestureSettings.js';
 import { createDefaultCamera, fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { applyAutoFittingsAtNode } from '../../../src/iso3d/isoAutoFitting.js';
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { applySegmentProcessProperties, applyNodeSupport } from '../../../src/iso3d/isoProcessAndSupportModel.js';
+import { normalizeIsoSelection } from './isoSelection.js';
 
 export function createInitialIso3dState() {
   return {
     doc: createEmptyIsoDoc(),
     camera: createDefaultCamera(),
+    drawingUpAxis: 'Z',
+    defaultPipeClass: '',
     editMode: false,
-    toolMode: 'DRAW',
+    toolMode: 'PICK',
     gestureSettings:defaultIsoGestureSettings(),
     drawType: 'PIPE',
     lastDrawerTab: 'spec',
@@ -24,7 +27,8 @@ export function createInitialIso3dState() {
     autoFittings: true,
     elbowRatioD: 1.5,
     stepperMode: 'seg',
-    drawExpanded: false,
+    sidePanelHidden: false,
+    fittingPreferences: {},
     procSection: 'pt',
     splitFraction: 0.5,
     lockedAxis: 'AUTO',
@@ -36,8 +40,6 @@ export function createInitialIso3dState() {
     rangeUnit: 'mm',
     resizeFixedEnd:'start',
     activeDrawer: null, // 'spec' | 'edit' | 'process' | 'support' | 'solver' | null
-    supportTargetNodeId: 'N1',
-    processTargetSegId: null,
     cascadeDownstream: true,
     errorBanner: null,
     infoBanner: null,
@@ -132,11 +134,12 @@ export function serializeIso3dSession(isoState) {
     schema: ISO3D_SKETCH_SCHEMA,
     doc: { ...isoState.doc, history: { past: [], future: [] } },
     camera: isoState.camera,
+    drawingUpAxis: isoState.drawingUpAxis,
+    defaultPipeClass: normalizeIsoDefaultPipeClass(isoState.defaultPipeClass),
     gestureSettings:normalizeIsoGestureSettings(isoState.gestureSettings),
     rangeLengthInput: isoState.rangeLengthInput,
     rangeUnit: isoState.rangeUnit,
     resizeFixedEnd:isoState.resizeFixedEnd,
-    rangeAddLengthMm:isoState.rangeAddLengthMm,
     lockedAxis: isoState.lockedAxis,
     draftPlane: isoState.draftPlane,
     draftElevationMm: isoState.draftElevationMm,
@@ -145,6 +148,8 @@ export function serializeIso3dSession(isoState) {
     cascadeDownstream: isoState.cascadeDownstream,
     editMode: Boolean(isoState.editMode),
     selectionColor: isoState.selectionColor ?? '#facc15',
+    sidePanelHidden: isoState.sidePanelHidden === true,
+    fittingPreferences: isoState.fittingPreferences,
     colorMode: isoState.overlay?.colorMode ?? 'stress',
     autoFittings: isoState.autoFittings !== false,
     elbowRatioD: isoState.elbowRatioD ?? 1.5,
@@ -155,13 +160,14 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
   if (!saved || saved.schema !== ISO3D_SKETCH_SCHEMA || !saved.doc) return baseState;
   return {
     ...baseState,
-    doc: { ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } },
+    doc: normalizeIsoSelection({ ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } }),
     camera: { ...createDefaultCamera(), ...(saved.camera ?? {}) },
+    drawingUpAxis: saved.drawingUpAxis === 'Y' ? 'Y' : 'Z',
+    defaultPipeClass: normalizeIsoDefaultPipeClass(saved.defaultPipeClass),
     gestureSettings:normalizeIsoGestureSettings(saved.gestureSettings),
     rangeLengthInput: saved.rangeLengthInput ?? baseState.rangeLengthInput,
     rangeUnit: saved.rangeUnit ?? baseState.rangeUnit,
     resizeFixedEnd:saved.resizeFixedEnd==='end'?'end':'start',
-    rangeAddLengthMm:saved.rangeAddLengthMm,
     lockedAxis: saved.lockedAxis ?? 'AUTO',
     draftPlane: saved.draftPlane ?? '3D',
     draftElevationMm: Number.isFinite(saved.draftElevationMm) ? saved.draftElevationMm : 0,
@@ -170,6 +176,8 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
     cascadeDownstream: saved.cascadeDownstream !== false,
     editMode: Boolean(saved.editMode),
     selectionColor: /^#[0-9a-fA-F]{6}$/.test(saved.selectionColor ?? '') ? saved.selectionColor : '#facc15',
+    sidePanelHidden: saved.sidePanelHidden === true,
+    fittingPreferences: saved.fittingPreferences ?? {},
     overlay: { ...baseState.overlay, colorMode: saved.colorMode ?? baseState.overlay.colorMode },
     autoFittings: saved.autoFittings !== false,
     elbowRatioD: saved.elbowRatioD === 1 ? 1 : 1.5,

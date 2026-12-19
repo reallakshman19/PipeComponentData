@@ -1,183 +1,176 @@
-/** Disambiguated touch & pointer controller for 3D Iso Canvas (Tap/Drag/Orbit/LongPress/DoubleTap). */
-
-import {normalizeIsoGestureSettings} from './isoGestureSettings.js';
+import { normalizeIsoGestureSettings } from './isoGestureSettings.js';
 import { screenDeltaToWorldAxis } from '../../../src/iso3d/isoCamera.js';
 import { canDragDrawNode } from '../../../src/iso3d/isoEditGuard.js';
-import { bindIsoDesktopActions, hitAtCanvasEvent, viewDims } from './isoDesktopActions.js';
+import { bindIsoDesktopActions } from './isoDesktopActions.js';
+import { hitAtCanvasEvent, viewDims } from './isoCanvasHit.js';
+import { isoCtrlDragNode } from './isoCanvasGestureActions.js';
 
-const DOUBLE_TAP_PX = 24;
+const DOUBLE_TAP_PX = 18;
+const hitKey = hit => `${hit.kind}:${hit.seg?.id ?? hit.node?.id ?? ''}:${hit.role ?? ''}`;
 
-
-/** Bind unified mobile touch & desktop mouse/wheel gestures onto #iso3d-svg host. */
-export function bindIsoPointerController(canvasHost, getCtx, handlers) {
-  if (!canvasHost || canvasHost.dataset.isoPointerBound === 'true') return;
-  canvasHost.dataset.isoPointerBound = 'true';
-
-  let activePtr = null, lastTap = { time: 0, x: 0, y: 0 }, lastDoubleTs = 0;
-  const activeIds = new Map();
-  let multi = null, suppressUntilAllUp = false;
-  const cancel = () => {
-    clearTimer(); activePtr = null; multi = null;
-    activeIds.clear(); suppressUntilAllUp = false;
-    lastTap = { time: 0, x: 0, y: 0 };
-    handlers.onDragPreview(null);
-  };
-  canvasHost._isoCancelPointer = cancel;
+export function bindIsoPointerController(host, getCtx, handlers) {
+  if (!host || host.dataset.isoPointerBound === 'true') return;
+  host.dataset.isoPointerBound = 'true';
   const lifecycle = new AbortController();
-  window.addEventListener('blur',cancel,{signal:lifecycle.signal});
-  canvasHost._isoDisposePointer=()=>lifecycle.abort();
-  const pair = () => {
-    const [a,b] = [...activeIds.values()];
-    return a && b ? { x:(a.x+b.x)/2, y:(a.y+b.y)/2, d:Math.hypot(a.x-b.x,a.y-b.y) } : null;
-  };
-  const clearTimer = () => { if (activePtr?.timer) clearTimeout(activePtr.timer); };
-
-  canvasHost.addEventListener('pointerdown', (e) => {
-    if (e.target?.closest?.('.iso-canvas-hud')) return;
-    const mouseNav=e.pointerType==='mouse'&&(e.button===1||e.button===2);
-    if(mouseNav)e.preventDefault();
-    if(e.button===2)canvasHost._isoRightDrag=false;
-    activeIds.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if (activeIds.size > 1) {
-      clearTimer(); activePtr = null; handlers.onDragPreview(null);
-      suppressUntilAllUp = true;
-      multi = { ...pair(), camera:{...getCtx().iso.camera} };
-      try { canvasHost.setPointerCapture?.(e.pointerId); } catch {}
-      return;
-    }
-    if (suppressUntilAllUp) return;
-    const h = hitAtCanvasEvent(canvasHost, getCtx, e);
-    if (!h) return;
-    const { ctx: { iso }, hit } = h;
-
-    clearTimer();
+  const pointers = new Map();
+  let pointer = null, pending = null, multi = null, waitForAllUp = false;
+  let heldPosition = null;
+  const clearHold = () => clearTimeout(pointer?.hold);
+  const clearTap = () => { clearTimeout(pending?.timer); pending = null; };
+  const cancel = () => {
+    clearHold(); clearTap(); pointer = null; multi = null;
+    pointers.clear(); waitForAllUp = false;
     handlers.onDragPreview(null);
-    const startCamera = structuredClone(iso.camera);
-    const isActiveNode = canDragDrawNode(iso, hit);
+  };
+  host._isoCancelPointer = cancel;
+  host._isoCancelPendingTap = clearTap;
+  // A dock resize can happen between taps. Clear a running drag while leaving the pending tap intact.
+  host._isoCancelActivePointer = () => { if (pointers.size) cancel(); };
+  host._isoDisposePointer = () => { cancel(); lifecycle.abort(); };
+  window.addEventListener('blur', cancel, { signal:lifecycle.signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); }, { signal:lifecycle.signal });
+  const captureEvents = { capture:true, signal:lifecycle.signal };
+  document.addEventListener('pointerdown', () => { heldPosition = null; }, captureEvents);
+  document.addEventListener('click', event => {
+    if (!heldPosition || event.detail===0) return;
+    const { x, y } = heldPosition;
+    heldPosition = null;
+    if (Math.hypot(event.clientX-x,event.clientY-y)>DOUBLE_TAP_PX) return;
+    // Releasing a hold can synthesize a click on a HUD button that moved under the finger.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, captureEvents);
 
-    activePtr = {
-      id: e.pointerId, button:e.button, nav:mouseNav, settings:normalizeIsoGestureSettings(iso.gestureSettings),
-      startX: e.clientX,
-      startY: e.clientY,
-      hit,
-      dragMode: mouseNav?(e.button===1?'pan':'orbit'):isActiveNode ? 'draw' : 'orbit',
-      moved: false,
-      longPressed: false,
-      startCamera, docNodes:iso.doc.nodes, docSegments:iso.doc.segments, preview:null,
-      timer: setTimeout(() => {
-        if (!activePtr || activePtr.moved || mouseNav) return;
-        activePtr.longPressed = true;
-        if (hit.kind === 'segment') handlers.onLongPressSegment(hit.seg.id);
-        else if (hit.kind === 'node') handlers.onDoubleTapSupportNode(hit.node.id);
-        else if (iso.doc.selectedSegmentId) handlers.onLongPressSegment(iso.doc.selectedSegmentId);
-        else if (iso.doc.segments.length) handlers.onLongPressSegment(iso.doc.segments.at(-1).id);
-      }, normalizeIsoGestureSettings(iso.gestureSettings).holdMs),
-    };
-    canvasHost.setPointerCapture?.(e.pointerId);
-  });
-
-  canvasHost.addEventListener('pointermove', (e) => {
-    if (activeIds.has(e.pointerId)) activeIds.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if (multi && activeIds.size >= 2) {
-      const p=pair(), camera=multi.camera, rect=canvasHost.getBoundingClientRect();
-      if (multi.d>0 && p.d>0) {
-        const zoom=Math.max(0.01,Math.min(2.5,camera.zoom*p.d/multi.d)), ratio=zoom/camera.zoom;
-        const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
-        handlers.onOrbitCamera({zoom,panX:p.x-cx-(multi.x-cx-(camera.panX||0))*ratio,
-          panY:p.y-cy-(multi.y-cy-(camera.panY||0))*ratio});
-      }
-      return;
-    }
-    if (!activePtr || e.pointerId !== activePtr.id) return;
-    const dx = e.clientX - activePtr.startX;
-    const dy = e.clientY - activePtr.startY;
-    if (!activePtr.moved && Math.hypot(dx, dy) >= activePtr.settings.moveSlopPx) {
-      activePtr.moved = true;
-      if(activePtr.button===2)canvasHost._isoRightDrag=true;
-      clearTimer();
-    }
-    if (!activePtr.moved || activePtr.longPressed) return;
-
-    const { iso, proj } = getCtx();
-    if (activePtr.dragMode === 'draw') {
-      const startNode = activePtr.hit.node;
-      const svg = canvasHost.querySelector('#iso3d-svg');
-      const rect = svg?.getBoundingClientRect();
-      const [vw, vh] = viewDims(svg, proj);
-      const viewScale = rect?.width && rect?.height ? 1 / (Math.min(rect.width / vw, rect.height / vh) || 1) : 1;
-      const res = screenDeltaToWorldAxis(dx * viewScale, dy * viewScale, iso.camera, {
-        lockedAxis: iso.lockedAxis,
-        stepMm: activePtr.settings.stepMm,
-        minScreenPx: activePtr.settings.moveSlopPx*viewScale,
-      });
-      if (res) {
-        activePtr.preview = {
-          fromNodeId: startNode.id,
-          from: [startNode.x, startNode.y, startNode.z],
-          to: [startNode.x + res.delta3d[0], startNode.y + res.delta3d[1], startNode.z + res.delta3d[2]],
-          axis: res.axis,
-          lengthMm: res.lengthMm,
-        };
-        handlers.onDragPreview(activePtr.preview);
-      } else { activePtr.preview = null; handlers.onDragPreview(null);
-      }
-      return;
-    }
-
-    const baseCam = activePtr.startCamera;
-    if(activePtr.dragMode==='pan'){handlers.onOrbitCamera({panX:(baseCam.panX||0)+dx,panY:(baseCam.panY||0)+dy});return;}
-    handlers.onOrbitCamera({
-      yawDeg: baseCam.yawDeg - dx * 0.45,
-      pitchDeg: Math.max(-89, Math.min(89, baseCam.pitchDeg + dy * 0.45)),
-    });
-  });
-
-  const finishPointer = (e) => {
-    activeIds.delete(e.pointerId);
-    if (suppressUntilAllUp) { if (!activeIds.size) { multi=null; suppressUntilAllUp=false; } return; }
-    if (!activePtr || e.pointerId !== activePtr.id) return;
-    clearTimer();
-    const cur = activePtr;
-    activePtr = null;
-    try { canvasHost.releasePointerCapture?.(e.pointerId); } catch {}
-
-    if (cur.longPressed || cur.nav) return;
-    const { iso } = getCtx();
-    if (cur.moved) {
-      if (cur.dragMode === 'draw' && cur.preview && iso.editMode && iso.doc.nodes===cur.docNodes && iso.doc.segments===cur.docSegments) handlers.onCommitDragLeg(cur.preview);
-      else handlers.onDragPreview(null);
-      return;
-    }
-
-    const now = Date.now();
-    const isDouble = (now - lastTap.time) <= cur.settings.doubleTapMs
-      && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= DOUBLE_TAP_PX;
-    lastTap = isDouble ? { time: 0, x: 0, y: 0 } : { time: now, x: e.clientX, y: e.clientY };
-
-    if (isDouble) {
-      lastDoubleTs = now;
-      if (cur.hit.kind === 'node') handlers.onDoubleTapSupportNode(cur.hit.node.id);
-      else if (cur.hit.kind === 'segment') handlers.onDoubleTapSupportSegment(cur.hit.seg.id, cur.hit.t);
-      return;
-    }
-
-    if (cur.hit.kind === 'segment') handlers.onSelectSegment(cur.hit.seg.id);
-    else if (cur.hit.kind === 'node') handlers.onSelectNode(cur.hit.node.id);
+  const pinchPose = () => {
+    const [a,b] = pointers.values();
+    return { x:(a.x+b.x)/2, y:(a.y+b.y)/2, d:Math.hypot(a.x-b.x,a.y-b.y) };
   };
 
-  canvasHost.addEventListener('pointerup', finishPointer);
-  canvasHost.addEventListener('pointercancel', cancel);
-  canvasHost.addEventListener('lostpointercapture', e => { if (activeIds.has(e.pointerId)) cancel(); });
-  canvasHost.addEventListener('keydown', e => { if (e.key==='Escape') cancel(); });
-  canvasHost.addEventListener('focusout', e => { if (!canvasHost.contains(e.relatedTarget)) cancel(); });
-
-  canvasHost.addEventListener('dblclick', (e) => {
-    if (Date.now() - lastDoubleTs < 450 || e.target?.closest?.('.iso-canvas-hud')) return;
-    const hit = hitAtCanvasEvent(canvasHost, getCtx, e)?.hit;
-    if (!hit) return;
-    if (hit.kind === 'node') handlers.onDoubleTapSupportNode(hit.node.id);
-    else if (hit.kind === 'segment') handlers.onDoubleTapSupportSegment(hit.seg.id, hit.t);
+  host.addEventListener('pointerdown', event => {
+    const pipeButton=event.target?.closest?.('[data-iso-bubble="pipe"]');
+    if (!pipeButton && event.target?.closest?.('.iso-canvas-hud, [data-iso-view-note]') || event.button > 2) return;
+    const h = hitAtCanvasEvent(host, getCtx, event);
+    if (!h) return;
+    const { hit, ctx:{ iso } } = h;
+    const nav = event.pointerType === 'mouse' && event.button !== 0;
+    if (nav) event.preventDefault();
+    if (event.button === 2) host._isoRightDrag = false;
+    pointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
+    try { host.setPointerCapture(event.pointerId); } catch {}
+    if (pointers.size > 1) {
+      clearHold(); clearTap(); pointer = null;
+      handlers.onDragPreview(null);
+      waitForAllUp = true;
+      multi = { ...pinchPose(), camera:{ ...iso.camera } };
+      return;
+    }
+    if (waitForAllUp) return;
+    if (nav) clearTap();
+    const settings = normalizeIsoGestureSettings(iso.gestureSettings);
+    const pointPick=handlers.isPointPickActive?.();
+    const routeNode = pointPick ? null : isoCtrlDragNode(iso,hit,event);
+    if (routeNode) { event.preventDefault(); clearTap(); }
+    const drawing = iso.editMode && iso.toolMode === 'DRAW' && !['result','nodeResult','support'].includes(hit.kind);
+    const mode = event.button === 1 ? 'pan'
+      : pointPick ? 'orbit' : routeNode || !nav && (canDragDrawNode(iso,hit) || drawing && hit.node) ? 'extend'
+        : !nav && iso.editMode && iso.toolMode !== 'SUPPORT' && hit.kind === 'node' ? 'move' : 'orbit';
+    const capture = pointer = {
+      id:event.pointerId, type:event.pointerType, button:event.button, nav, settings, mode, hit, routeNode,
+      x:event.clientX, y:event.clientY, camera:{ ...iso.camera }, nodes:iso.doc.nodes, segments:iso.doc.segments,
+      editMode:iso.editMode, toolMode:iso.toolMode,
+      moved:false, held:false, preview:null, hold:null,
+    };
+    if (!pointPick && !pipeButton && !nav && event.pointerType !== 'mouse') capture.hold = setTimeout(() => {
+      if (pointer !== capture || capture.moved) return;
+      clearTap();
+      capture.held = true;
+      heldPosition = { x:capture.x, y:capture.y };
+      handlers.onContext(hit);
+    }, settings.holdMs);
+    if (!nav) host.focus({ preventScroll:true });
   });
 
-  bindIsoDesktopActions(canvasHost, getCtx, handlers);
+  host.addEventListener('pointermove', event => {
+    if (pointers.has(event.pointerId)) pointers.set(event.pointerId, { x:event.clientX, y:event.clientY });
+    if (multi && pointers.size >= 2) {
+      const p = pinchPose(), camera = multi.camera, rect = host.getBoundingClientRect();
+      if (multi.d > 0 && p.d > 0) {
+        const zoom = Math.max(.01, Math.min(2.5, camera.zoom * p.d / multi.d)), ratio = zoom / camera.zoom;
+        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        handlers.onOrbitCamera({ zoom, panX:p.x-cx-(multi.x-cx-(camera.panX||0))*ratio, panY:p.y-cy-(multi.y-cy-(camera.panY||0))*ratio });
+      }
+      return;
+    }
+    if (!pointer || pointer.id !== event.pointerId || pointer.held) return;
+    const dx = event.clientX - pointer.x, dy = event.clientY - pointer.y;
+    if (!pointer.moved && Math.hypot(dx, dy) >= pointer.settings.moveSlopPx) {
+      clearHold(); clearTap(); pointer.moved = true;
+      if (pointer.button === 2) host._isoRightDrag = true;
+    }
+    if (!pointer.moved) return;
+    if (pointer.mode === 'move' || pointer.mode === 'extend') {
+      const { iso, proj } = getCtx();
+      const svg = host.querySelector('#iso3d-svg'), rect = svg?.getBoundingClientRect();
+      const [vw,vh] = viewDims(svg, proj);
+      const scale = rect?.width && rect?.height ? 1 / Math.min(rect.width/vw, rect.height/vh) : 1;
+      const options = {
+        lockedAxis:iso.lockedAxis, stepMm:pointer.settings.stepMm, minScreenPx:pointer.settings.moveSlopPx*scale,
+      };
+      let snap = screenDeltaToWorldAxis(dx*scale,dy*scale,pointer.camera,options);
+      if (!snap && pointer.mode==='move' && /^[+-][XYZ]$/.test(iso.lockedAxis)) {
+        options.lockedAxis = `${iso.lockedAxis[0]==='+'?'-':'+'}${iso.lockedAxis[1]}`;
+        snap = screenDeltaToWorldAxis(dx*scale,dy*scale,pointer.camera,options);
+      }
+      const node = pointer.routeNode ?? pointer.hit.node;
+      const from = [node.x,node.y,node.z];
+      const preview = snap && { kind:pointer.mode, continuous:Boolean(pointer.routeNode) || pointer.hit.kind==='extend', fromNodeId:node.id, from, to:from.map((v,i) => v+snap.delta3d[i]), axis:snap.axis, lengthMm:snap.lengthMm };
+      pointer.preview = handlers.onDragPreview(preview);
+      return;
+    }
+    const cam = pointer.camera;
+    if (pointer.mode === 'pan') handlers.onOrbitCamera({ panX:(cam.panX||0)+dx, panY:(cam.panY||0)+dy });
+    else handlers.onOrbitCamera({ yawDeg:cam.yawDeg-dx*.45, pitchDeg:Math.max(-89,Math.min(89,cam.pitchDeg+dy*.45)) });
+  });
+
+  host.addEventListener('pointerup', event => {
+    pointers.delete(event.pointerId);
+    if (waitForAllUp) { if (!pointers.size) { multi = null; waitForAllUp = false; } return; }
+    if (!pointer || pointer.id !== event.pointerId) return;
+    clearHold();
+    const current = pointer;
+    pointer = null;
+    if (current.held || current.nav) return;
+    const { iso } = getCtx();
+    if (current.moved) {
+      if (current.preview && iso.editMode && iso.doc.nodes === current.nodes && iso.doc.segments === current.segments) {
+        handlers.onCommitDrag(current.preview);
+      } else handlers.onDragPreview(null);
+      return;
+    }
+    if (current.routeNode) return;
+    if (iso.doc.nodes !== current.nodes || iso.doc.segments !== current.segments || iso.editMode !== current.editMode || iso.toolMode !== current.toolMode) { clearTap(); return; }
+    const key = hitKey(current.hit), x = event.clientX, y = event.clientY;
+    const second = pending?.key === key && pending.type === current.type && Math.hypot(x-pending.x,y-pending.y) <= DOUBLE_TAP_PX;
+    clearTap();
+    if (handlers.onPointPick?.(current.hit)) return;
+    if (current.hit.kind==='extend' || iso.editMode && iso.toolMode === 'DRAW' && current.hit.node && current.hit.kind!=='support') {
+      handlers.onSingle(current.hit);
+      return;
+    }
+    handlers.onSelect(current.hit);
+    if (second) { handlers.onDouble(current.hit); return; }
+    const timer = setTimeout(() => {
+      pending = null;
+      const latest = getCtx().iso;
+      if (latest.editMode === current.editMode && latest.toolMode === current.toolMode &&
+          latest.doc.nodes === current.nodes && latest.doc.segments === current.segments) handlers.onSingle(current.hit);
+    }, current.settings.doubleTapMs);
+    pending = { key, x, y, type:current.type, timer };
+  });
+
+  host.addEventListener('pointercancel', cancel);
+  host.addEventListener('lostpointercapture', event => { if (pointers.has(event.pointerId)) cancel(); });
+  host.addEventListener('keydown', event => { if (event.key === 'Escape') cancel(); });
+  host.addEventListener('focusout', event => { if (!host.contains(event.relatedTarget)) cancel(); });
+  bindIsoDesktopActions(host, getCtx, { ...handlers, onContext:hit => { clearTap(); handlers.onContext(hit); } });
 }

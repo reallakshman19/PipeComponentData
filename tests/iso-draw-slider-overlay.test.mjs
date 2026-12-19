@@ -3,8 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createInitialIso3dState, buildSampleZLoopDoc } from '../pipetools/js/iso3d/state.js';
-import { syncIsoRangeForSelection, switchRangeMode, pipeRangeGeometry, rangeBoundsMm, updateRangeInput, applyBottomResize, fromRangeUnit } from '../pipetools/js/iso3d/isoRangeEditHelper.js';
-import { renderIsoRangeBarHtml } from '../pipetools/js/iso3d/isoThumbControls.js';
+import { toRangeUnit, fromLengthInput, rangeBoundsMm } from '../pipetools/js/iso3d/isoRangeEditHelper.js';
+import { renderIsoBottomHud } from '../pipetools/js/iso3d/isoBottomHud.js';
+import { applyIsoCanvasAction } from '../pipetools/js/iso3d/isoCanvasGestureActions.js';
+import { isoGestureGeometryPlan } from '../pipetools/js/iso3d/isoGestureGeometryPlan.js';
+import { isoStraightSpan } from '../src/iso3d/isoRouteEdits.js';
+import { planIsoLength } from '../src/iso3d/isoGestureEdits.js';
 import { fromIsoUxmlXml, parseIsoUxmlGraph, toIsoUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
 import { resizeIsoSegment, moveIsoNodeRigid } from '../src/iso3d/isoGeometryActions.js';
 import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc, redoIsoDoc } from '../src/iso3d/isoRouteModel.js';
@@ -17,67 +21,77 @@ import { runIsoSolver } from '../src/iso3d/isoSolverCompiler.js';
 
 const wt=()=>fromIsoUxmlXml(fs.readFileSync('pipetools/data/samples/WT01_C2.uxml','utf8'));
 const rack=()=>buildIsoDocFromRackProject(RACK_PRESETS.default,'L1');
-const isoFor=(doc,id,unit='mm')=>syncIsoRangeForSelection({...createInitialIso3dState(),doc:{...doc,selectedSegmentId:id,selectedNodeId:null},editMode:true,rangeUnit:unit});
+const isoFor=(doc,id)=>({...createInitialIso3dState(),doc:{...doc,selectedSegmentId:id,selectedNodeId:null},editMode:true});
+const editLength=(iso,seg)=>applyIsoCanvasAction(iso,{kind:'segment',seg},'length');
 const near=(x,y,tol=0.001)=>assert.ok(Math.abs(x-y)<=tol,`${x} != ${y}`);
 const xyz=n=>[n.x,n.y,n.z];
 
-test('C1: actual rack 6096 mm selection, exact units, separate Add draft and model switch',()=>{
-  const doc=rack(), s=doc.segments.find(s=>s.type==='PIPE'&&Math.abs(pipeRangeGeometry(isoFor(doc,s.id))?.length-6096)<.01);
-  assert.ok(s,'real rack span 6096 mm');
+test('C1: actual rack 6096 mm span, exact unit conversions and one active length editor',()=>{
+  const doc=rack(), seg=doc.segments.find(s=>s.type==='PIPE'&&Math.abs(isoStraightSpan(doc,s.id)?.lengthMm-6096)<.01);
+  assert.ok(seg,'real rack span 6096 mm');
   for(const unit of ['mm','m','in','ft']){
-    let iso=isoFor(doc,s.id,unit); near(fromRangeUnit(iso),6096); assert.ok(rangeBoundsMm(iso).max>=9500);
-    const html=renderIsoRangeBarHtml(iso,s);assert.match(html,/data-iso-bottom-resize/);assert.doesNotMatch(html,/data-iso-add-leg/);
-    iso=switchRangeMode(iso,'add');assert.match(renderIsoRangeBarHtml(iso,s),/data-iso-add-leg/);
-    assert.equal(syncIsoRangeForSelection(iso),iso,'unrelated redraw preserves manual Add');
-    const next=syncIsoRangeForSelection({...iso,doc:{...wt(),selectedSegmentId:'S1',selectedNodeId:null}},true);
-    near(fromRangeUnit(next),750.8);assert.equal(next.rangeBarMode,'resize');
+    near(fromLengthInput(toRangeUnit(6096,unit),unit),6096);
+    assert.ok(rangeBoundsMm(6096).max>=9500);
   }
+  const state=isoFor(doc,seg.id);
+  const edit=editLength(state,seg);
+  assert.match(renderIsoBottomHud(edit),/Edit length.*value="6096"/s);
+  assert.equal(edit.rangeLengthInput,state.rangeLengthInput);
+  assert.doesNotMatch(renderIsoBottomHud(edit),/data-iso-add-leg/);
+  const source=wt(), switched={...edit,doc:source};
+  assert.equal(isoGestureGeometryPlan(switched),null);
+  assert.match(renderIsoBottomHud(editLength(switched,source.segments[0])),/value="750.8"/);
 });
-test('C2: fixed Start/End previews and 0.1 mm actual precision edit with no precommit history',()=>{
-  const doc=wt(),s=doc.segments.find(x=>x.id==='S1');
+test('C2: WT01 fixed Start/End preview, explicit restraint relocation, precision and Undo',()=>{
+  const doc=wt(),seg=doc.segments[0],span=isoStraightSpan(doc,seg.id),before=JSON.stringify(doc);
   for(const fixedEnd of ['start','end']){
-    let iso={...isoFor(doc,s.id),resizeFixedEnd:fixedEnd};
-    const g=pipeRangeGeometry(iso),before=JSON.stringify(doc), target=g.length+0.1;
-    iso=updateRangeInput(iso,target);const p=iso.dragPreview;
-    assert.equal(p.fromNodeId,g.fixed.id);near(Math.hypot(...p.to.map((x,i)=>x-p.from[i])),target);
+    const fixed=fixedEnd==='start'?span.a:span.b, target=span.lengthMm+.1;
+    const preserved=planIsoLength(doc,seg.id,target,fixedEnd);
+    assert.equal(preserved.ok,false);
+    assert.equal(preserved.canRelocate,true);
+    const r=planIsoLength(doc,seg.id,target,fixedEnd,false,undefined,undefined,{relocateSupports:true});
+    assert.equal(r.ok,true,r.error);
     assert.equal(JSON.stringify(doc),before);
-    const r=applyBottomResize(iso);assert.equal(r.ok,true,r.error);
-    const n=r.doc.nodes.find(n=>n.id===g.fixed.id);assert.deepEqual(xyz(n),xyz(g.fixed));
-    near(pipeRangeGeometry(isoFor(r.doc,s.id)).length,target);
+    assert.deepEqual(xyz(r.doc.nodes.find(n=>n.id===fixed.id)),xyz(fixed));
+    near(isoStraightSpan(r.doc,seg.id).lengthMm,target);
     assert.equal(r.doc.history.past.length,doc.history.past.length+1);
     assert.deepEqual(undoIsoDoc(r.doc).nodes,doc.nodes);
     assert.deepEqual(redoIsoDoc(undoIsoDoc(r.doc)).nodes,r.doc.nodes);
-    // Full connected translation must not change another member length.
-    for(const other of doc.segments.filter(x=>x.id!==s.id)){
-      const coord=(d,id)=>xyz(d.nodes.find(n=>n.id===id));
-      const len=d=>Math.hypot(...coord(d,other.startNodeId).map((x,i)=>x-coord(d,other.endNodeId)[i]));
+    for(const other of doc.segments.filter(s=>s.id!==seg.id)){
+      const len=d=>{
+        const a=d.nodes.find(n=>n.id===other.startNodeId), b=d.nodes.find(n=>n.id===other.endNodeId);
+        return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+      };
       near(len(doc),len(r.doc),.002);
     }
   }
 });
 test('C3: unchanged edit neither pushes history nor marks stale, direct move still rejects',()=>{
-  const doc=wt(), iso=isoFor(doc,'S1');
-  const r=applyBottomResize(iso);assert.equal(r.unchanged,true);assert.equal(r.doc,doc===iso.doc?doc:iso.doc);assert.equal(r.shiftedNodes,0);
+  const doc=wt(), seg=doc.segments[0], state=editLength(isoFor(doc,seg.id),seg);
+  const r=isoGestureGeometryPlan(state);
+  assert.equal(r.unchanged,true);assert.equal(r.doc,state.doc);assert.equal(r.shiftedNodes,0);
   const n=doc.nodes[0];assert.equal(moveIsoNodeRigid(doc,n.id,xyz(n)).ok,false);
 });
 test('C4: rigid, closed-loop and View guard are atomic; stale node/segment preview removed',()=>{
-  const doc=wt(), elbow=doc.segments.find(s=>s.type==='ELBOW');let iso=isoFor(doc,elbow.id);
-  assert.equal(applyBottomResize(iso).ok,false);assert.equal(resizeIsoSegment(doc,elbow.id,{lengthMm:100}).ok,false);
-  iso=updateRangeInput(isoFor(doc,'S1'),1000);assert.ok(iso.dragPreview);
-  assert.equal(applyBottomResize({...iso,editMode:false}).ok,false);
-  assert.equal(renderIsoRangeBarHtml({...iso,editMode:false},doc.segments[0]),'');
-  const changed=syncIsoRangeForSelection({...iso,reroutePreview:{ok:true},doc:{...iso.doc,selectedNodeId:doc.nodes[0].id}});
-  assert.equal(changed.dragPreview,null);assert.equal(changed.reroutePreview,null);assert.equal(changed.rangeBarMode,'add');
+  const doc=wt(),elbow=doc.segments.find(s=>s.type==='ELBOW');
+  assert.equal(planIsoLength(doc,elbow.id,100,'start').ok,false);
+  assert.equal(resizeIsoSegment(doc,elbow.id,{lengthMm:100}).ok,false);
+  const live=editLength(isoFor(doc,'S1'),doc.segments[0]);
+  const view={...live,editMode:false};
+  assert.equal(isoGestureGeometryPlan(view),null);
+  assert.doesNotMatch(renderIsoBottomHud(view),/data-iso-gesture-editor/);
+  const picked=applyIsoCanvasAction({...live,reroutePreview:{ok:true}},{kind:'node',node:doc.nodes[0]},'inspect');
+  assert.equal(picked.gestureDraft,null);assert.equal(picked.reroutePreview,null);
   let d=createEmptyIsoDoc();d=extricateRouteFromNode(d,{axis:'+X',lengthMm:1000});d=extricateRouteFromNode(d,{axis:'+Y',lengthMm:1000});
   d={...d,segments:[...d.segments,{...d.segments[0],id:'S3',startNodeId:d.nodes[2].id,endNodeId:d.nodes[0].id}]};
-  const before=JSON.stringify(d);assert.match(resizeIsoSegment(d,'S1',{lengthMm:1200}).error,/closed loop/i);assert.equal(JSON.stringify(d),before);
+  const before=JSON.stringify(d);assert.match(planIsoLength(d,'S1',1200,'start',false,undefined,undefined,{relocateSupports:true}).error,/closed loop/i);assert.equal(JSON.stringify(d),before);
 });
 test('C5: actual rack wall 12.7 mm independent of P, exact OD and all source OD categories',()=>{
   const d=rack(),s=d.segments[0];
   assert.equal(s.thickness,12.7);assert.equal(info(s,d,null,'thickness').assigned,true);
   assert.match(info(s,d,null,'thickness').readout,/12\.7mm/);
   assert.match(info(s,d,null,'od').readout,/406\.4×12\.7/);
-  assert.match(info(s,d,null,'wall').readout,/Need P/);
+  assert.match(info(s,d,null,'wall').readout,/Set internal pressure/);
   const w=wt(),ods=[...new Set(w.segments.map(s=>Math.round((s.meta?.pipe?.od_mm??s.diameter)*10)/10))].filter(x=>x>0);
   const l=legend(w,null,'od');
   for(const od of ods)assert.ok(l.items.some(x=>x.label===`Ø${od}`),`missing ${od}`);
@@ -89,10 +103,10 @@ test('G1: independently hand-computed pressure utilization; null, zero and extra
   const m=s.meta;Object.assign(m,{internalMPa:1.5,allowableMPa:137.9,qualityFactor:1,weldStrengthFactor:1,coefficientY:.4,corrosionMm:1.5,millTolerance:12.5,source:'Explicit benchmark input'});
   const expected=(1.5*406.4/(2*(137.9+1.5*.4))+1.5)/.875/12.7*100;
   assert.equal(info(s,d,null,'wall').readout,`12.7mm · ${expected.toFixed(0)}%`);
-  m.internalMPa=null;assert.match(info(s,d,null,'wall').readout,/Need P/);
+  m.internalMPa=null;assert.match(info(s,d,null,'wall').readout,/Set internal pressure/);
   m.internalMPa=0;assert.equal(info(s,d,null,'wall').assigned,true);
-  m.allowableMPa=null;assert.match(info(s,d,null,'wall').readout,/Need S/);
-  m.allowableMPa=137.9;m.qualityFactor=null;assert.match(info(s,d,null,'wall').readout,/E/);assert.equal(info(s,d,null,'wall').assigned,false);
+  m.allowableMPa=null;assert.match(info(s,d,null,'wall').readout,/Set allowable stress/);
+  m.allowableMPa=137.9;m.qualityFactor=null;assert.match(info(s,d,null,'wall').readout,/quality factor \(E\)/);assert.equal(info(s,d,null,'wall').assigned,false);
 });
 test('G2: actual solved sample arc projection preserves exact submembers and independent maxima',()=>{
   const {doc}=buildSampleZLoopDoc(), solved=runIsoSolver(doc,'spatial-frame-3d',{allowableMPa:137.9}), result=projectIsoSolveResult(solved);
@@ -129,8 +143,8 @@ test('24 actual WT01 free-end length variants × two external-format reopens; ex
   for(const [sid,movingId] of [['S9','N15'],['S35','N26']]){
     const s=original.segments.find(x=>x.id===sid),fixedEnd=s.endNodeId===movingId?'start':'end';
     for(const delta of [-100,-50,-20,-10,-1,-.1,.1,1,10,20,50,100]){
-      const iso={...isoFor(original,sid),resizeFixedEnd:fixedEnd},g=pipeRangeGeometry(iso);
-      const r=applyBottomResize(updateRangeInput(iso,g.length+delta));assert.equal(r.ok,true,r.error);
+      const span=isoStraightSpan(original,sid);
+      const r=planIsoLength(original,sid,span.lengthMm+delta,fixedEnd);assert.equal(r.ok,true,r.error);
       const parent=source.segments.find(x=>x.id===s.meta.sourceSegmentId);assert.ok(parent);
       let current=r.doc;
       for(let i=0;i<2;i++){

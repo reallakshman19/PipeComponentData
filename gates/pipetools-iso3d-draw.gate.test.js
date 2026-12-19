@@ -18,6 +18,7 @@ import { parseTypedXYZ, extricateRouteToPoint } from '../src/iso3d/isoDraftingCo
 import { moveIsoNodeRigid, resizeIsoSegment, previewOffsetReroute, commitOffsetReroute } from '../src/iso3d/isoGeometryActions.js';
 import { validateIsoTopology, autoConnectIsoNodes, classifyTeeMainBranch } from '../src/iso3d/isoTopology.js';
 import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../src/iso3d/isoFittingFitters.js';
+import { buildIsoOverlayLegend, isoInlineHardwareLabel, resolveSegmentOverlayInfo } from '../src/iso3d/isoOverlayModes.js';
 
 function walkJs(dir) {
   const out = [];
@@ -28,6 +29,30 @@ function walkJs(dir) {
   }
   return out;
 }
+
+test('unfitted turns warn in Check, straight support stations and modeled elbows do not', () => {
+  const first = extricateRouteFromNode(createEmptyIsoDoc(), { axis: '+X', lengthMm: 1000, type: 'PIPE' });
+  const corner = extricateRouteFromNode(first, { axis: '+Y', lengthMm: 1000, type: 'PIPE' });
+  const issues = doc => validateIsoTopology(doc).issues.filter(i => i.code === 'MISSING_ELBOW');
+  assert.deepEqual(issues(corner).map(i => i.nodeId), ['N2']);
+  assert.match(evaluateIsoReadiness(corner).warnings.join('\n'), /Missing elbow at N2: 90°/);
+  const straight = extricateRouteFromNode(first, { axis: '+X', lengthMm: 1000, type: 'PIPE' });
+  assert.equal(issues(applyNodeSupport(straight, 'N2', { preset:'VERTICAL' }).doc).length, 0);
+  const fitted = { ...corner, nodes: corner.nodes.map(n => n.id === 'N2' ? { ...n, meta: { fittingKind: 'ELBOW' } } : n) };
+  assert.equal(issues(fitted).length, 0);
+});
+
+test('context overlays distinguish unset inputs from observed zero and unknown fitting weight', () => {
+  const seg = { type:'VALVE', meta:{ tOperate:32, internalMPa:0, massKg:27.5, massKgPerM:15 } };
+  assert.equal(resolveSegmentOverlayInfo(seg, {}, null, 'temp', null, {tempUnit:'C'}).readout, '0 °C');
+  assert.equal(resolveSegmentOverlayInfo(seg, {}, null, 'pressure', null, {pressureUnit:'bar'}).readout, '0 bar');
+  assert.equal(resolveSegmentOverlayInfo({...seg,meta:{internalMPa:''}}, {}, null, 'pressure').assigned, false);
+  assert.equal(isoInlineHardwareLabel(seg,400), 'L 400 mm · 27.5 kg');
+  assert.equal(isoInlineHardwareLabel({type:'FLANGE',meta:{weightKg:12.25}},82), 'L 82 mm · 12.25 kg');
+  assert.equal(isoInlineHardwareLabel({...seg,meta:{massKgPerM:15}},400), 'L 400 mm · Weight unset');
+  const doc = { nodes:[{restraint:'FREE'}, {restraint:'GUIDE_Y'}, {meta:{unresolvedSourceSpring:{id:'S-06'}}}] };
+  assert.deepEqual(buildIsoOverlayLegend(doc, null, 'support').items.map(i=>i.label), ['Guide', 'Spring']);
+});
 
 test('GATE: zero imports between 3D Iso Draw and main workspace solvers / Three.js / DOM in core', () => {
   const coreFiles = walkJs('src/iso3d');

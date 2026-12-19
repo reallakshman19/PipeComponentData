@@ -17,7 +17,8 @@ const numAt = (row, keys) => {
   return null;
 };
 
-const unrestrained = (node) => node && (!node.restraint || node.restraint === 'FREE');
+export const isIsoNodeUnrestrained = node => node && (!node.restraint || node.restraint === 'FREE') && (!node.meta?.isoSupport || node.meta.isoSupport.preset === 'FREE') && !node.meta?.contacts?.length
+  && !Object.keys(node.meta?.springs ?? {}).length && !node.meta?.unresolvedSourceSpring;
 const cleanNps = (v) => String(v ?? '').split(/[x×]/i)[0].trim().replace(/["']/g, '');
 
 function checkSizeCompatibility(seg, row, specPatch) {
@@ -66,7 +67,7 @@ function makeFittingMeta(baseMeta, row, patch, basis, extra = {}) {
 /** Carve exact catalog centerToEndMm tangent legs out of a 2-pipe orthogonal corner for an ELBOW. */
 export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [], sourceSection = null } = {}) {
   const data = incidentRays(doc, nodeId);
-  if (!data || !unrestrained(data.node) || data.rays.length !== 2) {
+  if (!data || !isIsoNodeUnrestrained(data.node) || data.rays.length !== 2) {
     return { ok: false, error: 'Select an unrestrained corner connecting exactly 2 straight pipes.' };
   }
   const c2e = numAt(row, ['centerToEndMm', 'c2eMm', 'c2e_mm']);
@@ -110,7 +111,7 @@ export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [], sourceSecti
 /** Carve exact run C2E & branch C2E legs at an orthogonal 3-pipe TEE junction. */
 export function fitIsoTeeAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
   const data = incidentRays(doc, nodeId);
-  if (!data || !unrestrained(data.node) || data.rays.length !== 3) {
+  if (!data || !isIsoNodeUnrestrained(data.node) || data.rays.length !== 3) {
     return { ok: false, error: 'Select an unrestrained junction connecting 3 straight pipes.' };
   }
   const cls = classifyTeeMainBranch(doc, nodeId);
@@ -161,7 +162,7 @@ export function fitIsoTeeAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
 /** Carve an exact end CAP or BLIND FLANGE segment onto a 1-pipe terminal node. */
 export function fitIsoTerminalAtNode(doc, nodeId, row, { kind = 'CAP', variant = 'E', pipeRows = [] } = {}) {
   const data = incidentRays(doc, nodeId);
-  if (!data || !unrestrained(data.node) || data.rays.length !== 1) {
+  if (!data || !isIsoNodeUnrestrained(data.node) || data.rays.length !== 1) {
     return { ok: false, error: 'Select an unrestrained free terminal connected to 1 straight pipe.' };
   }
   const ray = data.rays[0];

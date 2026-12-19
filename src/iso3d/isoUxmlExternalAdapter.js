@@ -11,7 +11,7 @@ import {
 } from './isoUxmlAttrHelper.js';
 const dist3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 const ptKey = (pt) => pt.map((c) => Math.round(c * 2) / 2).join(',');
-export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaName }) {
+export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaName, axesStated }) {
   const compById = new Map((g.components ?? []).map((c) => [c.id, c]));
   const anchorById = new Map((g.anchors ?? []).map((a) => [a.id, a]));
   const units = g.units ?? {};
@@ -119,7 +119,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     }
   }
 
-  doc = importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale });
+  doc = importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale, axesStated });
   for (const elb of g.components ?? []) {
     if (String(elb.type ?? '').toUpperCase() !== 'ELBOW' || elb.segmentIds?.length) continue;
     const roleMap = new Map((elb.anchorIds ?? []).map((aid) => [String(anchorById.get(aid)?.role ?? '').toUpperCase(), aid]));

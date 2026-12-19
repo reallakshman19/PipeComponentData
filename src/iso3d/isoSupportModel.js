@@ -1,9 +1,11 @@
 /** Double-tap tangent-aware support assignment & unilateral contact preset resolver. */
 
 import { pushIsoHistory } from './isoRouteModel.js';
+import { ISO_VERTICAL_SUPPORT_PRESETS, isoVerticalSupport } from './isoVerticalSupport.js';
+import { defaultSupportClearances, resolveSupportClearances } from './isoSupportClearances.js';
 
 export const SUPPORT_PRESET_TYPES = Object.freeze([
-  'FREE', 'ANCHOR', 'VERTICAL', 'GUIDE', 'STOP', 'PIN', 'SPRING', 'FRICTION_SHOE',
+  'FREE', 'ANCHOR', ...ISO_VERTICAL_SUPPORT_PRESETS, 'GUIDE', 'STOP', 'GUIDE_STOP', 'PIN', 'SPRING', 'FRICTION_SHOE',
 ]);
 
 const numOrBlank = (v) => {
@@ -44,10 +46,49 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
   delete nextMeta.restraint;
   delete nextMeta.springs;
   delete nextMeta.contacts;
+  delete nextMeta.unresolvedSourceSpring;
+  if (nextMeta.sketcherSupport?.restraint) {
+    nextMeta.sketcherSupport = { ...nextMeta.sketcherSupport };
+    delete nextMeta.sketcherSupport.restraint;
+    if (!Object.keys(nextMeta.sketcherSupport).length) delete nextMeta.sketcherSupport;
+  }
 
   let engineRestraint = 'FREE';
   let supportTag = kind;
-  if (kind === 'ANCHOR' || kind === 'PIN' || kind === 'VERTICAL') {
+  const vertical = isoVerticalSupport(kind);
+  let clearances;
+  if (supportInput.clearances !== undefined || kind === 'GUIDE_STOP') {
+    if (vertical?.liftOff && vertical.stop && tangentAxis === 'Z') return { ok:false, error:'An axial stop on a vertical pipe prevents lift-off. Use Hold down with a line stop.' };
+    const normalStiffnessNPerMm = numOrBlank(supportInput.normalStiffnessNPerMm);
+    if (normalStiffnessNPerMm !== null && !(normalStiffnessNPerMm > 0)) return { ok:false, error:'Normal stiffness must be positive.' };
+    const resolved = resolveSupportClearances(kind, tangentAxis, supportInput.clearances ?? defaultSupportClearances(kind,tangentAxis), { nodeId, normalStiffnessNPerMm });
+    if (resolved.error) return { ok:false, error:resolved.error };
+    clearances = resolved.clearances;
+    nextMeta.sketcherSupport = { ...nextMeta.sketcherSupport, restraint:resolved.restraint };
+    if (resolved.contacts.length) nextMeta.contacts = resolved.contacts;
+    supportTag = vertical?.label ?? `${kind}_${tangentAxis}`;
+  } else if (vertical) {
+    const axis = tangentAxis.toLowerCase();
+    if (vertical.liftOff && vertical.stop && axis === 'z') return { ok:false, error:'An axial stop on a vertical pipe prevents lift-off. Use Hold down with a line stop.' };
+    if (!vertical.liftOff) engineRestraint = 'VERTICAL';
+    if (vertical.guide || vertical.stop) {
+      const restraint = {};
+      if (!vertical.liftOff) restraint.z = true;
+      if (vertical.guide) for (const lateral of ['x','y']) if (lateral !== axis) restraint[lateral] = true;
+      if (vertical.stop) restraint[axis] = true;
+      nextMeta.sketcherSupport = { ...nextMeta.sketcherSupport, restraint };
+    }
+    if (vertical.liftOff) {
+      const normalStiffnessNPerMm = numOrBlank(supportInput.normalStiffnessNPerMm);
+      const gapMm = numOrBlank(supportInput.gapMm) ?? 0;
+      if (!Number.isFinite(gapMm) || gapMm < 0 || (normalStiffnessNPerMm !== null && !(normalStiffnessNPerMm > 0))) {
+        return { ok:false, error:'Rest requires a nonnegative gap and positive normal stiffness when entered.' };
+      }
+      nextMeta.contacts = [{ id:`${nodeId}:rest`, nodeId, axis:'z', sign:1, gapMm, frictionCoefficient:0,
+        ...(normalStiffnessNPerMm !== null ? { normalStiffnessNPerMm } : {}) }];
+    }
+    supportTag = vertical.label;
+  } else if (kind === 'ANCHOR' || kind === 'PIN') {
     engineRestraint = kind;
   } else if (kind === 'GUIDE' || kind === 'STOP') {
     engineRestraint = `${kind}_${tangentAxis}`;
@@ -58,9 +99,9 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
     nextMeta.springs = { z: k };
     supportTag = `SPRING(${k} N/mm)`;
   } else if (kind === 'FRICTION_SHOE') {
-    const mu = numOrBlank(supportInput.frictionCoefficient ?? 0.3);
-    const gapMm = numOrBlank(supportInput.gapMm ?? 0);
-    const kn = numOrBlank(supportInput.normalStiffnessNPerMm ?? 50000);
+    const mu = numOrBlank(supportInput.frictionCoefficient) ?? 0.3;
+    const gapMm = numOrBlank(supportInput.gapMm) ?? 0;
+    const kn = numOrBlank(supportInput.normalStiffnessNPerMm) ?? 50000;
     if (!Number.isFinite(mu) || !Number.isFinite(gapMm) || !(mu >= 0) || !(gapMm >= 0) || !(kn > 0)) {
       return { ok: false, error: 'Friction/Gap contact requires mu >= 0, gapMm >= 0, and stiffness > 0.' };
     }
@@ -85,6 +126,8 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
     tangentAxis,
     supportCatalogId: supportInput.supportCatalogId ?? null,
     supportLabel: supportInput.supportLabel ?? null,
+    ...(clearances ? { clearances } : {}),
+    ...(supportInput.unconfirmedGaps?.length ? { unconfirmedGaps:supportInput.unconfirmedGaps } : {}),
   };
   node.restraint = engineRestraint;
   node.meta = nextMeta;

@@ -41,15 +41,16 @@ test('Gate: dedicated Edit Mode fail-closed guards & Tool x Gesture matrix (posi
 
   const hitNode = { kind: 'node', node: { id: 'N4' } };
   const baseDoc = { activeNodeId: 'N4' };
-  // Negative fixtures: View Mode & Pick Mode MUST NOT extrude leg on node drag
-  assert.equal(canDragDrawNode({ editMode: false, toolMode: 'DRAW', doc: baseDoc }, hitNode), false);
-  assert.equal(canDragDrawNode({ editMode: true, toolMode: 'PICK', doc: baseDoc }, hitNode), false);
-  assert.equal(canDragDrawNode({ editMode: true, toolMode: 'DRAW', doc: baseDoc }, { kind: 'node', node: { id: 'N1' } }), false);
-  assert.equal(canDragDrawNode({ editMode: true, toolMode: 'DRAW', doc: baseDoc }, hitNode), true);
+  const handle = { ...hitNode,kind:'extend' };
+  assert.equal(canDragDrawNode({ editMode:false, extendNodeId:'N4', doc:baseDoc },handle), false);
+  assert.equal(canDragDrawNode({ editMode:true, extendNodeId:'N4', doc:baseDoc },hitNode), false);
+  assert.equal(canDragDrawNode({ editMode:true, extendNodeId:'N1', doc:baseDoc },handle), false);
+  assert.equal(canDragDrawNode({ editMode:true, extendNodeId:'N4', doc:baseDoc },handle), true);
 
   assert.equal(resolveIsoModeKey({ editMode: false, toolMode: 'DRAW' }), 'VIEW');
-  assert.equal(ISO_GESTURE_MATRIX.VIEW.doubleTapSegment, 'BLOCKED_EDIT_MODE_REQUIRED');
-  assert.equal(ISO_GESTURE_MATRIX.EDIT_DRAW.dragActiveNode, 'EXTRUDE_AXIS_LEG');
+  assert.equal(ISO_GESTURE_MATRIX.VIEW.doubleTapSegment, 'INSPECT_SEGMENT');
+  assert.equal(ISO_GESTURE_MATRIX.EDIT_DRAW.dragActiveNode, 'MOVE_NODE');
+  assert.equal(ISO_GESTURE_MATRIX.EDIT_DRAW.dragExtendHandle, 'EXTRUDE_AXIS_LEG');
 });
 
 test('Gate: right drawer tab preservation & yellow customizable selection highlight', () => {
@@ -73,15 +74,20 @@ test('Gate: right drawer tab preservation & yellow customizable selection highli
   assert.equal(restored.overlay.colorMode, 'temp');
 });
 
-test('Gate: single-row top strip, 9 heatmap modes, OD/Sch steppers & PipeSpec swipe block', () => {
+test('Gate: visible mode, fitting and sketch groups, length and heatmap modes, OD/Sch steppers & PipeSpec swipe block', () => {
   const iso = createInitialIso3dState();
-  assert.ok(!renderIso3dStripHtml(iso).includes('data-iso-comp="PIPE"'), 'View is read-only');
+  assert.match(renderIso3dStripHtml(iso), /data-iso-mode="DRAW"[^>]*disabled/, 'Drawing stays locked in View');
+  assert.match(renderIso3dStripHtml(iso), /data-iso-comp="VALVE"[^>]*disabled/, 'Fittings stay locked in View');
   iso.editMode=true;
-  const stripHtml = renderIso3dStripHtml(iso);
-  assert.equal(ISO_COLOR_MODES.length,9);
+  const stripHtml = renderIso3dStripHtml({...iso,doc:buildSampleZLoopDoc().doc});
+  assert.deepEqual(ISO_COLOR_MODES.map(([key])=>key), ['stress','disp','type','length','support','temp','pressure','od','thickness','material','wall']);
   assert.equal((stripHtml.match(/class="iso-strip-row/g) ?? []).length, 1);
   assert.ok(stripHtml.includes('data-iso-toggle-edit-mode'));
-  assert.ok(stripHtml.includes('data-iso-comp="PIPE"'));
+  assert.ok(stripHtml.includes('data-iso-mode="DRAW"'));
+  assert.ok(stripHtml.includes('data-iso-mode="SUPPORT"'));
+  assert.ok(stripHtml.includes('data-iso-tool-group="sketch"'));
+  assert.ok(stripHtml.includes('data-iso-tool-group="fittings"'));
+  assert.doesNotMatch(stripHtml, /<details/);
   assert.ok(stripHtml.includes('data-iso-action="clear"'));
 
   const sample = buildSampleZLoopDoc();

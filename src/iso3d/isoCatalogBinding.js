@@ -1,6 +1,7 @@
 /** Bind PipeSpec DB catalog rows strictly onto 3D Iso elements & cascade specs. */
 
 import { propagateSegmentProperties } from './isoPropertyPropagation.js';
+import { isoCatalogComponentMass, isoCatalogInlineLength } from './isoCatalogDimensions.js';
 
 const finitePos = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const numOrNull = (v) => {
@@ -70,12 +71,12 @@ export function extractSpecBindingFromRow(row, context = {}) {
     return { ok: false, error: `Selected PipeSpec row (${odMm} mm OD) lacks a valid wall thickness < OD/2.` };
   }
 
-  const faceToFaceMm = readRowMeasure(row, ['faceToFaceMm', 'overallLengthMm', 'lengthMm', 'centerToEndMm', 'flangeThicknessMm']);
+  const faceToFaceMm = isoCatalogInlineLength(row);
   const flangeOdMm = readRowMeasure(row, ['flangeOdMm']);
   const outletMatch = row.smallNps ? matchPipeDimensions(pipeRows, row.smallNps, row.smallSchedule ?? schRun) : null;
   const outletOdMm = readRowMeasure(row, ['outletOdMm', 'branchOdMm', 'smallEndOdMm']) ?? outletMatch?.odMm ?? null;
   const outletWallMm = readRowMeasure(row, ['outletWallMm', 'branchWallMm']) ?? outletMatch?.wallMm ?? null;
-  const weightKg = readRowMeasure(row, ['weightKg', 'waferKg']);
+  const weightKg = isoCatalogComponentMass(row);
   const weightKgPerM = readRowMeasure(row, ['weightKgPerM', 'massKgPerM']);
   const material = typeof row.materialFamily === 'string' && row.materialFamily.trim() && !/^(CS|SS)$/i.test(row.materialFamily.trim())
     ? row.materialFamily.trim()

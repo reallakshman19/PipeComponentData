@@ -40,6 +40,7 @@ function snapshotOf(doc) {
     selectedNodeId: doc.selectedNodeId,
     selectedSegmentId: doc.selectedSegmentId,
     activeDefaults: cloneData(doc.activeDefaults),
+    caseInputs: cloneData(doc.caseInputs ?? null),
   };
 }
 
@@ -68,7 +69,8 @@ const INHERITED_META_KEYS = [
   'schedule', 'tOperate', 'tInstall', 'internalMPa', 'externalMPa', 'axialBasis',
   'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm',
   'millTolerance', 'densityKgM3', 'allowableMPa', 'qualityFactor',
-  'weldStrengthFactor', 'coefficientY', 'source', 'codeEdition', 'sourceLineRef', 'sourceRackLineId',
+  'weldStrengthFactor', 'coefficientY', 'source', 'codeEdition', 'sourceLineRef', 'sourceRackLineId', 'lineNo', 'rating',
+  'coldAllowableMPa', 'hotAllowableMPa', 'hot2AllowableMPa', 'caseAllowableSource', 'scMaterialId', 'scMaterialBasis',
 ];
 
 function findUpstreamPipeCatalogId(doc, startNodeId) {

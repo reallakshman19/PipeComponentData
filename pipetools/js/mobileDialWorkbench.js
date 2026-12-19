@@ -48,11 +48,9 @@ export function syncMobileDialWorkbench(state, actions, root = document) {
     if (state.activeModule === 'PipeSpec DB' || state.activeModule === '3D Iso Draw') actions?.rerender?.(true);
   });
   syncStageBar(state, root, shell);
+  if (!isDb && state?.activeModule !== '3D Iso Draw') shell.dataset.mobileModulesOpen = 'false';
   syncModuleTrigger(state, root, shell);
-  if (!isDb || !isMobile()) {
-    if (!isDb) shell.dataset.mobileModulesOpen = 'false';
-    return;
-  }
+  if (!isDb || !isMobile()) return;
   const comp = String(state?.filters?.component ?? 'VALVE').toUpperCase();
   if (lastComponent !== comp) {
     lastComponent = comp;
@@ -82,6 +80,8 @@ function syncModuleTrigger(state, root, shell) {
       if (e.target?.closest?.('#mobile-module-trigger')) return;
       if (e.target?.closest?.('.module-tabs .tab-btn') || !e.target?.closest?.('.module-nav-row')) {
         shell.dataset.mobileModulesOpen = 'false';
+        btn.textContent = btn.textContent.replace(/▴$/, '▾');
+        btn.setAttribute('aria-expanded', 'false');
       }
     });
   }
