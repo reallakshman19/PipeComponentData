@@ -1125,7 +1125,7 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 }
 @media (max-width: 639px), (max-width: 959px) and (orientation: portrait) {
   .iso-workbench[data-iso-drawer-open="true"] .iso-side-col { height: clamp(130px,24dvh,230px); }
-  .iso-workbench[data-iso-drawer-open="true"]:has([data-iso-hud-state="editor"], [data-iso-hud-state="placement"]) .iso-side-col {
+  .iso-workbench[data-iso-drawer-open="true"]:has([data-iso-hud-state="editor"], [data-iso-hud-state="placement"], [data-iso-hud-state="actions"]) .iso-side-col {
     height: clamp(108px,13dvh,145px);
   }
   .iso-side-col { grid-template-rows: auto minmax(0,1fr); }
@@ -1144,7 +1144,14 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
   .iso-view-controls .iso-hud-select { max-width: none; flex: 1; }
   .iso-bottom-hud:has(.iso-hud-split) .iso-hud-more-panel .iso-hud-actions { width: 100%; gap: 3px; }
   .iso-bottom-hud:has(.iso-hud-split) .iso-hud-more-panel button { padding-inline: 5px; font-size: 11px; }
-  .iso-hud-row .iso-hud-route-inputs { padding: 1px 0; }
+  .iso-hud-row:has(.iso-hud-route-inputs) { justify-content: flex-start; gap: 4px; }
+  .iso-hud-row:has(.iso-hud-route-inputs) > :is(.iso-range-bar,.iso-hud-row-end), .iso-hud-route-inputs { display: contents; }
+  .iso-hud-route-inputs > .iso-route-origin { flex: 0 0 auto; white-space: nowrap; }
+  .iso-hud-route-inputs > [data-iso-route-direction] { width: clamp(74px,24vw,103px); padding-inline: 5px; }
+  .iso-hud-route-inputs .iso-hud-measure { gap: 4px; }
+  .iso-hud-route-inputs .iso-hud-measure input[data-iso-range-len] { width: 76px; }
+  .iso-hud-route-inputs .iso-hud-measure select { padding-inline: 5px; }
+  .iso-hud-row:has(.iso-hud-route-inputs) :is(.iso-mini-btn,[data-iso-add-leg]) { padding-inline: 7px; }
 }
 @media (min-width: 390px) and (max-width: 639px) {
   .iso-strip-row { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 4px; }
@@ -1170,7 +1177,7 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 }
 @media (max-width: 639px) and (max-height: 710px) {
   .iso-workbench[data-iso-drawer-open="true"] .iso-side-col { height: max(122px,21dvh); }
-  .iso-workbench[data-iso-drawer-open="true"]:has([data-iso-hud-state="editor"], [data-iso-hud-state="placement"]) .iso-side-col { height: 84px; }
+  .iso-workbench[data-iso-drawer-open="true"]:has([data-iso-hud-state="editor"], [data-iso-hud-state="placement"], [data-iso-hud-state="actions"]) .iso-side-col { height: 84px; }
 }
 
 .app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard] {

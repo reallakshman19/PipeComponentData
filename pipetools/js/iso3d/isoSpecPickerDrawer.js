@@ -103,7 +103,7 @@ export function renderIsoSpecDrawerHtml(iso) {
       <div class="iso-match-count">${loading ? `Loading ${esc(expectedFamily)}…` : `${filtered.length} matches`}</div>
       <div class="iso-spec-rows">
         ${previewRows.slice(0,4).map(renderRow).join('')}
-        ${previewRows.length>4 ? `<details><summary>More matches</summary>${previewRows.slice(4).map(renderRow).join('')}
+        ${previewRows.length>4 ? `<details data-iso-catalog-more="${esc(context.key)}"><summary>More matches</summary>${previewRows.slice(4).map(renderRow).join('')}
           ${filtered.length>previewRows.length?'<small>Choose a size or specification to narrow the results.</small>':''}</details>` : ''}
         ${!loading && !previewRows.length ? '<span class="iso-muted">No matching catalogue rows.</span>' : ''}
       </div>

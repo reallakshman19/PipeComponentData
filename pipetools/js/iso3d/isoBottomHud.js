@@ -1,9 +1,9 @@
 import { drawingDirection } from '../../../src/iso3d/isoDrawingAxes.js';
 import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
-import { undoIsoDoc } from '../../../src/iso3d/isoRouteModel.js';
 import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { clearIsoCanvasAction, gestureDraftIsCurrent, isoCanvasSelection, isoGestureCommands, primaryIsoAction } from './isoCanvasGestureActions.js';
 import { currentIsoPlacement } from './isoCatalogContext.js';
+import { bindIsoUndo } from './isoCommandBar.js';
 import { bindIsoGestureEditor, renderIsoGestureEditor } from './isoGestureEditor.js';
 import { bindIsoPlacement, dispatchIsoCanvasCommand, renderIsoPlacement } from './isoPlacementControls.js';
 import { isoBottomTarget } from './isoRangeEditHelper.js';
@@ -107,32 +107,6 @@ export function updateIsoHudDrag(hud, iso, preview) {
   readout.textContent=`${preview.kind==='move'?'Move':'Route from'} ${preview.fromNodeId} · ${drawingDirection(preview.axis,iso.drawingUpAxis)} · ${preview.lengthMm} mm${preview.error?` · ${preview.error}`:''}`;
 }
 
-function bindRouteUndo(button,state,onMutate) {
-  if (!button) return;
-  const undo=()=>{
-    const iso=state.iso3d;
-    if (iso.editMode && iso.doc.history?.past?.length) onMutate(undoIsoDoc(iso.doc),'Undone last edit');
-  };
-  button.addEventListener('click',undo);
-  // Chromium can suppress the compatibility click immediately after a canvas drag.
-  let start=null, startDoc=null;
-  button.addEventListener('touchstart',event=>{
-    start=event.touches.length===1 ? event.touches[0] : null;
-    startDoc=state.iso3d.doc;
-  },{passive:true});
-  button.addEventListener('touchcancel',()=>{ start=null; });
-  button.addEventListener('touchend',event=>{
-    const first=start;
-    start=null;
-    const end=event.changedTouches[0];
-    if (!first || !end || first.identifier!==end.identifier || startDoc!==state.iso3d.doc) return;
-    if (Math.hypot(end.clientX-first.clientX,end.clientY-first.clientY)>7) return;
-    if (!button.contains(button.ownerDocument.elementFromPoint(end.clientX,end.clientY))) return;
-    event.preventDefault();
-    undo();
-  },{passive:false});
-}
-
 export function bindIsoBottomHud(host, body, state, onMutate, rerender, redraw, view) {
   const send=(hit,action)=>dispatchIsoCanvasCommand(state,hit,action,view(),rerender);
   const listen = (selector,handler) => body.querySelectorAll(selector).forEach(button=>button.addEventListener('click',()=>handler(button,state.iso3d)));
@@ -170,5 +144,5 @@ export function bindIsoBottomHud(host, body, state, onMutate, rerender, redraw, 
   bindIsoStepperBar(body,state,onMutate,rerender);
   bindIsoThumbRange(host,state,onMutate,rerender);
   bindIsoPlacement(host,state,onMutate,rerender);
-  bindRouteUndo(body.querySelector('[data-iso-hud-undo]'),state,onMutate);
+  bindIsoUndo(body.querySelector('[data-iso-hud-undo]'),state,onMutate);
 }

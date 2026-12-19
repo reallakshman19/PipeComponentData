@@ -47,7 +47,34 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
   </section>`;
 }
 
+export function bindIsoUndo(button, state, onMutate) {
+  if (!button) return;
+  const undo = () => {
+    const iso = state.iso3d;
+    if (iso.editMode && iso.doc.history?.past?.length) onMutate(undoIsoDoc(iso.doc), 'Undone last edit');
+  };
+  button.addEventListener('click', undo);
+  // Chromium can suppress the compatibility click immediately after a canvas drag.
+  let start = null, startDoc = null;
+  button.addEventListener('touchstart', event => {
+    start = !button.disabled && event.touches.length === 1 ? event.touches[0] : null;
+    startDoc = state.iso3d.doc;
+  }, {passive:true});
+  button.addEventListener('touchcancel', () => { start = null; });
+  button.addEventListener('touchend', event => {
+    const first = start;
+    start = null;
+    const end = event.changedTouches[0];
+    if (!first || !end || first.identifier !== end.identifier || startDoc !== state.iso3d.doc) return;
+    if (Math.hypot(end.clientX - first.clientX, end.clientY - first.clientY) > 7) return;
+    if (!button.contains(button.ownerDocument.elementFromPoint(end.clientX, end.clientY))) return;
+    event.preventDefault();
+    undo();
+  }, {passive:false});
+}
+
 export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = onMutateDoc) {
+  bindIsoUndo(host.querySelector('[data-iso-action="undo"]'), state, onMutateDoc);
   host.querySelector('[data-iso-toggle-edit-mode]')?.addEventListener('click', () => {
     state.iso3d = toggleIsoEditing(state.iso3d);
     rerender();
@@ -62,13 +89,12 @@ export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = o
     state.iso3d = mode === 'DRAW' ? chooseIsoDrawTool(iso,'PIPE') : { ...clearIsoCanvasAction(iso), toolMode:mode, errorBanner:null, infoBanner:null };
     rerender();
   }));
-  host.querySelectorAll('[data-iso-action]').forEach((btn) => btn.addEventListener('click', () => {
+  host.querySelectorAll('[data-iso-action]:not([data-iso-action="undo"])').forEach((btn) => btn.addEventListener('click', () => {
     const act = btn.dataset.isoAction, iso = state.iso3d;
-    if (act === 'undo' || act === 'redo' || act === 'delete' || act === 'clear') {
+    if (act === 'redo' || act === 'delete' || act === 'clear') {
       const g = assertIsoEditMode(iso, act);
       if (!g.ok) { state.iso3d = { ...iso, errorBanner: g.error }; return rerender(); }
     }
-    if (act === 'undo') return onMutateDoc(undoIsoDoc(iso.doc), 'Undone last edit');
     if (act === 'redo') return onMutateDoc(redoIsoDoc(iso.doc), 'Redone edit');
     if (act === 'delete') { state.iso3d = deleteIsoAction(iso); return rerender(); }
     if (act === 'sample') {

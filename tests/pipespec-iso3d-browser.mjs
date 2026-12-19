@@ -56,7 +56,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         return loc.boundingBox();
       };
 
-      const clickPipeBody = async id => {
+      const pipeBodyPoint = async id => {
         await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
         const line = page.locator(`#iso3d-svg [data-seg-id="${id}"] line`).first();
         const point = await line.evaluate((el,segmentId)=>{
@@ -68,6 +68,11 @@ export async function runIso3dBrowserReview(browser, origin, out) {
           return null;
         },id);
         assert.ok(point,`${id} has a visible pipe-body hit target at ${width}px`);
+        return point;
+      };
+
+      const clickPipeBody = async id => {
+        const point = await pipeBodyPoint(id);
         await page.mouse.click(point.x,point.y);
       };
 
@@ -197,14 +202,13 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.match(infoAfterSpec, /S1,.*S4/, `Downstream cascade expected across S1..S4+elbows, got: ${ESC(infoAfterSpec)}`);
 
       // 4. A hold or right-click opens the same context actions for Process.
-      await page.locator('[data-iso3d-workbench]').scrollIntoViewIfNeeded();
-      await page.locator('#iso3d-canvas-host').scrollIntoViewIfNeeded();
-      const s1HoldBox = await bbox(s1Line);
+      await press('[data-iso-mode="PICK"]');
+      const s1Point = await pipeBodyPoint('S1');
       if (width >= 1024) {
-        await page.mouse.click(s1HoldBox.x + s1HoldBox.width / 2, s1HoldBox.y + s1HoldBox.height / 2, { button: 'right' });
+        await page.mouse.click(s1Point.x, s1Point.y, { button: 'right' });
       } else {
         const touch = await ctx.newCDPSession(page);
-        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:s1HoldBox.x+s1HoldBox.width/2,y:s1HoldBox.y+s1HoldBox.height/2}]});
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[s1Point]});
         await page.waitForTimeout(550);
         await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
         await touch.detach();

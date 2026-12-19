@@ -166,8 +166,11 @@ export function renderIso3dMain(state, actions) {
 
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
   const prevDrawerScroll = drawerHost.scrollTop;
+  const openedMatches = drawerHost.querySelector('[data-iso-catalog-more][open]')?.dataset.isoCatalogMore;
   drawerHost.hidden = !drawer;
   drawerHost.innerHTML = drawerHtml(viewIso);
+  const matches = drawerHost.querySelector('[data-iso-catalog-more]');
+  if (matches && matches.dataset.isoCatalogMore===openedMatches) matches.open = true;
 
   bindIsoStageControls(host, state, rerender);
   if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => isoCatalogTarget(state.iso3d), onMutate, rerender);

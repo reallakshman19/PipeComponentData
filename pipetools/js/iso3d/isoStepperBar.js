@@ -3,7 +3,7 @@
 import { toggleBranchFittingKind } from '../../../src/iso3d/isoAutoFitting.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
-import { ISO_COMPONENT_TYPES, openIsoDrawer, visibleIsoDrawer } from './isoPresentation.js';
+import { hasIsoDesktopPanel, ISO_COMPONENT_TYPES, openIsoDrawer, visibleIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { chooseIsoDrawTool } from './isoBottomActions.js';
 import { selectedIsoSegment } from './isoSelection.js';
@@ -127,7 +127,8 @@ export function bindIsoStepperBar(host, state, onMutateDoc, rerender) {
   host.querySelectorAll('[data-iso-quick-open]').forEach((b) => b.addEventListener('click', () => {
     const target = b.dataset.isoQuickOpen;
     const curSeg = selectedIsoSegment(state.iso3d.doc);
-    state.iso3d = openIsoDrawer(state.iso3d, target);
+    const iso = state.iso3d;
+    state.iso3d = openIsoDrawer(hasIsoDesktopPanel() ? iso : { ...iso, hudMoreKey:null }, target);
     if (target === 'spec') void ensureIsoCatalogForSegment(state, curSeg?.type ?? state.iso3d.drawType, rerender);
     rerender();
   }));

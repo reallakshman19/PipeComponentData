@@ -14,6 +14,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
   const lifecycle = new AbortController();
   const pointers = new Map();
   let pointer = null, pending = null, multi = null, waitForAllUp = false;
+  let heldPosition = null;
   const clearHold = () => clearTimeout(pointer?.hold);
   const clearTap = () => { clearTimeout(pending?.timer); pending = null; };
   const cancel = () => {
@@ -27,6 +28,17 @@ export function bindIsoPointerController(host, getCtx, handlers) {
   host._isoDisposePointer = () => { cancel(); lifecycle.abort(); };
   window.addEventListener('blur', cancel, { signal:lifecycle.signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); }, { signal:lifecycle.signal });
+  const captureEvents = { capture:true, signal:lifecycle.signal };
+  document.addEventListener('pointerdown', () => { heldPosition = null; }, captureEvents);
+  document.addEventListener('click', event => {
+    if (!heldPosition || event.detail===0) return;
+    const { x, y } = heldPosition;
+    heldPosition = null;
+    if (Math.hypot(event.clientX-x,event.clientY-y)>DOUBLE_TAP_PX) return;
+    // Releasing a hold can synthesize a click on a HUD button that moved under the finger.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, captureEvents);
 
   const pinchPose = () => {
     const [a,b] = pointers.values();
@@ -69,6 +81,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
       if (pointer !== capture || capture.moved) return;
       clearTap();
       capture.held = true;
+      heldPosition = { x:capture.x, y:capture.y };
       handlers.onContext(hit);
     }, settings.holdMs);
     if (!nav) host.focus({ preventScroll:true });
