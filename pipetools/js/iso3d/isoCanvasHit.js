@@ -54,7 +54,11 @@ export function hitAtCanvasEvent(canvasHost, getCtx, e) {
   const ctx = getCtx();
   if (!ctx.proj) return null;
   const pt = clientToViewCoords(svg, ctx.proj, e.clientX, e.clientY);
-  const picked = pickSvgTarget(e.target, ctx, pt) ?? hitTestIsoCanvas(ctx.proj, ctx.iso.doc, pt.x, pt.y, e.pointerType === 'touch');
+  // A nearby label can overlap a spring or guide. Give its actual symbol priority over labels.
+  const label=e.target?.closest?.('.iso-scene-labels');
+  const glyph=label && svg.ownerDocument.elementsFromPoint?.(e.clientX,e.clientY)
+    .find(element=>element.closest('[data-node-support]'));
+  const picked = pickSvgTarget(glyph??e.target, ctx, pt) ?? hitTestIsoCanvas(ctx.proj, ctx.iso.doc, pt.x, pt.y, e.pointerType === 'touch');
   const hit = overlappingTargets(picked,ctx,pt);
   return { svg, ctx, pt, hit };
 }

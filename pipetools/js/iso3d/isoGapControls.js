@@ -1,6 +1,8 @@
 import { drawingSide } from '../../../src/iso3d/isoDrawingAxes.js';
 import { defaultSupportClearances, supportClearanceLabels, supportSideLabel } from '../../../src/iso3d/isoSupportClearances.js';
 import { isoVerticalSupport } from '../../../src/iso3d/isoVerticalSupport.js';
+import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
+import { isoSavedAttr, refreshIsoSavedFields } from './isoSavedFields.js';
 
 const roleNames = { guide:'Guide', stop:'Line stop', rest:'Vertical bearing' };
 const isGap = v => Number.isFinite(v);
@@ -12,13 +14,18 @@ export function renderIsoGapControls(iso, node, support, disabled, { commitButto
   const up = iso.drawingUpAxis;
   const draft = iso.supportGapDraft?.key === draftKey(node.id, support.kind) ? iso.supportGapDraft : null;
   const rows = draft?.rows ?? support.rows.map(row => support.unconfirmedGaps.some(g => g.role === row.role) ? { ...row, neg:null, pos:null } : row);
-  const field = (row, side, value, linked, showStates) => {
+  const committed=isoSupportPresentation(node,up);
+  const field = (row, side, value, linked, showStates, imported) => {
     const mode = draft?.modes?.[`${row.role}:${row.axis}:${side}`] ?? stateOf(value);
+    const stored=committed.unconfirmedGaps.some(item=>item.role===row.role)?null:
+      committed.rows.find(item=>item.role===row.role && item.axis===row.axis)?.[side];
+    const axisSide=supportSideLabel(row.axis,side==='neg'?-1:1,up);
     return `<div class="iso-gap-side" data-iso-gap-side="${side}">
-      <label>${supportSideLabel(row.axis, side === 'neg' ? -1 : 1, up)} side${showStates ? '' : ' (mm)'}
-        <input type="number" inputmode="decimal" min="0" step="any" data-iso-gap-value="${row.axis}-${side}" value="${isGap(value) ? value : ''}" placeholder="mm" ${disabled || mode !== 'gap' || linked ? 'disabled' : ''}>
+      <label>${axisSide} side${showStates ? '' : ' (mm)'}
+        <input type="number" inputmode="decimal" min="0" step="any" data-iso-gap-value="${row.axis}-${side}" value="${isGap(value) ? value : ''}" placeholder="mm" ${disabled || mode !== 'gap' || linked ? 'disabled' : ''}${isoSavedAttr(isGap(stored)?stored:null)}>
       </label>
-      ${showStates ? `<select aria-label="${supportSideLabel(row.axis, side === 'neg' ? -1 : 1, up)} side clearance state" data-iso-gap-mode ${disabled || linked ? 'disabled' : ''}>${[['gap','Gap (mm)'],['free','Free'],['unset','Unset']].map(([key,name]) => `<option value="${key}" ${key === mode ? 'selected' : ''}>${name}</option>`).join('')}</select>` : ''}
+      ${showStates ? `<select aria-label="${axisSide} side clearance state" data-iso-gap-mode ${disabled || linked ? 'disabled' : ''}${isoSavedAttr(stored===undefined||stored===null?null:stateOf(stored))}>${[['gap','Gap (mm)'],['free','Free'],['unset','Unset']].map(([key,name]) => `<option value="${key}" ${key === mode ? 'selected' : ''}>${name}</option>`).join('')}</select>` : ''}
+      ${Number.isFinite(imported)?`<button type="button" class="iso-mini-btn" data-iso-use-gap="${imported}" aria-label="Use ${imported} mm on ${axisSide} side" ${disabled||linked?'disabled':''}>Use ${imported} mm</button>`:''}
     </div>`;
   };
   return `<div class="iso-gap-controls" data-iso-gap-controls="${support.kind}" data-iso-gap-count="${rows.length}">
@@ -26,8 +33,11 @@ export function renderIsoGapControls(iso, node, support, disabled, { commitButto
     ${rows.map(row => {
       const order = drawingSide(row.axis, -1, up) < 0 ? ['neg','pos'] : ['pos','neg'];
       const single = row.role === 'rest' && isoVerticalSupport(support.kind)?.liftOff;
-      return `<fieldset class="iso-gap-axis" data-iso-gap-axis="${row.axis}" data-iso-gap-role="${row.role}">
-        <legend>${roleNames[row.role]} clearance</legend><div class="iso-gap-sides">${(single ? ['neg'] : order).map((side, i) => field(row, side, row[side], i > 0 && draft?.linked?.includes(row.axis), !single)).join('')}</div>
+      const imported=support.unconfirmedGaps.find(g=>g.role===row.role)?.mm;
+      const focused=iso.gestureSupport?.id===node.id && iso.gestureSupport?.role===row.role;
+      return `<fieldset class="iso-gap-axis" data-iso-gap-axis="${row.axis}" data-iso-gap-role="${row.role}" ${focused?'data-iso-gap-focused':''}>
+        <legend>${roleNames[row.role]} clearance</legend>${Number.isFinite(imported)&&!disabled?'<small>Confirm each side, then apply the gaps.</small>':''}
+        <div class="iso-gap-sides">${(single ? ['neg'] : order).map((side, i) => field(row, side, row[side], i > 0 && draft?.linked?.includes(row.axis), !single, imported)).join('')}</div>
         ${single ? `<small>${supportSideLabel(row.axis, 1, up)} Free · allows lift-off</small>` : `<label class="iso-gap-link"><input type="checkbox" data-iso-gap-link ${draft?.linked?.includes(row.axis) ? 'checked' : ''} ${disabled}>Link sides</label>`}
         <output data-iso-gap-summary>${supportClearanceLabels(row, up).join(' / ') || 'Both sides free'}</output>
       </fieldset>`;
@@ -69,7 +79,10 @@ export function bindIsoGapControls(sheet, state, apply, onDraft) {
     fields.forEach((f, i) => {
       value(f).disabled = Boolean(mode(f) && mode(f).value !== 'gap' || i && link?.checked);
       if (mode(f)) mode(f).disabled = Boolean(i && link?.checked);
+      const shortcut=f.querySelector('[data-iso-use-gap]');
+      if (shortcut) shortcut.disabled=Boolean(i && link?.checked);
     });
+    refreshIsoSavedFields(controls);
     const rows = readIsoGapRows(controls);
     const row = rows.find(r => r.axis === group.dataset.isoGapAxis);
     group.querySelector('output').textContent = Object.values(row).some(Number.isNaN) ? 'Enter a valid gap'
@@ -85,6 +98,13 @@ export function bindIsoGapControls(sheet, state, apply, onDraft) {
   };
   controls.addEventListener('input', update);
   controls.addEventListener('change', update);
+  controls.querySelectorAll('[data-iso-use-gap]').forEach(button=>button.addEventListener('click',()=>{
+    const side=button.closest('[data-iso-gap-side]');
+    const mode=side.querySelector('[data-iso-gap-mode]'), value=side.querySelector('[data-iso-gap-value]');
+    if (mode) mode.value='gap';
+    value.value=button.dataset.isoUseGap;
+    value.dispatchEvent(new Event('input',{bubbles:true}));
+  }));
   controls.querySelector('[data-iso-apply-gaps]')?.addEventListener('click', () => apply(controls.dataset.isoGapControls));
 }
 

@@ -3,6 +3,7 @@ import {
 } from '../../../src/iso3d/isoModelTableEdit.js';
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { tableText as esc, tableValue } from './isoModelTableRows.js';
+import { isIsoSavedValue, isoSavedAttr, isoSavedTick } from './isoSavedFields.js';
 
 const GROUPS={ geometry:'Geometry',section:'Section',process:'Process',wall:'Wall & loads' };
 const VIEWS={ pieces:'Pieces',nodes:'Nodes',restraints:'Restraints' };
@@ -70,6 +71,8 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
     columns.slice(1).map(([key,label,kind])=>{
       if (!action(key,kind)) return cell(key,row[key]);
       const value=isoTableFieldValue(row.seg ?? {},key);
+      const saved=kind==='geometry'||kind==='hardware'||kind==='nodeName'?row[key]:value;
+      const showSaved=isIsoSavedValue(saved) && (ui.view!=='restraints'||row.status==='Applied');
       const fillLabel='Fill down '+label+' from '+row.id;
       const icon=fill.sources.has(row.id) && ['section','process'].includes(kind) && value!=null && String(value).trim()!==''
         ? '<button type="button" class="iso-table-fill" data-iso-table-fill="'+key+'" data-kind="'+kind+
@@ -77,7 +80,8 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
       const proposed=fill.field===key && fill.targets.has(row.id);
       return '<td data-field="'+key+'"'+(proposed?' class="iso-table-fill-target"':'')+'><div class="iso-table-cell-tools">'+
         '<button type="button" class="iso-table-cell" data-iso-table-cell="'+key+'" data-kind="'+kind+
-        '" aria-label="'+esc(label+' · '+row.id+': '+tableValue(row[key]))+'">'+fmt(row[key])+'</button>'+icon+'</div></td>';
+        '" aria-label="'+esc(label+' · '+row.id+': '+tableValue(row[key])+(showSaved?' · Saved':''))+'">'+fmt(row[key])+
+        (showSaved?isoSavedTick:'')+'</button>'+icon+'</div></td>';
     }).join('')+'</tr>';
 }
 
@@ -110,9 +114,10 @@ function formHtml(draft) {
   const value=Object.hasOwn(draft.values,key)?draft.values[key]:old.length===1?old[0] ?? '':'';
   const before=old.length>1?'Mixed values':tableValue(old[0]);
   const ids=draft.targets.map(seg=>seg.id);
+  const saved=old.length===1?isoSavedAttr(old[0]):'';
   const input=key==='axialBasis'?
-    '<select data-iso-table-input aria-label="'+label+'">'+options(['',...PRESSURE_AXIAL_BASIS_OPTIONS],value)+'</select>':
-    '<input type="text" '+(['service','source','caseAllowableSource','material','schedule','rating','lineNo','nodeName'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
+    '<select data-iso-table-input aria-label="'+label+'"'+saved+'>'+options(['',...PRESSURE_AXIAL_BASIS_OPTIONS],value)+'</select>':
+    '<input type="text" '+(['service','source','caseAllowableSource','material','schedule','rating','lineNo','nodeName'].includes(key)?'':'inputmode="decimal" data-iso-saved-numeric="true"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'"'+saved+'>';
   return '<form class="iso-table-edit" data-iso-table-form>'+
     '<div class="iso-table-edit-target" title="'+esc(ids.join(', '))+'"><strong>'+ (ids.length===1?esc(ids[0]):ids.length+' pieces')+
     '</strong>'+(ids.length>1?'<span>'+esc(ids.join(', '))+'</span>':'')+'</div>'+

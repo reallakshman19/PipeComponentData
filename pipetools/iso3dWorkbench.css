@@ -1485,3 +1485,39 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 }
 .iso-case-select select { flex: 1; min-width: 0; }
 .iso-case-inputs output { color: var(--iso-warn,#f59e0b); }
+
+.iso-saved-control {
+  display: inline-grid;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+}
+.iso-saved-tick {
+  color: var(--iso-restraint-saved,#34d399);
+  font-size: 12px;
+  font-weight: 800;
+}
+.iso-table-cell .iso-saved-tick { margin-inline-start: 5px; }
+.iso-saved-control > .iso-saved-tick {
+  position: absolute;
+  inset-inline-end: 7px;
+  pointer-events: none;
+}
+.iso-saved-control:has(> .iso-saved-tick:not([hidden])) > :is(input:not([type="checkbox"]),textarea) {
+  padding-inline-end: 23px;
+}
+.iso-saved-control:has(> input[type="number"]) > .iso-saved-tick { inset-inline-end: 16px; }
+.iso-saved-control > input[type="number"][data-iso-saved-value] { min-width: 8ch; }
+.iso-saved-control:has(> .iso-saved-tick:not([hidden])) > input[type="number"] { padding-inline-end: 29px; }
+.iso-saved-control.iso-saved-select > .iso-saved-tick { inset-inline-end: 24px; }
+.iso-saved-control.iso-saved-select:has(> .iso-saved-tick:not([hidden])) > select { padding-inline-end: 39px; }
+.iso-saved-control:has(> input[type="checkbox"]) > .iso-saved-tick { inset-inline-end: -8px; }
+.iso-support-inputs { display:grid; gap: 6px; margin-block: 5px 10px; }
+.iso-support-inputs .iso-apply-btn { justify-self: start; }
+.iso-support-inputs output:not(:empty) { color: var(--iso-warn,#f59e0b); }
+.iso-gap-axis[data-iso-gap-focused] { border-color: var(--iso-pipe,#38bdf8); }
+.iso-gap-side [data-iso-use-gap] { justify-self: start; }
+.iso-warn-box a[data-iso-focus-support] { color: var(--iso-pipe,#38bdf8); text-decoration: underline; text-underline-offset: 2px; }
+.iso-canvas-host [data-node-support] { cursor: pointer; }
+.iso-canvas-host [data-node-support]:focus-visible { outline: 2px solid var(--iso-pipe,#38bdf8); }

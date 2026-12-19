@@ -70,7 +70,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     const pointPick=handlers.isPointPickActive?.();
     const routeNode = pointPick ? null : isoCtrlDragNode(iso,hit,event);
     if (routeNode) { event.preventDefault(); clearTap(); }
-    const drawing = iso.editMode && iso.toolMode === 'DRAW' && !['result','nodeResult'].includes(hit.kind);
+    const drawing = iso.editMode && iso.toolMode === 'DRAW' && !['result','nodeResult','support'].includes(hit.kind);
     const mode = event.button === 1 ? 'pan'
       : pointPick ? 'orbit' : routeNode || !nav && (canDragDrawNode(iso,hit) || drawing && hit.node) ? 'extend'
         : !nav && iso.editMode && iso.toolMode !== 'SUPPORT' && hit.kind === 'node' ? 'move' : 'orbit';
@@ -153,7 +153,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     const second = pending?.key === key && pending.type === current.type && Math.hypot(x-pending.x,y-pending.y) <= DOUBLE_TAP_PX;
     clearTap();
     if (handlers.onPointPick?.(current.hit)) return;
-    if (current.hit.kind==='extend' || iso.editMode && iso.toolMode === 'DRAW' && current.hit.node) {
+    if (current.hit.kind==='extend' || iso.editMode && iso.toolMode === 'DRAW' && current.hit.node && current.hit.kind!=='support') {
       handlers.onSingle(current.hit);
       return;
     }

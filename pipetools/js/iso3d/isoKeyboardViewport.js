@@ -1,3 +1,5 @@
+import { paintIsoSavedField, refreshIsoSavedFields } from './isoSavedFields.js';
+
 export function bindIsoKeyboardViewport(workbench) {
   const viewport = window.visualViewport;
   const shell = workbench?.closest('.app-shell');
@@ -32,12 +34,13 @@ export function bindIsoKeyboardViewport(workbench) {
 export function rememberIsoInput(host) {
   const el=document.activeElement;
   if (!el || !host.contains(el) || !['INPUT','TEXTAREA'].includes(el.tagName)) return null;
-  const attr=Array.from(el.attributes).find(a=>a.name.startsWith('data-iso-')||a.name==='data-proc'||a.name==='data-sup');
+  const attr=Array.from(el.attributes).find(a=>a.name.startsWith('data-iso-')&&!a.name.startsWith('data-iso-saved-')||a.name==='data-proc'||a.name==='data-sup');
   if (!attr || el.type==='file'||el.type==='checkbox'||el.type==='radio') return null;
   return {el,attr:attr.name,attrValue:attr.value,value:el.value,start:el.selectionStart,end:el.selectionEnd,
     hudKey:el.closest('[data-iso-hud-body], [data-iso-detail-panel]')?.dataset.isoHudKey};
 }
 export function restoreIsoInput(host, focus) {
+  refreshIsoSavedFields(host);
   if (!focus || focus.el.isConnected) return;
   const body = host.querySelector('[data-iso-hud-body]');
   if (focus.hudKey && body.dataset.isoHudKey!==focus.hudKey) return;
@@ -45,6 +48,7 @@ export function restoreIsoInput(host, focus) {
   const el=[...scope.querySelectorAll('['+focus.attr+']')].find(x=>x.getAttribute(focus.attr)===focus.attrValue);
   if (!el||el.disabled) return;
   if (!['data-iso-range-len','data-iso-len-slider'].includes(focus.attr)) el.value=focus.value;
+  paintIsoSavedField(el);
   el.focus({preventScroll:true});
   if (focus.start!==null) try { el.setSelectionRange(focus.start,focus.end); } catch {}
 }

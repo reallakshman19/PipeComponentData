@@ -1,6 +1,7 @@
 /** Contextual PipeSpec filters, results and downstream propagation. */
 
 import { buildPrimaryReadout } from '../mobileDialModel.js';
+import { isoSavedAttr } from './isoSavedFields.js';
 import { renderIsoCatalogFilters, bindIsoCatalogFilters } from './isoCatalogFilters.js';
 import { filterPipeSpecRows, filterValue, getRowSubtype } from '../pipespecFilters.js';
 import { assignCatalogRowToSegment, applyManualSectionToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
@@ -94,9 +95,9 @@ export function renderIsoSpecDrawerHtml(iso) {
     ${iso.gestureDimensions === seg.id ? `<div class="iso-edit-sec" data-iso-fitting-geometry><strong>Fitting geometry</strong>${formatIsoFittingGeometry(seg).map(([label,value])=>`<div>${esc(label)} · ${esc(value)}</div>`).join('')}<small>Choose a compatible fitting below. Branch and bend direction follow the connected pipe geometry.</small></div>` : ''}
     ${draft ? `<p class="iso-muted">${context.valveFace ? `Match ${esc(context.valveFace.valve.id)}${context.valveFace.rating ? ` · Class ${esc(context.valveFace.rating)}` : ''}${context.valveFace.facing ? ` · ${esc(context.valveFace.facing)}` : ''}. ` : context.sizeSource ? `Size from ${esc(context.sizeSource.id)}. ` : ''}Choose a row to preview placement.</p>` : `${renderIsoMemberInputBasis(seg)}
     <div class="iso-manual-row">
-      <label title="Mouse-wheel scrolls standard NPS OD">OD (mm) ⇅<input type="number" step="0.1" min="1" data-iso-spec-od value="${esc(od)}" placeholder="219.08"></label>
-      <label title="Mouse-wheel steps Wall">Wall (mm)<input type="number" step="0.01" min="0.5" data-iso-spec-wt value="${esc(wt)}" placeholder="8.18"></label>
-      <label title="Mouse-wheel scrolls ASME Schedule">Sch ⇅<input type="text" data-iso-spec-sch value="${esc(sch)}" placeholder="40"></label>
+      <label title="Mouse-wheel scrolls standard NPS OD">OD (mm) ⇅<input type="number" step="0.1" min="1" data-iso-spec-od value="${esc(od)}" placeholder="219.08"${isoSavedAttr(od)}></label>
+      <label title="Mouse-wheel steps Wall">Wall (mm)<input type="number" step="0.01" min="0.5" data-iso-spec-wt value="${esc(wt)}" placeholder="8.18"${isoSavedAttr(wt)}></label>
+      <label title="Mouse-wheel scrolls ASME Schedule">Sch ⇅<input type="text" data-iso-spec-sch value="${esc(sch)}" placeholder="40"${isoSavedAttr(sch)}></label>
       <button type="button" class="iso-apply-btn" data-iso-apply-manual-spec ${dis}>Set section</button>
     </div>
     ${renderIsoLineProperties(iso,seg)}

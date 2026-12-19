@@ -10,6 +10,8 @@ import { renderIsoProcessMaps, bindIsoProcessMaps } from './isoPresentation.js';
 import { drawingAxis } from '../../../src/iso3d/isoDrawingAxes.js';
 import { renderIsoGapControls } from './isoGapControls.js';
 import { bindIsoSupportActions } from './isoSupportActions.js';
+import { renderIsoSupportPropertyFields } from './isoSupportPropertyFields.js';
+import { markIsoField } from './isoSavedFields.js';
 import { selectedIsoSegment, isoSupportNode } from './isoSelection.js';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const valOf = (v) => v == null ? '' : String(v);
@@ -78,8 +80,6 @@ export function renderSupportSheetHtml(iso) {
   const currentSupport = isoSupportPresentation(node, up, tangentAxis);
   const springK = proposal?'':node.meta?.springs?.z ?? '';
   const unresolvedSpring = !proposal && node.meta?.unresolvedSourceSpring;
-  const contact0 = proposal?{}:node.meta?.contacts?.find(c => c.axis === 'z') ?? {};
-  const supRows = iso.catalog.supportRows ?? [];
   const pipeSegs = iso.doc.segments.filter((s) => s.type !== 'VALVE' && s.type !== 'FLANGE');
   const splitTargetId = iso.doc.selectedSegmentId && pipeSegs.some((s) => s.id === iso.doc.selectedSegmentId) ? iso.doc.selectedSegmentId : pipeSegs.at(-1)?.id;
   const fracPct = Math.round((iso.splitFraction ?? 0.5) * 100);
@@ -95,25 +95,24 @@ export function renderSupportSheetHtml(iso) {
       ${iso.doc.nodes.map(n => `<option value="${esc(n.id)}" ${n.id===node.id?'selected':''}>${esc(n.id)} · ${esc(isoSupportPresentation(n,up).name)}</option>`).join('')}
     </select></label><button type="button" class="iso-mini-btn" data-iso-process-map="support" aria-pressed="${iso.overlay?.colorMode==='support'}">Support map</button></div>
     ${proposal ? '' : renderIsoGapControls(iso, node, currentSupport, dis)}
+    ${renderIsoSupportPropertyFields(iso,node,currentSupport,proposal,dis)}
     ${renderIsoSupportPresets(tangentAxis, proposal ? null : currentSupport.kind, Boolean(dis), up)}
     ${pipeSegs.length ? `<details><summary>Split pipe to add a support</summary><div class="iso-slider-row">
       <select data-iso-split-seg aria-label="Segment to split">${pipeSegs.map((s) => `<option value="${esc(s.id)}" ${s.id === splitTargetId ? 'selected' : ''}>Split ${esc(s.id)}</option>`).join('')}</select>
       <input type="range" min="20" max="80" step="10" value="${fracPct}" data-iso-split-frac aria-label="Split fraction percent">
       <button type="button" class="iso-mini-btn" data-iso-apply-split ${dis}>+ @ ${fracPct}%</button>
     </div></details>` : ''}
-    <div class="iso-form-grid">
-      <label>Spring k (N/mm)<input type="number" step="any" min="0.1" data-sup="stiffnessNPerMm" value="${esc(springK)}"></label>
-      ${currentSupport.kind === 'FRICTION_SHOE' && !proposal ? `<label>Shoe gap (mm)<input type="number" step="any" min="0" data-sup="gapMm" value="${esc(contact0.gapMm ?? '')}"></label>` : ''}
-      <label>Friction μ<input type="number" step="any" min="0" data-sup="frictionCoefficient" value="${esc(contact0.frictionCoefficient ?? '')}"></label>
-      <label>Normal k (N/mm)<input type="number" step="any" min="1" data-sup="normalStiffnessNPerMm" value="${esc(contact0.normalStiffnessNPerMm ?? '')}"></label>
-      ${supRows.length ? `<label>PipeSpec Support<select data-sup="supportCatalogId"><option value="">Custom Preset</option>${supRows.map((r) => `<option value="${esc(r.id)}">${esc(r.supportKind ?? r.id)}</option>`).join('')}</select></label>` : ''}
-    </div>
   </div>`;
 }
 export function bindIsoSheets(host, state, onMutateDoc, rerender) {
   const procEl = host.querySelector('[data-iso-process-sheet]');
   if (procEl) {
     const segId = procEl.dataset.isoProcessSheet;
+    const seg = state.iso3d.doc.segments.find(item=>item.id===segId);
+    for (const field of procEl.querySelectorAll('[data-proc]')) {
+      const key=field.dataset.proc, value=key==='material'?seg?.material:seg?.meta?.[key];
+      markIsoField(field,isoProcessDisplay(key,value,state.iso3d.solverConfig??{}));
+    }
     bindIsoProcessMaps(procEl, state, rerender);
     bindIsoProcessPainter(procEl,state,rerender);
     procEl.querySelectorAll('[data-iso-proc-sec]').forEach((b) => b.addEventListener('click', () => {

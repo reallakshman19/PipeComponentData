@@ -7,6 +7,7 @@ import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { openIsoDrawer } from './isoPresentation.js';
 import { isoModelTableRows } from './isoModelTableRows.js';
 import { filteredTableRows, tableViewHtml } from './isoModelTableView.js';
+import { refreshIsoSavedFields } from './isoSavedFields.js';
 
 const byPane = new WeakMap();
 const pane = host => host.querySelector('[data-iso-model-table]');
@@ -125,6 +126,7 @@ export function renderIsoModelTable(host,state,commit,rerender) {
       query.focus({preventScroll:true}); query.setSelectionRange(cursor,cursor);
     }
   }
+  refreshIsoSavedFields(panel);
   if (ui.focus) keepCanvas(panel,ui.focus);
   ui.focus=null;
   ui.reveal=false;

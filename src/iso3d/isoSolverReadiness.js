@@ -4,6 +4,7 @@ import { classifyGeometryApplicability } from './solvers/validation/qualificatio
 import { checkSpatialModelPrereqs, checkEffectiveWall } from './solvers/validation/preSolveChecks.js';
 import { validateIsoTopology } from './isoTopology.js';
 import { isoVerticalSupport } from './isoVerticalSupport.js';
+import { isoSupportIssues } from './isoSupportIssues.js';
 
 function geometryNodeMeta(node) {
   const meta = structuredClone(node.meta ?? {});
@@ -138,19 +139,11 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   if (missingSpecs.length) blockers.push(`Missing OD/Wall on: ${missingSpecs.join(', ')} (tap element -> PipeSpec DB).`);
   if (badReducers.length) blockers.push(`Reducer outlet size missing on: ${badReducers.join(', ')} (tap element -> Spec to pick Reducer).`);
   const needsSupport = !['gc3d-cantilever', 'branch-screening', 'straight-pipe-pressure-design'].includes(resolvedSolverId);
-  if (needsSupport || requestedMode === 'AUTO') {
-    for (const n of geometry.nodes) {
-      const support = n.meta.isoSupport;
-      if (support?.unconfirmedGaps?.length || support?.clearances?.some(r => r.neg === null || r.pos === null)) {
-        blockers.push(`Support gap at ${n.id} is unresolved. Confirm the clearance and side in Supports.`);
-      }
-    }
-  }
+  const issues = isoSupportIssues(geometry.nodes,doc.importWarnings??[],needsSupport,needsSupport||requestedMode==='AUTO');
+  blockers.push(...issues.blockers);
   if (needsSupport) {
     blockers.push(...(doc.exchangeRestraintIssues ?? []));
     for (const n of geometry.nodes) {
-      const spring = n.meta.unresolvedSourceSpring;
-      if (spring && !(n.meta.springs?.z > 0)) blockers.push(`${spring.id} at ${n.id}: enter ${spring.direction} spring stiffness (N/mm) before running this check.`);
     }
     for (const d of geomDiags) {
       if (d.code !== 'EMPTY_FRAME_MODEL') blockers.push(d.message);
@@ -162,7 +155,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   }
 
   const missingElbows = validateIsoTopology(doc).issues.filter(issue => issue.code === 'MISSING_ELBOW');
-  const warnings = [...(doc?.importWarnings ?? []), ...missingElbows.map(issue => issue.message)];
+  const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)), ...missingElbows.map(issue => issue.message)];
   const assumedAllowable = geometry.segments.filter(s=>s.meta.allowableBasis==='preliminary' && s.meta.allowableMPa > 0);
   if (assumedAllowable.length) {
     const values = [...new Set(assumedAllowable.map(s=>s.meta.allowableMPa))];
@@ -179,6 +172,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     topology: topo,
     modeAvailability,
     blockers,
+    supportLinks:issues.links,
     warnings,
     checklist: {
       geometryOk: geometry.segments.length > 0,

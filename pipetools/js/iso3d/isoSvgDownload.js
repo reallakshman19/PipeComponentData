@@ -22,5 +22,6 @@ export function serializeIsoCanvasSvg(svg) {
   });
   clone.querySelectorAll('.iso-extend-handle,[data-iso-gesture-split-mark],[data-iso-gesture-move-blocked],[data-iso-gesture-motion],[data-iso-gesture-remove-mark],[data-iso-support-preview],[data-iso-jog-preview]').forEach(node=>node.remove());
   clone.querySelectorAll('[data-iso-committed-support]').forEach(node=>node.replaceWith(...node.childNodes));
+  clone.querySelectorAll('[data-iso-support-hit]').forEach(node=>node.remove());
   return new XMLSerializer().serializeToString(clone);
 }

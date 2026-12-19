@@ -54,9 +54,11 @@ export function supportGlyphSvg(node, pt, basis = iconAxes, up = 'Z', support = 
   const lock = kind === 'FRICTION_SHOE' || liftOff ? 'unilateral' : vertical ? 'bilateral' : '';
   const colorKey = rest ? (liftOff ? 'rest' : 'vertical') : kind.toLowerCase().replace('_', '-');
   const marker = rest ? (liftOff ? 'data-iso-rest-symbol' : 'data-iso-hold-down-symbol') : kind === 'ANCHOR' ? 'data-iso-anchor-symbol' : '';
-  return `<g class="iso-support-glyph" ${preview ? `data-iso-support-preview="${esc(node.id)}" pointer-events="none" opacity=".68"` : `data-node-support="${esc(node.id)}" data-iso-hit="support" data-iso-hit-id="${esc(node.id)}"`} data-iso-support-kind="${esc(kind)}" ${lock ? `data-iso-vertical-lock="${lock}"` : ''} transform="translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  const targets=mark.replace(/ data-iso-([\w-]+)(?:="[^"]*")?/g,(attr,key)=>['hit','hit-id','restraint-role'].includes(key)?attr:'');
+  return `<g class="iso-support-glyph" ${preview ? `data-iso-support-preview="${esc(node.id)}" pointer-events="none" opacity=".68"` : `data-node-support="${esc(node.id)}" data-iso-hit="support" data-iso-hit-id="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc('Open Supports for '+node.id+' · '+support.label)}"`} data-iso-support-kind="${esc(kind)}" ${lock ? `data-iso-vertical-lock="${lock}"` : ''} transform="translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <title>${esc(support.label)}</title>
-    <g class="iso-symbol-halo" stroke="var(--canvas-bg, #0d1725)" stroke-width="5.2" aria-hidden="true">${mark.replace(/ data-iso-[\w-]+(?:="[^"]*")?/g, '')}</g>
+    <g class="iso-symbol-halo" stroke="var(--canvas-bg, #0d1725)" stroke-width="5.2" pointer-events="none" aria-hidden="true">${mark.replace(/ data-iso-[\w-]+(?:="[^"]*")?/g, '')}</g>
+    ${preview?'':`<g data-iso-support-hit stroke="transparent" stroke-width="13" pointer-events="stroke" fill-opacity="0" aria-hidden="true">${targets}</g>`}
     <g stroke="var(--iso-support-${colorKey}, ${support.color})" stroke-width="2.2" ${marker}>${mark}</g>
   </g>`;
 }

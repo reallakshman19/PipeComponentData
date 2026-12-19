@@ -55,6 +55,15 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   const hud=canvasHost.parentElement.querySelector('[data-iso-bottom-hud]');
   canvasHost._isoDisposeKeyboardViewport = bindIsoKeyboardViewport(canvasHost.closest('[data-iso3d-workbench]'));
   const dispatch = (hit, action) => dispatchIsoCanvasCommand(state,hit,action,getIsoCanvasViewport(canvasHost),rerender);
+  canvasHost.addEventListener('keydown',event=>{
+    const mark=event.target.closest('[data-node-support]');
+    if (!mark || !['Enter',' '].includes(event.key)) return;
+    const node=state.iso3d.doc.nodes.find(n=>n.id===mark.dataset.nodeSupport);
+    if (!node) return;
+    event.preventDefault();
+    dispatch({kind:'support',node},'inspectSupport');
+    canvasHost.focus({preventScroll:true});
+  });
   bindIsoBubbleActions(canvasHost,state,onMutate,rerender,()=>getIsoCanvasViewport(canvasHost));
   bindIsoSplitHud(canvasHost,state,onMutate,rerender,()=>scheduleIsoCanvasRedraw(canvasHost,()=>state.iso3d));
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {

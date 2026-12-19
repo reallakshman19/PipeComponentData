@@ -178,10 +178,10 @@ test('one resize planner keeps fixed ends, previews moving support nodes and cle
   assert.match(renderProcessSheetHtml(next),/data-iso-process-sheet="S4"/);
 });
 
-test('the same supported node extends a route or edits the support according to the tool',()=>{
+test('the node dot extends a route while its support symbol opens Supports',()=>{
   const {doc} = buildSampleZLoopDoc();
   const state = { ...createInitialIso3dState(),doc,editMode:true,activeDrawer:'process' };
-  const hit = {kind:'support',node:doc.nodes.find(node=>node.id==='N5')};
+  const hit = {kind:'node',node:doc.nodes.find(node=>node.id==='N5')};
   const route = {...state,toolMode:'DRAW'};
   assert.equal(primaryIsoAction(route,hit),'extend');
   const preview = applyIsoCanvasAction(route,hit,'extend');
@@ -190,6 +190,12 @@ test('the same supported node extends a route or edits the support according to 
   assert.equal(preview.gestureDraft,null);
   assert.equal(preview.activeDrawer,'process');
   assert.equal(primaryIsoAction({...state,toolMode:'SUPPORT'},hit),'editSupport');
+  const glyph={...hit,kind:'support'};
+  assert.equal(primaryIsoAction(route,glyph),'inspectSupport');
+  const inspected=applyIsoCanvasAction(route,glyph,'inspectSupport');
+  assert.equal(inspected.activeDrawer,'support');
+  assert.equal(inspected.doc.selectedNodeId,hit.node.id);
+  assert.equal(inspected.doc.segments,doc.segments);
   assert.equal(applyIsoCanvasAction({...route,editMode:false},hit,'extend').dragPreview,null);
 });
 

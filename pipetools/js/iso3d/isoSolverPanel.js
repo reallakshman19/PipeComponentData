@@ -12,9 +12,9 @@ import { closeIsoDrawer, openIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { bindIsoCaseControls, renderIsoCaseInputViews } from './isoCaseInputViews.js';
 import { renderIsoCaseResultTables, renderIsoCaseSelector, renderLegacyIsoResultTables } from './isoCaseResultViews.js';
+import { bindIsoSupportIssueLinks, isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function readinessPill(ok, label, target) {
   return `<button type="button" class="iso-req-pill ${ok ? 'is-ok' : 'is-miss'}" data-iso-fix="${target}">${ok ? '✓' : '!'} ${label}</button>`;
 }
@@ -43,8 +43,8 @@ export function renderIsoSolverPanelHtml(iso) {
       ${readinessPill(ck.allowableOk, 'Allowable', 'process')}
     </div>
     ${iso.livePreview ? `<div role="status">Screening preview · ${esc(iso.livePreview.solverId)}. Run Check for current reported results.</div>` : ''}
-    ${ready.warnings?.length ? `<details class="iso-warn-box"><summary>${ready.warnings.length} input notices</summary><ul>${ready.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}
-    ${blockers.length ? `<details class="iso-warn-box"><summary>${blockers.length} issues block solving</summary><ul>${blockers.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></details>` : ''}
+    ${ready.warnings?.length ? `<details class="iso-warn-box"><summary>${ready.warnings.length} input notices</summary><ul>${renderIsoSupportIssueList(ready.warnings,ready.supportLinks)}</ul></details>`:''}
+    ${blockers.length ? `<details class="iso-warn-box"><summary>${blockers.length} issues block solving</summary><ul>${renderIsoSupportIssueList(blockers,ready.supportLinks)}</ul></details>` : ''}
 
     <div class="iso-solver-controls">
       <select data-iso-solver-select aria-label="Select 3D Iso Solver">
@@ -109,7 +109,7 @@ export function downloadText(filename, content, mime) {
 }
 
 export function bindIsoSolverPanel(host, state, rerender, onMutate) {
-  bindIsoCaseControls(host,state,onMutate,rerender);
+  bindIsoCaseControls(host,state,onMutate,rerender); bindIsoSupportIssueLinks(host,state,rerender);
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
     invalidateIsoResults(state);
     state.iso3d = { ...state.iso3d, solverMode: e.target.value };

@@ -1,4 +1,5 @@
 import { UNIT_MM, fromLengthInput, rangeBoundsMm, roundIsoLength, toRangeUnit } from './isoRangeEditHelper.js';
+import { isoSavedAttr, markIsoField, paintIsoSavedField } from './isoSavedFields.js';
 
 const presets = [400, 1000, 1500, 2000, 2500, 3000];
 const lengthValue = draft => draft.lengthInput ?? (draft.length==='' ? '' : toRangeUnit(Number(draft.length), draft.lengthUnit ?? 'mm'));
@@ -6,7 +7,7 @@ const lengthValue = draft => draft.lengthInput ?? (draft.length==='' ? '' : toRa
 export function renderIsoPipeLength(draft, originalMm, escape) {
   const mm = Number(draft.length);
   const bounds = rangeBoundsMm(originalMm, mm);
-  return `<label>Length <input type="number" inputmode="decimal" enterkeyhint="done" step="any" data-iso-gesture-field="length" value="${escape(lengthValue(draft))}"></label>
+  return `<label>Length <input type="number" inputmode="decimal" enterkeyhint="done" step="any" data-iso-gesture-field="length" value="${escape(lengthValue(draft))}"${isoSavedAttr(Number.isFinite(originalMm)?toRangeUnit(originalMm,draft.lengthUnit??'mm'):null)}></label>
     <label>Unit<select data-iso-length-unit>${Object.keys(UNIT_MM).map(unit =>
       `<option value="${unit}" ${unit === (draft.lengthUnit ?? 'mm') ? 'selected' : ''}>${unit}</option>`).join('')}</select></label>
     <details class="iso-length-tune" data-iso-hud-extra><summary>Fine tune</summary>
@@ -37,6 +38,7 @@ export function bindIsoLengthInputs(form, getDraft, update, originalMm) {
   const setMm = mm => {
     const draft = { ...getDraft(), length:String(mm), lengthInput:undefined };
     input.value = lengthValue(draft);
+    paintIsoSavedField(input);
     update(draft);
   };
   slider.addEventListener('input', () => setMm(slider.valueAsNumber));
@@ -55,6 +57,7 @@ export function bindIsoLengthInputs(form, getDraft, update, originalMm) {
   unit.addEventListener('change', () => {
     const draft = { ...getDraft(), lengthUnit:unit.value, lengthInput:undefined };
     input.value = draft.length === '' ? '' : lengthValue(draft);
+    markIsoField(input,Number.isFinite(originalMm)?toRangeUnit(originalMm,unit.value):null);
     update(draft);
   });
   form.querySelectorAll('[data-iso-length-preset], [data-iso-length-step]').forEach(button => {

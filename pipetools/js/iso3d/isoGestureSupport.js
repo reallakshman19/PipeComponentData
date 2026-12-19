@@ -1,4 +1,5 @@
 import { applyNodeSupport, resolveNodeDominantAxis, SUPPORT_PRESET_TYPES } from '../../../src/iso3d/isoSupportModel.js';
+import { isoSavedAttr } from './isoSavedFields.js';
 import { defaultSupportClearances } from '../../../src/iso3d/isoSupportClearances.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { isoVerticalSupport } from '../../../src/iso3d/isoVerticalSupport.js';
@@ -84,12 +85,12 @@ export function renderIsoSupportGesture(iso, draft, escape) {
     ${error ? `<p role="alert">${escape(error)}</p>` : ''}
     ${expandedGaps ? '' : gaps}
     ${!remove && !error && (rows.length || kind==='SPRING' || kind==='FRICTION_SHOE') ? `<div class="iso-form-grid">
-      ${kind==='SPRING'?`<label>Spring rate (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-spring value="${escape(inputs.spring ?? k)}"></label>`:''}
-      ${kind==='FRICTION_SHOE'?`<label>Friction μ<input type="number" inputmode="decimal" data-iso-gesture-friction value="${escape(inputs.friction ?? node.meta?.contacts?.[0]?.frictionCoefficient ?? .3)}"></label><label>Gap (mm)<input type="number" inputmode="decimal" data-iso-gesture-shoe value="${escape(inputs.shoe ?? node.meta?.contacts?.[0]?.gapMm ?? 0)}"></label>`:''}
+      ${kind==='SPRING'?`<label>Spring rate (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-spring value="${escape(inputs.spring ?? k)}"${isoSavedAttr(k)}></label>`:''}
+      ${kind==='FRICTION_SHOE'?`<label>Friction μ<input type="number" inputmode="decimal" data-iso-gesture-friction value="${escape(inputs.friction ?? node.meta?.contacts?.[0]?.frictionCoefficient ?? .3)}"${isoSavedAttr(existing.kind===kind?node.meta?.contacts?.[0]?.frictionCoefficient:null)}></label><label>Gap (mm)<input type="number" inputmode="decimal" data-iso-gesture-shoe value="${escape(inputs.shoe ?? node.meta?.contacts?.[0]?.gapMm ?? 0)}"${isoSavedAttr(existing.kind===kind?node.meta?.contacts?.[0]?.gapMm:null)}></label>`:''}
       </div>`:''}
     <div data-iso-hud-extra>
       ${expandedGaps ? gaps : ''}
-      ${!remove && !error && (rows.length || kind==='FRICTION_SHOE') ? `<div class="iso-form-grid"><label>Normal stiffness (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-normal value="${escape(inputs.normal ?? normal)}"></label></div>` : ''}
+      ${!remove && !error && (rows.length || kind==='FRICTION_SHOE') ? `<div class="iso-form-grid"><label>Normal stiffness (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-normal value="${escape(inputs.normal ?? normal)}"${isoSavedAttr(existing.kind===kind?normal:null)}></label></div>` : ''}
     </div>
     <button class="iso-apply-btn iso-support-submit" type="submit" ${!remove && rows.length ? 'data-iso-apply-gaps' : ''} ${error?'disabled':''}>${action}</button>`;
 }

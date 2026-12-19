@@ -1,4 +1,6 @@
 import { commitIsoRouteCommand, renderIsoRouteCommand } from './isoRouteCommandHud.js';
+import { isoSavedAttr } from './isoSavedFields.js';
+import { drawingPointFromModel } from '../../../src/iso3d/isoDrawingAxes.js';
 import { isoGestureGeometryPlan } from './isoGestureGeometryPlan.js';
 import { isEccentricIsoReducer } from '../../../src/iso3d/isoGestureEdits.js';
 import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
@@ -47,7 +49,11 @@ export function renderIsoGestureEditor(iso, moreButton) {
   const d=iso.gestureDraft;
   const plan = isoGestureGeometryPlan(iso), span = plan?.span;
   const support = supportKinds.includes(d.kind), catalog = d.kind==='catalog';
-  const numeric = (label, key, value) => `<label>${label}<input type="number" inputmode="decimal" enterkeyhint="done" step="any" data-iso-gesture-field="${key}" value="${esc(value)}"></label>`;
+  const node=d.kind==='node'?iso.doc.nodes.find(n=>n.id===d.id):null;
+  const xyz=node?drawingPointFromModel([node.x,node.y,node.z],iso.drawingUpAxis):[];
+  const stored={x:xyz[0],y:xyz[1],z:xyz[2],radius:span?.seg.meta?.bendRadiusMm,length:span?.lengthMm,
+    mass:span?.seg.meta?.massKg??span?.seg.meta?.weightKg};
+  const numeric = (label, key, value) => `<label>${label}<input type="number" inputmode="decimal" enterkeyhint="done" step="any" data-iso-gesture-field="${key}" value="${esc(value)}"${isoSavedAttr(stored[key])}></label>`;
   const fixed = span && `<label>Keep end fixed<select data-iso-gesture-field="fixedEnd"><option value="start">${esc(span.seg.startNodeId)}</option><option value="end" ${d.fixedEnd==='end'?'selected':''}>${esc(span.seg.endNodeId)}</option></select></label>`;
   const summary = `<output data-iso-gesture-summary aria-live="polite">${esc(geometrySummary(d,plan))}</output>`;
   const apply = `<button type="submit" class="iso-apply-btn" data-iso-gesture-apply ${!plan?.ok || plan.unchanged?'disabled':''}>${d.kind==='remove'?'Apply route change':'Apply'}</button>`;

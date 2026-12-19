@@ -33,7 +33,7 @@ export function isoCanvasSelection(iso) {
 export function clearIsoCanvasAction(iso) {
   return { ...iso, gestureDraft:null, gestureContext:null, gestureSupport:null, extendNodeId:null, bubbleHandleHidden:false,
     gestureReadout:null, peakFocus:null, gestureDimensions:null, gestureJunction:null, gestureStation:null, supportGapDraft:null, dragPreview:null, reroutePreview:null,
-    supportProposal:null, placementDraft:null, designationDraft:null, processPick:null, drawToolArmed:false, hudMoreKey:null, endpointPicker:null };
+    supportProposal:null, supportInputDraft:null, placementDraft:null, designationDraft:null, processPick:null, drawToolArmed:false, hudMoreKey:null, endpointPicker:null };
 }
 
 export function selectIsoCanvasTarget(iso, hit) {
@@ -95,7 +95,7 @@ export function applyIsoCanvasAction(iso, hit, action, view) {
   }
   if (action === 'context') return { ...next, gestureContext:contextTarget(iso,hit) };
   if (action === 'inspect') return next;
-  if (action === 'inspectSupport') return openIsoDrawer(next,'support');
+  if (action === 'inspectSupport') return openIsoDrawer({...next,toolMode:'PICK',bubbleHandleHidden:true},'support');
   if (action === 'spec' || action === 'process' || action === 'solver') return openIsoDrawer(next,action);
   if (!iso.editMode) return next;
   if (action === 'jog' && hit.seg || action === 'node' && hit.node && hasDesktopHud()) {
@@ -132,6 +132,7 @@ export function primaryIsoAction(iso, hit) {
   if (hit.kind==='overlap') return 'context';
   if (hit.kind==='canvas') return 'clear';
   if (['result','nodeResult'].includes(hit.kind)) return 'result';
+  if (hit.kind==='support') return 'inspectSupport';
   if (iso.editMode && hit.node && iso.toolMode === 'DRAW') return 'extend';
   if (iso.editMode && iso.toolMode === 'SUPPORT') {
     if (!hit.node) return 'inspect';
@@ -139,8 +140,7 @@ export function primaryIsoAction(iso, hit) {
   }
   if (hit.kind==='length') return 'dimension';
   if (isArmedPlacementTarget(iso,hit)) return 'place';
-  if (!iso.editMode) return hit.kind==='support' ? 'inspectSupport' : 'inspect';
-  if (hit.kind==='support') return 'editSupport';
+  if (!iso.editMode) return 'inspect';
   if (hit.kind==='junction') return iso.toolMode==='PICK'?'inspect':'junctionSpec';
   if (hit.kind==='extend') return 'extend';
   if (hit.node) return 'inspect';
@@ -152,6 +152,7 @@ export function secondaryIsoAction(iso, hit) {
   if (hit.kind==='overlap') return 'context';
   if (hit.kind==='canvas') return 'fit';
   if (['result','nodeResult'].includes(hit.kind)) return readoutMode(hit.mode ?? iso.overlay?.colorMode);
+  if (hit.kind==='support') return iso.editMode?'addSupport':'inspectSupport';
   if (iso.editMode && hit.node && iso.toolMode === 'DRAW') return 'extend';
   if (iso.editMode && hit.node && iso.toolMode === 'SUPPORT') return 'addSupport';
   if (isArmedPlacementTarget(iso,hit)) return 'place';

@@ -2,10 +2,11 @@ import { editIsoCaseInputs, ISO_CASE_MODE, ISO_HYDRO_INPUTS, ISO_OPERATING_INPUT
 import { resolveIsoSc } from '../../../src/iso3d/isoCaseAllowables.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
+import { isoSavedAttr } from './isoSavedFields.js';
 
 const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = value=>Number.isFinite(value)?Number(value.toFixed(3)):'—';
-const numberField=(key,label,value,min='')=>`<label>${esc(label)}<input type="number" name="${key}" value="${esc(value)}" step="any" ${min!==''?`min="${min}"`:''}></label>`;
+const numberField=(key,label,value,min='')=>`<label>${esc(label)}<input type="number" name="${key}" value="${esc(value)}" step="any" ${min!==''?`min="${min}"`:''}${isoSavedAttr(value)}></label>`;
 const axialChoices=['MEMBRANE_ONLY','OPEN_END','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','UNSPECIFIED'];
 
 export function renderIsoCaseInputViews(iso) {
@@ -15,12 +16,12 @@ export function renderIsoCaseInputViews(iso) {
     const profile=inputs[id]??{},hydro=id==='HYD';
     return `<details data-iso-case-detail="${id}"><summary>${id} · ${profile.enabled?'Enabled':'Off'}</summary>
       <form data-iso-case-profile="${id}"><fieldset ${dis}>
-        <label class="iso-case-check"><input name="enabled" type="checkbox" ${profile.enabled?'checked':''}> Enable ${id}</label>
+        <label class="iso-case-check"><input name="enabled" type="checkbox" ${profile.enabled?'checked':''}${isoSavedAttr(profile.enabled)}> Enable ${id}</label>
         <p>${description}</p>
         <div class="iso-form-grid">${fields.map(([key,label,min])=>numberField(key,label,profile[key],min??'')).join('')}
-          <label>Pressure axial basis<select name="axialBasis"><option value="">Inherit piece basis</option>
+          <label>Pressure axial basis<select name="axialBasis"${isoSavedAttr(profile.axialBasis)}><option value="">Inherit piece basis</option>
           ${axialChoices.map(key=>`<option ${profile.axialBasis===key?'selected':''}>${key}</option>`).join('')}</select></label>
-          ${hydro?`<label>Test allowable reference<input name="allowableSource" value="${esc(profile.allowableSource)}"></label>`:''}</div>
+          ${hydro?`<label>Test allowable reference<input name="allowableSource" value="${esc(profile.allowableSource)}"${isoSavedAttr(profile.allowableSource)}></label>`:''}</div>
         ${!hydro?`<details><summary>Piece overrides</summary>
           <label>Piece process overrides (JSON)<textarea name="memberOverrides" rows="3" placeholder='{"S1":{"tOperate":150,"internalMPa":0}}'>${esc(Object.keys(profile.memberOverrides??{}).length?JSON.stringify(profile.memberOverrides,null,2):'')}</textarea></label>
           <small>Piece values take precedence over the route. Use °F, MPa, mm and kg/m³.</small></details>`:''}

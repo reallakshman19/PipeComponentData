@@ -1,4 +1,5 @@
 /** Edit, Resize, 5-Leg Expansion Reroute, Node Move & Topology Diagnostics drawer for 3D Iso Draw. */
+import { isoSavedAttr } from './isoSavedFields.js';
 
 import { isRigidIsoSegment, previewOffsetReroute, commitOffsetReroute } from '../../../src/iso3d/isoGeometryActions.js';
 import { planIsoNodeMove } from '../../../src/iso3d/isoGestureEdits.js';
@@ -71,9 +72,9 @@ export function renderIsoEditDrawerHtml(iso) {
     ${node ? `<div class="iso-edit-sec">
       <div class="iso-edit-title">Node ${esc(node.id)} · deg ${deg}${teeCls?.ok ? ' (Tee main+branch)' : ''}</div>
       ${desktop ? '' : `<div class="iso-form-grid">
-        <label>X (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-x value="${drawX}"></label>
-        <label>Y (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-y value="${drawY}"></label>
-        <label>Z (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-z value="${drawZ}"></label>
+        <label>X (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-x value="${drawX}"${isoSavedAttr(drawX)}></label>
+        <label>Y (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-y value="${drawY}"${isoSavedAttr(drawY)}></label>
+        <label>Z (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-z value="${drawZ}"${isoSavedAttr(drawZ)}></label>
       </div>`}
       <div class="iso-head-actions">
         ${desktop ? `<button type="button" class="iso-mini-btn" data-iso-open-node ${dis}>Move node in HUD</button>`

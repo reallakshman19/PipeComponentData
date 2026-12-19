@@ -22,10 +22,10 @@ export function renderIsoGestureSettings(iso){
  const s=normalizeIsoGestureSettings(iso.gestureSettings);
  const pipeClass = normalizeIsoDefaultPipeClass(iso.defaultPipeClass);
  return `<div class="iso-sheet"><div class="iso-drawer-head"><strong>Settings</strong><button type="button" class="iso-mini-btn" data-iso-close-drawer aria-label="Close settings">✕</button></div>
-  <div class="iso-form-grid"><label>Drawing vertical axis<select data-iso-drawing-up><option value="Z">Z up</option><option value="Y" ${iso.drawingUpAxis === 'Y' ? 'selected' : ''}>Y up</option></select></label>
-  <label>Default pipe rating (Class)<select data-iso-default-pipe-class aria-describedby="iso-pipe-class-help"><option value="">Unspecified</option>${pipeClasses.map(rating => `<option value="${rating}" ${rating === pipeClass ? 'selected' : ''}>Class ${rating}</option>`).join('')}</select></label></div>
+  <div class="iso-form-grid"><label>Drawing vertical axis<select data-iso-drawing-up data-iso-saved-value="${iso.drawingUpAxis === 'Y' ? 'Y' : 'Z'}"><option value="Z">Z up</option><option value="Y" ${iso.drawingUpAxis === 'Y' ? 'selected' : ''}>Y up</option></select></label>
+  <label>Default pipe rating (Class)<select data-iso-default-pipe-class aria-describedby="iso-pipe-class-help" data-iso-saved-value="${pipeClass}"><option value="">Unspecified</option>${pipeClasses.map(rating => `<option value="${rating}" ${rating === pipeClass ? 'selected' : ''}>Class ${rating}</option>`).join('')}</select></label></div>
   <small id="iso-pipe-class-help" class="iso-muted">Default Class for flange and valve catalogue picks. A declared Class on the part or connected line takes priority.</small>
-  <div class="iso-form-grid">${Object.entries(schema).map(([k,[label,lo,hi]])=>`<label>${label}<input type="number" data-iso-gesture="${k}" min="${lo}" max="${hi}" step="1" value="${s[k]}"></label>`).join('')}</div>
+  <div class="iso-form-grid">${Object.entries(schema).map(([k,[label,lo,hi]])=>`<label>${label}<input type="number" data-iso-gesture="${k}" min="${lo}" max="${hi}" step="1" value="${s[k]}" data-iso-saved-value="${s[k]}"></label>`).join('')}</div>
   <button type="button" class="iso-apply-btn" data-iso-apply-gestures>Apply settings</button></div>`;
 }
 export function bindIsoGestureSettings(host,state,rerender){
