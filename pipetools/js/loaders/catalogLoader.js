@@ -2,6 +2,7 @@ export const COMPONENT_CATALOG = Object.freeze([
   {
     key: 'VALVE', label: 'Valves', urls: [
       'data/normalized/valves-ball-expanded.json',
+      'data/normalized/valves-ball-variants-expanded.json',
       'data/normalized/valves-control-expanded.json',
       'data/normalized/valves-expanded.json',
       'data/normalized/valves-globe-expanded.json',

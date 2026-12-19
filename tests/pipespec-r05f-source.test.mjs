@@ -57,7 +57,7 @@ test('CF3: 26 formerly READY reducer records with projected source issues now di
  assert.equal(changed,26);console.log('R05F_REDUCER_READINESS',JSON.stringify({changed}));
 });
 test('GF1: review all real valves using the runtime applicability logic, no alternate promotion',()=>{
- const valves=rows('VALVE');assert.equal(valves.length,974);const counts={};
+ const valves=rows('VALVE');assert.equal(valves.length,1441);const counts={};
  for(const r of valves){const before=JSON.stringify(r),review=reviewEngineeringData(normalizePipeSpecRow(r));for(const f of review.findings)counts[f.code]=(counts[f.code]??0)+1;assert.equal(JSON.stringify(r),before);}
  console.log('R05F_VALVE_REVIEW',JSON.stringify(counts));
 });

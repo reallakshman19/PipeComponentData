@@ -24,9 +24,9 @@ export function repositoryTestFiles({ extended = false } = {}) {
   }
   for (const name of ['gate:phase13', 'db:test', 'ui:gate']) collect(name);
   if (extended) {
-    // Existing CI extension: DB phases 37-60 and 64-87, unchanged scope.
+    // CI extension: DB phases 37-60, 64-87 and 90.
     const names = readdirSync(path.join(repo, 'gates'));
-    for (const phase of [...Array.from({length:24}, (_, i) => i + 37), ...Array.from({length:24}, (_, i) => i + 64)]) {
+    for (const phase of [...Array.from({length:24}, (_, i) => i + 37), ...Array.from({length:24}, (_, i) => i + 64), 90]) {
       const matches = names.filter(n => n.startsWith('db-phase-' + phase + '-') && n.endsWith('.gate.test.js')).sort();
       if (!matches.length) throw Error('Missing existing CI DB phase ' + phase);
       for (const name of matches) files.add('gates/' + name);

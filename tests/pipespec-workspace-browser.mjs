@@ -142,7 +142,7 @@ try{
  }
  await verifyIdentity(['RETURN 180 LR','NPS 1/2','SCH 10','BUTTWELD']);
  assert.ok((await page.locator('#inspector-body').textContent()).includes('RETURN_180_LR'));
- assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 13472/13512'));
+ assert.ok((await page.locator('#db-health-chip').textContent()).includes('DXF 13939/13979'));
  assert.ok((await page.locator('[data-db-coverage-scope]').textContent()).includes('not all original source combinations or engineering completeness'));
  await page.locator('#inspector-body .detail-provenance summary').click();
  const overlaps=await page.locator('#inspector-body .detail-row').evaluateAll(nodes=>{const visible=nodes.filter(n=>n.getClientRects().length&&n.getBoundingClientRect().height>0);return visible.slice(1).filter((n,i)=>n.getBoundingClientRect().top<visible[i].getBoundingClientRect().bottom-1).length;});
@@ -301,7 +301,7 @@ try{
    await page.locator('[data-group="facing"][data-card="RF"]').click();
    await page.waitForFunction(()=>document.querySelector('[data-group="facing"][data-card="RF"].active')&&document.querySelectorAll('#table-frame tr[data-row-id]').length===35);
    await page.locator('[data-clear-filters]').click();
-   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/974'));
+   await page.waitForFunction(()=>document.querySelector('#table-count')?.textContent.startsWith('160/1441'));
   }
   if(family==='PIPE'){
    await page.locator('[data-engineering-section="Pipe1"]').waitFor();

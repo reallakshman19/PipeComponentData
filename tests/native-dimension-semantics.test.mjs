@@ -53,7 +53,7 @@ test('all actual fitting and valve records select compatible source connection',
   if(raw==='LUG')assert.notEqual(s.sourceCode,'Vlfl7',row.id);
   checked++;
  }
- assert.equal(unmapped,0);assert.equal(checked,7101);assert.equal(ballBw,106);assert.equal(psv,38);
+ assert.equal(unmapped,0);assert.equal(checked,7568);assert.equal(ballBw,106);assert.equal(psv,38);
  console.log('CONNECTION_REAL',checked,'UNEXPECTED_UNMAPPED',unmapped);
 });
 test('all mapped native binding documents validate and strict valve source values do not borrow aliases',()=>{
