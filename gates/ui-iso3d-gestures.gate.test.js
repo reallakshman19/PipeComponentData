@@ -207,6 +207,8 @@ test('the HUD gives a gesture draft one panel and keeps route actions bound to t
   const double=applyIsoCanvasAction(state,pipe,secondaryIsoAction(state,pipe));
   assert.match(renderIsoBottomHud(single),/Edit length · S1[\s\S]+value="20726"/);
   assert.match(renderIsoBottomHud(double),/Split pipe · S1[\s\S]+value="5181.5"/);
+  assert.match(renderIsoBottomHud(double),/iso-hud-split/);
+  assert.doesNotMatch(renderIsoBottomHud(double),/iso-form-grid/);
   assert.doesNotMatch(renderIsoBottomHud(double),/data-iso-add-leg|data-iso-stepper-bar|Edit length/);
   const stale={...double,doc:{...double.doc,segments:[...double.doc.segments]}};
   assert.equal(isoBottomHudContext(stale).mode,'selection');

@@ -16,24 +16,23 @@ export function renderIsoCanvasHudHtml(iso) {
   const mode = iso.overlay.colorMode ?? 'stress';
   const selCol = resolveSelectionColor(iso);
   const viewPreset = Object.entries(ISO_VIEW_PRESETS).find(([,p])=>p.yawDeg===iso.camera.yawDeg && p.pitchDeg===iso.camera.pitchDeg)?.[0];
-  return `<div class="iso-view-controls" role="group" aria-label="Drawing view">
-    <div class="iso-zoom-controls">
+  return `<div class="iso-view-controls" role="toolbar" aria-label="Drawing view">
+    <div class="iso-zoom-controls" role="group" aria-label="Camera">
       <button type="button" class="iso-hud-btn" data-iso-zoom="out" aria-label="Zoom out">−</button>
       <button type="button" class="iso-hud-btn" data-iso-zoom="in" aria-label="Zoom in">+</button>
       <button type="button" class="iso-hud-btn" data-iso-action="fit">Fit</button>
+      <select class="iso-hud-select iso-view-angle" data-iso-view aria-label="3D view angle" title="Camera angle">
+        <option value="">Custom angle</option>
+        ${Object.entries(ISO_VIEW_PRESETS).map(([key, p]) => `<option value="${key}" ${viewPreset===key?'selected':''}>${esc(p.label.replace(/(XY|XZ|YZ)$/, plane => drawingPlane(plane, iso.drawingUpAxis)))}</option>`).join('')}
+      </select>
     </div>
-    <select class="iso-hud-select" data-iso-color-mode aria-label="Color heatmap overlay">${ISO_COLOR_MODES.map(([k, lbl]) =>
-      `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select>
-    <details class="iso-command-menu iso-view-menu" data-iso-menu="view">
-      <summary class="iso-hud-btn">View</summary>
-      <div class="iso-command-list">
-        <label>Camera<select data-iso-view aria-label="3D view angle"><option value="">Custom angle</option>
-          ${Object.entries(ISO_VIEW_PRESETS).map(([key, p]) => `<option value="${key}" ${viewPreset===key?'selected':''}>${esc(p.label.replace(/(XY|XZ|YZ)$/, plane => drawingPlane(plane, iso.drawingUpAxis)))}</option>`).join('')}</select></label>
-        <button type="button" class="iso-hud-btn ${iso.overlay.nts ? 'is-on' : ''}" data-iso-overlay-btn="nts" aria-pressed="${Boolean(iso.overlay.nts)}">Not to scale</button>
-        <button type="button" class="iso-hud-btn ${iso.overlay.labels ? 'is-on' : ''}" data-iso-overlay-btn="labels" aria-pressed="${iso.overlay.labels}">Labels</button>
-        <label>Selection color<input type="color" data-iso-sel-color value="${esc(selCol)}" aria-label="Selection highlight color"></label>
-      </div>
-    </details>
+    <div class="iso-display-controls" role="group" aria-label="Display">
+      <select class="iso-hud-select" data-iso-color-mode aria-label="Color heatmap overlay">${ISO_COLOR_MODES.map(([k, lbl]) =>
+        `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select>
+      <button type="button" class="iso-hud-btn ${iso.overlay.nts ? 'is-on' : ''}" data-iso-overlay-btn="nts" title="Not to scale" aria-label="Not to scale" aria-pressed="${Boolean(iso.overlay.nts)}">NTS</button>
+      <button type="button" class="iso-hud-btn ${iso.overlay.labels ? 'is-on' : ''}" data-iso-overlay-btn="labels" aria-pressed="${iso.overlay.labels}">Labels</button>
+      <input type="color" class="iso-selection-swatch" data-iso-sel-color value="${esc(selCol)}" aria-label="Selection highlight color" title="Selection highlight color">
+    </div>
     <small class="iso-view-count">${esc(iso.doc.activeNodeId)} · ${iso.doc.segments.length} seg</small>
   </div>`;
 }
@@ -70,7 +69,6 @@ export function bindIsoStageControls(host, state, rerender) {
   host.querySelector('[data-iso-view]')?.addEventListener('change', event => {
     const preset = ISO_VIEW_PRESETS[event.currentTarget.value];
     if (!preset) return;
-    event.currentTarget.closest('details').open = false;
     const pts = (host.querySelector('#iso3d-canvas-host')?._isoRenderNodes ?? state.iso3d.doc.nodes).map((n) => [n.x, n.y, n.z]);
     state.iso3d = { ...state.iso3d, camera: fitCameraToPoints(pts, { ...state.iso3d.camera, yawDeg: preset.yawDeg, pitchDeg: preset.pitchDeg }, viewSize()) };
     redrawCanvas();
@@ -82,7 +80,6 @@ export function bindIsoStageControls(host, state, rerender) {
     state.iso3d = nextDrawer ? openIsoDrawer(iso, nextDrawer) : closeIsoDrawer(iso);
     if (nextDrawer === 'support') void ensureIsoCatalogForSegment(state, 'SUPPORT', rerender);
     rerender();
-    if (nextDrawer && !hasIsoDesktopPanel()) host.querySelector('[data-iso-drawer-tabs]')?.scrollIntoView({block:'nearest'});
   }));
   host.querySelectorAll('[data-iso-toggle-edit-mode]').forEach((b) => { b.onclick = () => {
     state.iso3d = toggleIsoEditing(state.iso3d);

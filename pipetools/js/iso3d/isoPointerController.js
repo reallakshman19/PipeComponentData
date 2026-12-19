@@ -22,6 +22,8 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     handlers.onDragPreview(null);
   };
   host._isoCancelPointer = cancel;
+  // A dock resize can happen between taps. Clear a running drag while leaving the pending tap intact.
+  host._isoCancelActivePointer = () => { if (pointers.size) cancel(); };
   host._isoDisposePointer = () => { cancel(); lifecycle.abort(); };
   window.addEventListener('blur', cancel, { signal:lifecycle.signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); }, { signal:lifecycle.signal });

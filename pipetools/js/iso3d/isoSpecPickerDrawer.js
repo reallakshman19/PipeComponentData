@@ -157,7 +157,7 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
       if (!row || !nid) return;
       const st = String(getRowSubtype(row)).toUpperCase();
       const type = st.includes('ELBOW') ? 'ELBOW' : st.includes('TEE') ? 'TEE' : st.includes('BLIND') ? 'FLANGE' : 'CAP';
-      beginIsoPlacement(state, { kind:'node', type, nodeId:nid, row }, rerender, true);
+      beginIsoPlacement(state, { kind:'node', type, nodeId:nid, row }, rerender);
     });
   });
 

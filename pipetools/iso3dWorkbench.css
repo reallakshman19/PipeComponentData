@@ -22,8 +22,6 @@
   --iso-support-friction-shoe: #0e7490;
 }
 
-html:has(.app-shell[data-active-module="3D Iso Draw"]),
-body:has(.app-shell[data-active-module="3D Iso Draw"]),
 html:has(.app-shell[data-active-module="3D Stress & Network"]),
 body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   height: auto;
@@ -32,7 +30,6 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   overflow-x: hidden;
 }
 
-.app-shell[data-active-module="3D Iso Draw"],
 .app-shell[data-active-module="3D Stress & Network"] {
   height: auto;
   min-height: 100dvh;
@@ -54,8 +51,6 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   display: none;
 }
 
-.app-shell[data-active-module="3D Iso Draw"] .workspace,
-.app-shell[data-active-module="3D Iso Draw"] .module-stage:not([hidden]),
 .app-shell[data-active-module="3D Stress & Network"] .workspace,
 .app-shell[data-active-module="3D Stress & Network"] .module-stage:not([hidden]) {
   display: block;
@@ -76,8 +71,7 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 }
 
 .iso-strip-row,
-.iso-mode-group,
-.iso-command-group {
+.iso-tool-group {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
@@ -85,7 +79,7 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   min-width: 0;
 }
 .iso-strip-row { width: 100%; justify-content: space-between; }
-.iso-mode-group [aria-pressed="true"], .iso-command-list [aria-pressed="true"] {
+.iso-tool-group [aria-pressed="true"] {
   color: var(--text);
   background: var(--active-surface);
   border-color: var(--blue);
@@ -117,28 +111,20 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 }
 
 .iso-workbench {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 6px;
+  display: grid;
+  grid-template: minmax(0,1fr) auto / minmax(0,1fr);
+  gap: 5px;
+  min-height: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
 
-.iso-main-col,
-.iso-side-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
+.iso-main-col, .iso-side-col { min-width: 0; min-height: 0; }
 
 .iso-canvas-host {
   position: relative;
   flex: 0 0 auto;
   width: 100%;
-  height: clamp(250px, 44svh, 460px);
-  scroll-margin-top: 90px;
   background: var(--canvas-bg);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -877,7 +863,6 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 .iso-bottom-hud .iso-gesture-editor, .iso-bottom-hud .iso-placement { margin: 0; border: 0; border-radius: 0; }
 .iso-bottom-hud .iso-gesture-editor .iso-drawer-head { margin: 0; }
 .iso-hud-editor-footer { justify-content: space-between; padding-block-start: 5px; }
-.iso-hud-notices:empty { display: none; }
 .iso-hud-notices { padding: 0 9px 7px; }
 .iso-hud-notices .iso-banner { margin: 0; padding: 5px 8px; white-space: normal; }
 .iso-hud-warnings { padding-block-start: 5px; color: var(--iso-warn); font-size: 12px; }
@@ -906,49 +891,116 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   .iso-hud-editor-footer { padding-block-end: 4px; }
 }
 
-/* Dock controls outside the drawing. Portrait uses one page scroll; landscape
-   and desktop give the inspector its own column beside the model. */
+/* The drawing, dock and inspector share a fixed viewport. */
+html:has(.app-shell[data-active-module="3D Iso Draw"]),
+body:has(.app-shell[data-active-module="3D Iso Draw"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.app-shell[data-active-module="3D Iso Draw"] {
+  position: relative;
+  top: var(--iso-viewport-top, 0px);
+  height: var(--iso-visible-height, 100dvh);
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0,1fr);
+  overflow: hidden;
+}
+.app-shell[data-active-module="3D Iso Draw"] .workspace {
+  display: grid;
+  grid-row: 3;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: 4px;
+  padding: 4px 7px max(5px, env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+}
+.app-shell[data-active-module="3D Iso Draw"] .module-stage:not([hidden]) {
+  display: grid;
+  grid-area: 2 / 1;
+  grid-template-rows: minmax(0,1fr);
+  overflow: hidden;
+}
+.iso-workbench { overflow: hidden; }
+.iso-strip-row { justify-content: flex-start; gap: 4px; }
+.strip.iso-strip { padding: 3px; }
+.iso-tool-group {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 3px;
+  padding: 2px 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas-bg);
+}
+.iso-tool-group-label { color: var(--muted); padding: 0 3px; font-size: 10px; font-weight: 700; }
+.iso-tool-group .seg-btn { flex: 0 1 auto; padding-inline: 7px; min-width: 0; }
+.iso-tool-group .seg-btn:disabled { opacity: .56; cursor: default; }
+.iso-tool-label-short { display: none; }
+.iso-rack-select { width: 78px; }
 .iso-drawing-stage {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  container-type: inline-size;
   border-radius: 12px;
   background: var(--canvas-bg);
 }
-.iso-command-menu { position: relative; min-width: 0; }
-.iso-command-menu > summary, .iso-length-tune > summary {
+.iso-canvas-host { min-height: 0; height: 100%; }
+.iso-bottom-hud {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  list-style: none;
-  cursor: pointer;
+  flex-direction: column;
+  min-height: 0;
+  max-height: clamp(132px, 47dvh, 295px);
+  overflow: hidden;
 }
-.iso-command-menu > summary::-webkit-details-marker { display: none; }
-.iso-command-menu > summary::after { content: '▾'; }
-.iso-command-menu[open] > summary::after { content: '▴'; }
-.iso-command-list {
-  position: absolute;
-  z-index: 20;
-  inset-block-start: calc(100% + 4px);
-  inset-inline-end: 0;
+.iso-hud-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.iso-hud-body > :is(.iso-gesture-editor:not(.iso-hud-split), .iso-placement) {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.iso-hud-body > .iso-hud-row { flex: 0 0 auto; padding: 4px 8px; }
+.iso-hud-notices { flex: 0 0 auto; min-height: 18px; padding-block: 0 2px; }
+.iso-hud-notices .iso-banner { padding-block: 2px; }
+.iso-hud-warnings > ul { max-height: 58px; overflow: auto; margin-block: 3px; }
+.iso-hud-more-panel { min-height: 0; flex: 1 1 auto; overflow-y: auto; padding: 4px 8px; gap: 4px; }
+.iso-hud-split {
+  flex: 0 0 auto;
   display: grid;
-  gap: 4px;
-  width: max-content;
-  min-width: 142px;
-  max-width: 215px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  box-shadow: 0 8px 18px #0004;
+  grid-template-columns: minmax(110px,.9fr) minmax(0,1fr) auto;
+  grid-template-areas: "title controls controls" "station preview apply";
+  align-items: center;
+  gap: 4px 7px;
+  padding: 5px 8px;
 }
-.iso-command-list :is(button, select) { width: 100%; text-align: start; }
-.iso-command-list label, :is(.iso-catalog-filters,.iso-support-pick) label {
+.iso-hud-split > strong { grid-area: title; }
+.iso-hud-split > label { grid-area: station; display: grid; gap: 2px; min-width: 0; color: var(--muted); font-size: 11px; }
+.iso-hud-split > label input {
+  width: 100%; min-width: 0; min-height: 34px; padding: 4px 6px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--input-bg); color: var(--text);
+}
+.iso-hud-split > output { grid-area: preview; color: var(--muted); font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.iso-hud-split > button { grid-area: apply; }
+.iso-hud-split > .iso-hud-actions { grid-area: controls; justify-content: end; }
+.iso-bottom-hud:has(.iso-hud-split) .iso-hud-more-panel {
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+@container (min-width: 570px) {
+  .iso-hud-split {
+    grid-template-columns: max-content minmax(120px,15ch) minmax(0,1fr) auto auto;
+    grid-template-areas: "title station preview apply controls";
+  }
+}
+:is(.iso-catalog-filters,.iso-support-pick) label {
   display: grid;
   gap: 4px;
   font-size: 12px;
   color: var(--muted);
   min-width: 0;
 }
-.iso-command-list select, :is(.iso-catalog-filters,.iso-support-pick) select {
+:is(.iso-catalog-filters,.iso-support-pick) select {
   min-width: 0;
   max-width: 100%;
   min-height: 36px;
@@ -958,15 +1010,21 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   background: var(--input-bg);
   color: var(--text);
 }
-.iso-view-controls, .iso-map-readouts, .iso-map-key, .iso-map-peaks, .iso-zoom-controls {
+.iso-view-controls, .iso-map-readouts, .iso-map-key, .iso-map-peaks, .iso-zoom-controls, .iso-display-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   min-width: 0;
 }
-.iso-view-controls { padding: 5px 6px; }
-.iso-view-controls .iso-hud-select { max-width: min(46%, 220px); min-width: 0; }
+.iso-view-controls { padding: 3px 4px; gap: 7px; }
+.iso-zoom-controls, .iso-display-controls { flex-wrap: nowrap; gap: 3px; min-width: 0; }
+.iso-view-controls .iso-hud-select { max-width: 188px; min-width: 0; }
+.iso-view-angle { width: 116px; }
+.iso-selection-swatch {
+  align-self: stretch; width: 38px; min-height: 36px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+}
 .iso-view-count { margin-inline-start: auto; padding-inline: 4px; color: var(--muted); }
 .iso-map-readouts { justify-content: space-between; padding: 0 7px 5px; font-size: 11px; }
 .iso-map-key > span { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); }
@@ -986,10 +1044,18 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   grid-template-columns: minmax(0,1fr) minmax(62px,.55fr) minmax(0,1fr);
   align-items: end;
 }
+.iso-gesture-editor[data-iso-gesture-editor="length"] { gap: 4px; padding: 6px 8px; }
+.iso-gesture-editor[data-iso-gesture-editor="length"] .iso-form-grid { margin-block: 0; gap: 5px; }
 .iso-length-tune { grid-column: 1 / -1; grid-row: 2; }
 .iso-length-tune .iso-slider-row { flex-wrap: wrap; }
 .iso-drawer-head .iso-head-actions { flex-wrap: wrap; }
-.iso-bottom-hud .iso-hud-editor-footer output { flex: 1 1 170px; }
+.iso-bottom-hud .iso-hud-editor-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+.iso-bottom-hud .iso-hud-editor-footer output { flex: 1 1 150px; }
 .iso-gesture-editor [data-iso-moving-nodes] { margin-block: 5px; overflow-wrap: anywhere; }
 .app-shell[data-active-module="3D Iso Draw"] .preview-only-label {
   font-size: 12px;
@@ -998,37 +1064,36 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 .app-shell[data-active-module="3D Iso Draw"] .module-tabs { flex-wrap: wrap; overflow: visible; }
 .iso-workbench [hidden] { display: none !important; }
 
+.iso-side-col {
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr);
+  gap: 4px;
+}
+.iso-drawer-host { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.iso-dtab-short { display: none; }
+
 @media (min-width: 960px), (min-width: 640px) and (orientation: landscape) {
   .iso-workbench {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) clamp(234px, 25vw, 355px);
-    gap: 10px;
-    align-items: start;
-    background: var(--canvas-bg);
-    border-radius: 12px;
+    grid-template-columns: minmax(0,1fr) clamp(230px, 24vw, 355px);
+    grid-template-rows: minmax(0,1fr);
+    gap: 6px;
   }
   .iso-workbench[data-iso-side-hidden="true"] { grid-template-columns: minmax(0,1fr) auto; }
   .iso-workbench[data-iso-side-hidden="true"] .iso-drawer-tabs { display: none; }
-  .iso-panel-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .iso-panel-controls button { margin-inline-start: auto; }
-  .iso-side-col { padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel) 88%, var(--canvas-bg)); }
-  .iso-drawer-host { padding: 6px; border: 0; background: transparent; }
-}
-@media (min-width: 960px) and (pointer: fine) {
-  .iso-side-col { position: sticky; top: 8px; max-height: calc(100dvh - 16px); overflow-y: auto; }
-  .iso-canvas-host { height: clamp(340px, 64svh, 740px); }
-}
-@media (min-width: 640px) and (max-height: 530px) and (orientation: landscape) {
-  .iso-canvas-host { height: max(186px,calc(100svh - 136px)); }
-  .iso-workbench .iso-view-count { display: none; }
+  .iso-panel-controls { display: flex; align-items: center; justify-content: end; }
+  .iso-side-col { padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas-bg); }
+  .iso-drawer-host { padding: 5px; border: 0; background: transparent; }
 }
 @media (max-width: 959px) {
+  .app-shell[data-active-module="3D Iso Draw"] .topbar { padding-block: 0; min-height: 46px; z-index: auto; }
+  .app-shell[data-active-module="3D Iso Draw"] .topbar .status-chips { padding-inline-end: 75px; }
+  .app-shell[data-active-module="3D Iso Draw"] .db-health-chip { display: none; }
   .app-shell[data-active-module="3D Iso Draw"] .module-nav-row { justify-content: flex-end; }
   .app-shell[data-active-module="3D Iso Draw"] .mobile-module-trigger {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding-inline: 8px;
+    padding-inline: 7px;
     border: 1px solid var(--line);
     border-radius: 8px;
     color: var(--text);
@@ -1036,9 +1101,16 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
     white-space: nowrap;
   }
   .app-shell[data-active-module="3D Iso Draw"] .pipe-brand-text { display: none; }
+  .app-shell[data-active-module="3D Iso Draw"]:not([data-mobile-modules-open="true"]) .module-nav-row {
+    position: absolute;
+    inset: 12px 6px auto auto;
+    background: transparent;
+    z-index: 5;
+  }
   .app-shell[data-active-module="3D Iso Draw"]:not([data-mobile-modules-open="true"]) .module-tabs { display: none; }
   .app-shell[data-active-module="3D Iso Draw"] .module-tabs .tab-btn { flex: 1 1 126px; min-height: 44px; white-space: normal; }
-  .app-shell[data-active-module="3D Iso Draw"] .module-nav-row:has(.module-tabs:not(:empty)) .preview-only-label { align-self: flex-start; }
+  .app-shell[data-active-module="3D Iso Draw"] .preview-only-label { border: 0; }
+  .iso-view-count, .iso-tool-group-label { display: none; }
 }
 @media (max-width: 959px), (pointer: coarse) {
   .app-shell[data-active-module="3D Iso Draw"] :is(.iso-strip,.iso-workbench) :is(button,summary,select,input:not([type="checkbox"],[type="color"])) {
@@ -1046,29 +1118,69 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
     box-sizing: border-box;
     touch-action: manipulation;
   }
-  .iso-workbench :is(button, .iso-command-menu > summary) { min-width: 44px; }
+  .iso-workbench :is(button, input[type="color"]) { min-width: 44px; min-height: 44px; }
   .iso-workbench :is(input:not([type="range"],[type="checkbox"],[type="color"]),select) { font-size: 16px; }
-  .iso-workbench .iso-view-count { display: none; }
-  .iso-drawer-host, .iso-hud-body { max-height: none; overflow: visible; overscroll-behavior: auto; }
-  .iso-workbench .iso-reactions { overflow-x: auto; }
+  .iso-workbench .iso-hud-select { font-size: 12px; }
+  .iso-tool-group .seg-btn { padding-inline: 5px; font-size: 11px; }
 }
-@media (max-width: 420px) {
-  .iso-view-controls { gap: 4px; }
-  .iso-view-controls .iso-hud-select { flex: 1; min-width: 0; max-width: none; }
-  .iso-zoom-controls { gap: 2px; }
-  .iso-view-controls button { padding-inline: 5px; }
-  .iso-mode-group button { padding-inline: 7px; }
-  .iso-strip-row:has(.iso-mode-group) .iso-command-group { margin-inline-start: auto; }
-  .iso-length-tune .iso-slider-row input { flex-basis: 100%; }
-}
-@media (min-width: 640px) and (max-width: 959px) and (max-height: 530px) and (orientation: landscape) {
-  .app-shell[data-active-module="3D Iso Draw"] .topbar { padding-block: 0; }
-  .app-shell[data-active-module="3D Iso Draw"] .status-chips { padding-inline-end: 76px; }
-  .app-shell[data-active-module="3D Iso Draw"] .db-health-chip { display: none; }
-  .app-shell[data-active-module="3D Iso Draw"]:not([data-mobile-modules-open="true"]) .module-nav-row {
-    position: absolute;
-    inset: 12px 8px auto auto;
-    background: transparent;
+@media (max-width: 639px), (max-width: 959px) and (orientation: portrait) {
+  .iso-workbench[data-iso-drawer-open="true"] .iso-side-col { height: clamp(130px,24dvh,230px); }
+  .iso-workbench[data-iso-drawer-open="true"]:has([data-iso-hud-state="editor"], [data-iso-hud-state="placement"]) .iso-side-col {
+    height: clamp(108px,13dvh,145px);
   }
-  .app-shell[data-active-module="3D Iso Draw"] .preview-only-label { border: 0; }
+  .iso-side-col { grid-template-rows: auto minmax(0,1fr); }
+  .iso-drawer-tabs { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 3px; }
+  .iso-dtab { font-size: 11px; padding-inline: 0; min-width: 0 !important; }
+  .iso-dtab-short { display: inline; }
+  .iso-dtab-wide { display: none; }
 }
+@media (max-width: 639px) {
+  .iso-strip-row { display: grid; grid-template-columns: minmax(0,1fr); justify-content: stretch; gap: 3px; }
+  .iso-tool-group { padding: 0; border: 0; gap: 3px; }
+  .iso-strip .iso-tool-group > .seg-btn { flex: 1 1 0; width: auto; padding-inline: 2px; }
+  .iso-tool-group .iso-rack-select { flex: 1 1 0; }
+  .iso-view-controls { display: grid; gap: 3px; }
+  .iso-view-controls :is(.iso-hud-btn,.iso-hud-select) { padding-inline: 6px; }
+  .iso-view-controls .iso-hud-select { max-width: none; flex: 1; }
+  .iso-bottom-hud:has(.iso-hud-split) .iso-hud-more-panel .iso-hud-actions { width: 100%; gap: 3px; }
+  .iso-bottom-hud:has(.iso-hud-split) .iso-hud-more-panel button { padding-inline: 5px; font-size: 11px; }
+  .iso-hud-row .iso-hud-route-inputs { padding: 1px 0; }
+}
+@media (min-width: 390px) and (max-width: 639px) {
+  .iso-strip-row { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 4px; }
+  .iso-tool-group:is([data-iso-tool-group="fittings"], [data-iso-tool-group="sketch"]) { grid-column: 1 / -1; }
+  .iso-tool-group[data-iso-tool-group="edit"] { grid-area: 1 / 2; }
+  .iso-tool-group:is([data-iso-tool-group="mode"], [data-iso-tool-group="edit"]) { gap: 2px; }
+  .iso-tool-label-short { display: inline; }
+  .iso-tool-label-wide { display: none; }
+}
+@media (max-width: 959px) and (max-height: 540px) and (orientation: landscape) {
+  .iso-view-controls { gap: 3px; }
+  .iso-view-controls :is(button,select) { padding-inline: 5px; }
+  .iso-view-controls .iso-hud-select { max-width: 132px; }
+}
+@media (min-width: 840px) and (max-width: 959px) and (max-height: 540px) and (orientation: landscape) {
+  .iso-strip-row { gap: 3px; }
+  .iso-tool-group { padding: 0; border: 0; gap: 2px; }
+  .app-shell[data-active-module="3D Iso Draw"] .iso-strip .iso-tool-group :is(button,select) { min-height: 40px; }
+  .iso-strip .iso-tool-group > .seg-btn { flex: 0 0 40px; min-width: 40px; padding-inline: 2px; font-size: 10px; }
+  .iso-strip .iso-tool-group > .iso-rack-select { flex-basis: 51px; padding-inline: 3px; }
+  .iso-tool-label-short { display: inline; }
+  .iso-tool-label-wide { display: none; }
+}
+@media (max-width: 639px) and (max-height: 710px) {
+  .iso-workbench[data-iso-drawer-open="true"] .iso-side-col { height: max(122px,21dvh); }
+  .iso-workbench[data-iso-drawer-open="true"]:has([data-iso-hud-state="editor"], [data-iso-hud-state="placement"]) .iso-side-col { height: 84px; }
+}
+
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard] {
+  grid-template-rows: 0 0 minmax(0,1fr);
+}
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard] > :is(.topbar,.module-nav-row),
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard] :is(#dashboard-zone,[data-iso-hud-slot],[data-iso-readouts]) { display: none; }
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard] .workspace { grid-row: 3; grid-template-rows: 0 minmax(0,1fr); gap: 0; }
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard] .iso-workbench { grid-template: minmax(0,1fr) / minmax(0,1fr); }
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard="hud"] .iso-side-col,
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard="inspector"] .iso-main-col { display: none; }
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard="inspector"] .iso-side-col { height: 100%; }
+.app-shell[data-active-module="3D Iso Draw"][data-iso-keyboard="hud"] .iso-drawing-stage { grid-template-rows: minmax(0,1fr) auto; }

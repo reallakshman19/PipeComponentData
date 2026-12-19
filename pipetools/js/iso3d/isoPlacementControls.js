@@ -27,13 +27,12 @@ export function cameraForPlacedComponent(iso, doc, segmentId, canvas) {
   return visible ? iso.camera : fitCameraToPoints(nodes.map(xyz), iso.camera, view);
 }
 
-function setDraft(state, draft, rerender, reveal) {
+function setDraft(state, draft, rerender) {
   state.iso3d = { ...state.iso3d, placementDraft: { ...draft, result: evaluateIsoPlacement(state.iso3d, draft) } };
   rerender();
-  if (reveal) document.querySelector('[data-iso-placement]')?.scrollIntoView({ block: 'nearest' });
 }
 
-export function beginIsoPlacement(state, target, rerender, reveal = false) {
+export function beginIsoPlacement(state, target, rerender) {
   const iso = state.iso3d, doc = iso.doc;
   const access = assertIsoEditMode(iso, 'preview component placement');
   if (!access.ok) {
@@ -46,7 +45,7 @@ export function beginIsoPlacement(state, target, rerender, reveal = false) {
   };
   state.iso3d = openIsoDrawer({ ...iso, gestureDraft:null, gestureContext:null, gestureReadout:null,
     dragPreview:null, errorBanner:null, hudMoreKey:null }, 'spec');
-  setDraft(state, draft, rerender, reveal);
+  setDraft(state, draft, rerender);
 }
 
 export function beginIsoComponentTool(state, seg, rerender, snap = 'centre') {
@@ -61,7 +60,7 @@ export function beginIsoRouteComponent(state, options, rerender) {
   if (type === 'PIPE') return false;
   const face = type==='FLANGE' && isoValveFace(state.iso3d.doc,options.nodeId);
   const target = face ? {type,kind:'valveFlange',nodeId:options.nodeId} : {...options,type,kind:ISO_INLINE_COMPONENTS.includes(type)?'extend':'node'};
-  beginIsoPlacement(state,target,rerender,true);
+  beginIsoPlacement(state,target,rerender);
   return true;
 }
 
@@ -82,14 +81,14 @@ export function dispatchIsoCanvasCommand(state, hit, action, view, rerender) {
 export function pickIsoPlacementRow(state, seg, row, rerender) {
   const iso = state.iso3d, draft = currentIsoPlacement(iso);
   if (draft) {
-    setDraft(state, { ...draft, row }, rerender, true);
+    setDraft(state, { ...draft, row }, rerender);
     return true;
   }
   const span = ISO_INLINE_COMPONENTS.includes(seg.type) ? isoStraightSpan(iso.doc, seg.id) : null;
   const length = span && isoCatalogInlineLength(row);
   if (!span || length && Math.abs(span.lengthMm - length) <= 0.0005) return false;
   const snap = seg.meta?.faceToFaceMm > 0 || length > span.lengthMm ? 'replace' : 'centre';
-  beginIsoPlacement(state, { kind:'inline', type:seg.type, segmentId:seg.id, snap, row }, rerender, true);
+  beginIsoPlacement(state, { kind:'inline', type:seg.type, segmentId:seg.id, snap, row }, rerender);
   return true;
 }
 
@@ -133,7 +132,6 @@ export function bindIsoPlacement(host, state, onMutate, rerender) {
   panel.querySelector('[data-iso-placement-spec]')?.addEventListener('click', () => {
     state.iso3d = openIsoDrawer(state.iso3d,'spec');
     rerender();
-    host.querySelector('[data-iso-drawer-host]')?.scrollIntoView({block:'nearest'});
   });
   panel.querySelector('[data-iso-placement-fixed]')?.addEventListener('change', event => update({ fixedEnd: event.target.value }));
   panel.querySelector('[data-iso-placement-manual]')?.addEventListener('click', () => {

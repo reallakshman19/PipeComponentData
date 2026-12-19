@@ -87,12 +87,12 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.equal(await page.locator('[data-iso-strip] .iso-strip-row').count(), 1, 'Expected merged 1-row top strip');
       if (width === 1440) {
         const eb = await bbox(page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]'));
-        const cb = await bbox(page.locator('[data-iso-menu="sketch"] > summary'));
+        const cb = await bbox(page.locator('[data-iso-action="sample"]'));
         assert.ok(Math.abs(eb.y - cb.y) < 6, `Desktop top strip must fit on single row (editY=${eb.y}, clearY=${cb.y})`);
       }
       assert.equal(await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-pressed'), 'false');
       assert.equal(await page.locator('[data-iso-add-leg]').count(), 0, 'View Mode offers inspection actions');
-      assert.equal(await page.locator('[data-iso-action="clear"]').count(), 0, 'Clear must lock in View Mode');
+      assert.equal(await page.locator('[data-iso-action="clear"]').isDisabled(), true, 'Clear must lock in View Mode');
       await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').click();
       assert.equal(await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('[data-iso-add-leg]').isDisabled(), false);

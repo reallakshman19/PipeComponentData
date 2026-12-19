@@ -22,7 +22,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export function getIsoCanvasViewport(svgHost) {
   const rect = svgHost?.getBoundingClientRect?.();
   if (!rect || rect.width < 40 || rect.height < 40) return DEFAULT_VIEW;
-  return { width: Math.max(300, Math.round(rect.width)), height: Math.max(220, Math.round(rect.height)) };
+  return { width: Math.round(rect.width), height: Math.round(rect.height) };
 }
 
 function stressColor(ratio, stressMPa, hasSpecs, heatmapOn) {

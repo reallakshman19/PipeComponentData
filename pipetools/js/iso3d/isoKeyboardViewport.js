@@ -1,24 +1,31 @@
-export function bindIsoKeyboardViewport(hud) {
+export function bindIsoKeyboardViewport(workbench) {
   const viewport = window.visualViewport;
-  if (!viewport) return () => {};
-  let previousHeight = viewport.height;
-  const resize = () => {
-    const smaller = viewport.height < previousHeight - 48;
-    previousHeight = viewport.height;
-    const field = document.activeElement;
-    if (!smaller || !hud.contains(field) || field.tagName!=='INPUT') return;
-    requestAnimationFrame(() => {
-      if (document.activeElement !== field) return;
-      const rect = field.getBoundingClientRect();
-      const apply = field.form?.querySelector('[type="submit"], [data-iso-apply-gaps]');
-      const footer = apply?.getBoundingClientRect();
-      const bottom = footer && footer.bottom - rect.top < viewport.height - 32 ? footer.bottom : rect.bottom;
-      const covered = bottom - viewport.offsetTop - viewport.height + 16;
-      if (covered > 0) window.scrollBy(0,covered);
-    });
+  const shell = workbench?.closest('.app-shell');
+  if (!viewport || !shell) return () => {};
+  const lifecycle = new AbortController();
+  let fullHeight = viewport.height, lastWidth = viewport.width, frame = 0;
+  const clear = () => {
+    delete shell.dataset.isoKeyboard;
+    shell.style.removeProperty('--iso-visible-height');
+    shell.style.removeProperty('--iso-viewport-top');
   };
-  viewport.addEventListener('resize',resize);
-  return () => viewport.removeEventListener('resize',resize);
+  const update = () => {
+    frame = 0;
+    const field = document.activeElement;
+    const typing = workbench.contains(field) && field.matches('textarea,input[type="text"],input[type="number"],input:not([type])');
+    if (!typing || Math.abs(viewport.width-lastWidth)>40) fullHeight = viewport.height;
+    else fullHeight = Math.max(fullHeight,viewport.height);
+    lastWidth = viewport.width;
+    const phone = window.innerWidth<640 || window.matchMedia('(pointer: coarse)').matches;
+    if (!typing || !phone || fullHeight-viewport.height<80) return clear();
+    shell.style.setProperty('--iso-visible-height',`${Math.floor(viewport.height)}px`);
+    shell.style.setProperty('--iso-viewport-top',`${Math.round(viewport.offsetTop)}px`);
+    shell.dataset.isoKeyboard = field.closest('[data-iso-drawer-host]') ? 'inspector' : 'hud';
+  };
+  const schedule = () => { if (!frame) frame=requestAnimationFrame(update); };
+  for (const event of ['resize','scroll']) viewport.addEventListener(event,schedule,{signal:lifecycle.signal});
+  for (const event of ['focusin','focusout']) workbench.addEventListener(event,schedule,{signal:lifecycle.signal});
+  return () => { lifecycle.abort(); cancelAnimationFrame(frame); clear(); };
 }
 
 // Keep active draft and keyboard position through worker/catalogue re-renders.

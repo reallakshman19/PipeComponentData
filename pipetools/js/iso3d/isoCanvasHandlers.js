@@ -32,12 +32,12 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
     canvasHost.dataset.roBound = 'true';
     let lastView = null;
     const observer = new ResizeObserver(() => {
-      if (!state.iso3d) return;
+      if (!state.iso3d || !canvasHost.clientWidth || !canvasHost.clientHeight) return;
       const v = getIsoCanvasViewport(canvasHost);
       if (v.width === lastView?.width && v.height === lastView?.height) return;
-      if (lastView) canvasHost._isoCancelPointer?.();
+      if (lastView) canvasHost._isoCancelActivePointer?.();
       if (lastView && state.iso3d.doc.segments.length) {
-        const scale = Math.min(v.height / lastView.height, v.width / lastView.width);
+        const scale = Math.min(v.width,v.height) / Math.min(lastView.width,lastView.height);
         const cam = state.iso3d.camera;
         state.iso3d = { ...state.iso3d, camera:{ ...cam, zoom:Math.max(.01,Math.min(2.5,cam.zoom*scale)),
           panX:(cam.panX ?? 0)*scale, panY:(cam.panY ?? 0)*scale } };
@@ -50,7 +50,7 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   }
 
   const hud=canvasHost.parentElement.querySelector('[data-iso-bottom-hud]');
-  canvasHost._isoDisposeKeyboardViewport = bindIsoKeyboardViewport(hud);
+  canvasHost._isoDisposeKeyboardViewport = bindIsoKeyboardViewport(canvasHost.closest('[data-iso3d-workbench]'));
   const dispatch = (hit, action) => dispatchIsoCanvasCommand(state,hit,action,getIsoCanvasViewport(canvasHost),rerender);
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
     onDragPreview: (preview) => {

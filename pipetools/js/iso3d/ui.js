@@ -19,14 +19,12 @@ import { bindIsoBottomHud, isoBottomHudContext, renderIsoBottomHud, renderIsoHud
 import { normalizeIsoSelection, selectedIsoSegment } from './isoSelection.js';
 import { isoCatalogTarget } from './isoCatalogContext.js';
 import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
-import { bindIsoCommandMenus } from './isoCommandBar.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function disposeIso3d(state) {
   const canvas=document.getElementById('iso3d-canvas-host');
   canvas?._isoCancelPointer?.(); canvas?._isoDisconnectResize?.(); canvas?._isoDisposePointer?.(); canvas?._isoDisposeBreakpoint?.();
   canvas?._isoDisposeKeyboardViewport?.();
-  canvas?._isoDisposeCommandMenus?.();
   disposeIso3dWorker(state);
 }
 
@@ -36,7 +34,6 @@ export function renderIso3dStrip(host, state, actions) {
   const markup=renderIso3dStripHtml(iso,state.sectionDesigner);
   const strip=host.querySelector('[data-iso-strip]');
   if (strip && host._isoStripMarkup===markup) return;
-  const open = [...strip?.querySelectorAll('details[open]') ?? []].map(menu=>menu.dataset.isoMenu);
   const onLoadDoc = (doc, msg) => commitIsoDoc(state, doc, msg, actions);
   const onEditDoc = (doc, msg) => {
     const g = assertIsoEditMode(state.iso3d, 'modify model');
@@ -45,7 +42,6 @@ export function renderIso3dStrip(host, state, actions) {
   };
   host.innerHTML = markup;
   host._isoStripMarkup=markup;
-  host.querySelectorAll('details[data-iso-menu]').forEach(menu=>{ menu.open = open.includes(menu.dataset.isoMenu); });
   bindIso3dStrip(host, state, onEditDoc, () => { actions.updateIso3dSession?.(); actions.rerender?.(true); }, onLoadDoc);
 }
 
@@ -118,7 +114,6 @@ export function renderIso3dMain(state, actions) {
     host.innerHTML = shellSkeletonHtml();
     const canvas = host.querySelector('#iso3d-canvas-host');
     bindIsoCanvasStage(canvas, state, onMutate, rerender);
-    canvas._isoDisposeCommandMenus = bindIsoCommandMenus(host.querySelector('[data-iso3d-workbench]'));
     host.querySelector('[data-iso-bottom-hud]').addEventListener('keydown',event=>{
       if (event.key!=='Escape') return;
       const close=event.currentTarget.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]')
@@ -132,12 +127,11 @@ export function renderIso3dMain(state, actions) {
   const viewIso={...iso,activeDrawer:drawer};
   const workbench=host.querySelector('[data-iso3d-workbench]');
   workbench.dataset.isoSideHidden=String(iso.sidePanelHidden === true);
+  workbench.dataset.isoDrawerOpen=String(Boolean(drawer));
   const seg = selectedIsoSegment(iso.doc);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   const hudSlot = host.querySelector('[data-iso-hud-slot]');
-  const viewMenuOpen = hudSlot.querySelector('details')?.open;
   hudSlot.innerHTML = renderIsoCanvasHudHtml(iso);
-  if (viewMenuOpen) hudSlot.querySelector('details').open = true;
   const readouts = host.querySelector('[data-iso-readouts]');
   readouts.innerHTML = renderIsoOverlayReadouts(iso);
   bindIsoOverlayReadouts(readouts,state,rerender,()=>getIsoCanvasViewport(canvasHost));
@@ -145,13 +139,10 @@ export function renderIso3dMain(state, actions) {
 
   const hud=host.querySelector('[data-iso-bottom-hud]'), body=hud.querySelector('[data-iso-hud-body]');
   const context=isoBottomHudContext(iso), markup=renderIsoBottomHud(iso,context);
-  const revealEditor=body.dataset.isoHudKey!==context.key && ['editor','placement'].includes(context.mode);
-  // The length form updates its own geometry and validation as the user types.
-  // Keep the same input element through a worker redraw to retain the caret.
-  const typingLength = focus?.hudKey===context.key && focus.attrValue==='length'
-    && focus.el.closest('[data-iso-gesture-editor="length"]');
+  // Gesture and placement edits already update the live form in their input handlers.
+  const typing = focus?.hudKey===context.key && focus.el.matches('[data-iso-gesture-field], [data-iso-placement-length]');
   hud.dataset.isoHudState=context.mode;
-  if (body._isoMarkup!==markup && !typingLength) {
+  if (body._isoMarkup!==markup && !typing) {
     body._isoMarkup=markup;
     const scroll=body.dataset.isoHudKey===context.key ? body.scrollTop : 0;
     body.dataset.isoHudKey=context.key;
@@ -166,10 +157,10 @@ export function renderIso3dMain(state, actions) {
   const panelLabel=iso.sidePanelHidden?'Show right panel':'Hide right panel';
   host.querySelector('[data-iso-panel-controls]').innerHTML = `<button type="button" class="iso-mini-btn" data-iso-side-toggle aria-label="${panelLabel}" aria-controls="iso-inspector-panel" aria-expanded="${!iso.sidePanelHidden}" title="${panelLabel}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14${iso.sidePanelHidden?'M8 9l3 3-3 3':'M11 9l-3 3 3 3'}"/></svg></button>`;
   host.querySelector('[data-iso-drawer-tabs]').innerHTML = `
-    <button type="button" class="iso-dtab ${drawer === 'spec' ? 'active' : ''}" data-iso-open="spec">Properties${seg ? ` (${esc(seg.id)})` : ''}</button>
+    <button type="button" class="iso-dtab ${drawer === 'spec' ? 'active' : ''}" data-iso-open="spec" aria-label="Properties${seg ? ` (${esc(seg.id)})` : ''}"><span class="iso-dtab-wide">Properties${seg ? ` (${esc(seg.id)})` : ''}</span><span class="iso-dtab-short">Spec</span></button>
     <button type="button" class="iso-dtab ${drawer === 'edit' ? 'active' : ''} ${topoWarn ? 'is-warn' : ''}" data-iso-open="edit">Edit${topoWarn ? ` (${topo.issues.length}!)` : ''}</button>
     <button type="button" class="iso-dtab ${drawer === 'process' ? 'active' : ''}" data-iso-open="process">Process</button>
-    <button type="button" class="iso-dtab ${drawer === 'support' ? 'active' : ''}" data-iso-open="support">Supports</button>
+    <button type="button" class="iso-dtab ${drawer === 'support' ? 'active' : ''}" data-iso-open="support" aria-label="Supports"><span class="iso-dtab-wide">Supports</span><span class="iso-dtab-short">Support</span></button>
     <button type="button" class="iso-dtab ${drawer === 'solver' ? 'active' : ''}" data-iso-open="solver" >Check</button>
     <button type="button" class="iso-dtab ${drawer==='settings'?'active':''}" data-iso-open="settings">Settings</button>`;
 
@@ -186,5 +177,4 @@ export function renderIso3dMain(state, actions) {
   if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender);
   drawerHost.scrollTop = prevDrawerScroll;
   restoreIsoInput(host, focus);
-  if (revealEditor) body.scrollIntoView({block:'nearest',inline:'nearest'});
 }

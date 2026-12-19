@@ -45,12 +45,19 @@ export function renderIsoGestureEditor(iso, moreButton) {
   const d=iso.gestureDraft;
   const plan = isoGestureGeometryPlan(iso), span = plan?.span;
   const support = supportKinds.includes(d.kind), catalog = d.kind==='catalog';
-  const numeric = (label, key, value) => `<label>${label}<input type="number" inputmode="decimal" step="any" data-iso-gesture-field="${key}" value="${esc(value)}"></label>`;
+  const numeric = (label, key, value) => `<label>${label}<input type="number" inputmode="decimal" enterkeyhint="done" step="any" data-iso-gesture-field="${key}" value="${esc(value)}"></label>`;
   const fixed = span && `<label>Keep end fixed<select data-iso-gesture-field="fixedEnd"><option value="start">${esc(span.seg.startNodeId)}</option><option value="end" ${d.fixedEnd==='end'?'selected':''}>${esc(span.seg.endNodeId)}</option></select></label>`;
+  const summary = `<output data-iso-gesture-summary aria-live="polite">${esc(geometrySummary(d,plan))}</output>`;
+  const apply = `<button type="submit" class="iso-apply-btn" data-iso-gesture-apply ${!plan?.ok || plan.unchanged?'disabled':''}>${d.kind==='remove'?'Apply route change':'Apply'}</button>`;
+  const controls = `<div class="iso-hud-actions"><button type="button" class="iso-mini-btn" data-iso-gesture-close>Cancel</button>${moreButton}</div>`;
+  if (d.kind==='split') return `<form class="iso-gesture-editor iso-hud-split" novalidate data-iso-gesture-editor="split">
+    <strong>Split pipe · ${esc(d.id)}</strong>
+    ${numeric(`Station from ${esc(span?.seg.startNodeId ?? 'start')} (mm)`,'station',d.station)}
+    ${summary}${apply}${controls}
+  </form>`;
   return `<form class="iso-sheet iso-gesture-editor" novalidate data-iso-gesture-editor="${d.kind}" ${support ? `data-iso-support-sheet="${esc(d.id)}"` : ''}>
-    <div class="iso-drawer-head"><strong>${d.inspection?'Fitting properties':titles[d.kind]} · ${esc(d.id)}</strong><div class="iso-hud-actions"><button type="button" class="iso-mini-btn" data-iso-gesture-close>Cancel</button>${moreButton}</div></div>
+    <div class="iso-drawer-head"><strong>${d.inspection?'Fitting properties':titles[d.kind]} · ${esc(d.id)}</strong>${controls}</div>
     ${support ? renderIsoSupportGesture(iso,d,esc) : `<div class="iso-form-grid">
-      ${d.kind==='split' ? numeric(`Station from ${esc(span?.seg.startNodeId ?? 'start')} (mm)`,'station',d.station) : ''}
       ${d.kind==='elbow' ? numeric('Bend radius (mm)','radius',d.radius) : ''}
       ${d.kind==='branch' ? renderBranchFields(iso,d) : ''}
       ${d.kind==='length' ? renderIsoPipeLength(d,span?.lengthMm,esc) : ''}
@@ -62,8 +69,7 @@ export function renderIsoGestureEditor(iso, moreButton) {
       ${d.kind==='elbow' && span ? `<small>Sweep ${round(span.seg.meta.arc.sweepRad*180/Math.PI)}° · follows connected pipe directions.</small>` : ''}
       ${catalog ? `<small>${esc(getRowSubtype(d.row))} · ${esc(d.row.nps)} · ${d.catalogLength > 0 ? `${d.catalogLength} mm catalogue length` : 'Length stays at the installed dimension'}</small>` : ''}
       ${d.kind==='remove' && ['VALVE','FLANGE','REDUCER'].includes(span?.seg.type) && !span.seg.meta?.terminalKind ? `<label class="iso-gap-link"><input type="checkbox" data-iso-gesture-field="replace" ${d.replace?'checked':''}>Replace with pipe</label>` : ''}
-      <div class="iso-hud-editor-footer"><output data-iso-gesture-summary aria-live="polite">${esc(geometrySummary(d,plan))}</output>
-      <button type="submit" class="iso-apply-btn" data-iso-gesture-apply ${!plan?.ok || plan.unchanged?'disabled':''}>${d.kind==='remove'?'Apply route change':'Apply'}</button></div>`}
+      <div class="iso-hud-editor-footer">${summary}${apply}</div>`}
     ${d.kind==='length' ? `<label class="iso-gap-link" data-iso-length-relocation ${plan?.canRelocate || d.relocateSupports?'':'hidden'}>
       <input type="checkbox" data-iso-gesture-field="relocateSupports" ${d.relocateSupports?'checked':''}>
       Move attached restraints with the pipe</label>

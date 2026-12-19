@@ -108,7 +108,6 @@ export function bindIsoEditDrawer(host, state, onMutateDoc, rerender) {
     if (!selected || !reqEdit('resize pipe')) return;
     state.iso3d = applyIsoCanvasAction(iso, {kind:'segment',seg:selected}, 'length');
     rerender();
-    host.querySelector('[data-iso-gesture-editor="length"]')?.scrollIntoView({block:'nearest'});
   });
 
   const buildPreview = () => previewOffsetReroute(state.iso3d.doc, {

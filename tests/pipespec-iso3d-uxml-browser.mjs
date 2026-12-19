@@ -51,7 +51,7 @@ try {
   assert.ok(uxmlBytes.includes('piping-adapter/v1'), 'Exported UXML should use WT01 piping-adapter/v1 schema');
 
   // Clear sketch (requires Edit Mode) then re-import exact downloaded UXML file (3 pipes + 2 1.5D elbows = 5 segs)
-  assert.equal(await page.locator('[data-iso-action="clear"]').count(), 0, 'Clear must be locked in View Mode');
+  assert.equal(await page.locator('[data-iso-action="clear"]').isDisabled(), true, 'Clear must be locked in View Mode');
   await press('[data-iso-strip] [data-iso-toggle-edit-mode]');
   await press('[data-iso-action="clear"]');
   await page.waitForFunction(() => document.querySelectorAll('#iso3d-svg [data-seg-id]').length === 0);

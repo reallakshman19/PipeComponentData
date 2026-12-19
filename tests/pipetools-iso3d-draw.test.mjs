@@ -34,6 +34,16 @@ test('isoCamera basis stays orthonormal across orbit angles & maps drag axes cle
   assert.ok(fitted.zoom > 0.01);
 });
 
+test('camera fit keeps route endpoints inside the short canvas above an open HUD', () => {
+  const points = [[0, 0, 0], [0, 0, 1800]];
+  const view = { width: 375, height: 68 };
+  const camera = fitCameraToPoints(points, { yawDeg:-45, pitchDeg:35.264 }, view);
+  for (const point of points) {
+    const { y } = projectIsoPoint(point, camera, view);
+    assert.ok(y >= 8 && y <= view.height - 8, `endpoint at ${y}px in a ${view.height}px canvas`);
+  }
+});
+
 test('automatic downstream property propagation cascades OD, wall thickness, and process props, stopping at Reducer/manualLock', () => {
   let doc = createEmptyIsoDoc();
   doc = extricateRouteFromNode(doc, { axis: '+X', lengthMm: 3000, type: 'PIPE' }); // S1

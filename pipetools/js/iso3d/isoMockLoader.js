@@ -53,7 +53,7 @@ export function renderRackImportControl(sectionDesigner) {
   if (!lines.length) return '';
   const opts = lines.map((l) => `<option value="${esc(l.id)}">${esc(l.id)} (${esc(l.sizeNps ?? '?')}&quot; ${esc(l.service ?? 'Line')})</option>`).join('');
   const all = lines.length > 1 ? `<option value="__ALL__">All Rack Lines (${lines.length})</option>` : '';
-  return `<select class="seg-btn iso-rack-select" data-iso-rack-import aria-label="Import Pipe Rack line from Section Designer" title="Import Pipe Rack geometry & process into 3D Iso Draw"><option value="">⛓ Pipe Rack…</option>${opts}${all}</select>`;
+  return `<select class="seg-btn iso-rack-select" data-iso-rack-import aria-label="Import Pipe Rack line from Section Designer" title="Import Pipe Rack geometry & process into 3D Iso Draw"><option value="">Rack…</option>${opts}${all}</select>`;
 }
 
 export function importRackLineIntoIso(lineId, state, onLoadDoc, rerender) {

@@ -56,7 +56,7 @@ function renderMore(iso,{mode,hit},primary) {
   const target = isoBottomTarget(iso);
   const direction = mode==='tool' && !target.segment && !(target.tool==='FLANGE' && isoValveFace(iso.doc,target.node?.id))
     ? `<div class="iso-range-inputs">${renderIsoRouteDirection(iso)}</div>` : '';
-  const stepper = renderIsoStepperBarHtml(iso);
+  const stepper = iso.gestureDraft?.kind==='split' ? '' : renderIsoStepperBarHtml(iso);
   return `<div class="iso-hud-more-panel" id="iso-hud-more-panel" aria-label="${mode==='actions'?'Context actions':'More drawing actions'}">
     ${commands.length || extra ? `<div class="iso-hud-actions">${commands.map(([action,label])=>command(action,label)).join('')}${extra}</div>`:''}
     ${route}${direction}${stepper}</div>`;

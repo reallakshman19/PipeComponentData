@@ -16,7 +16,7 @@ async function openIso(page, url, touch) {
   await page.locator('#iso3d-svg').waitFor();
 }
 
-async function pickCanvas(page, kind, id, touch) {
+async function pickCanvas(page, kind, id, touch, double = false) {
   await page.locator(drawing).scrollIntoViewIfNeeded();
   const position = await (await page.waitForFunction(({kind,id})=>{
     const marks = [...document.querySelectorAll('#iso3d-svg [data-iso-hit]')];
@@ -30,7 +30,11 @@ async function pickCanvas(page, kind, id, touch) {
       return target?.dataset.isoHitId===id && (kind==='node' || target.dataset.isoHit==='segment');
     }) ?? null;
   },{kind,id},{timeout:5000})).jsonValue();
-  if (touch) await page.touchscreen.tap(position.x,position.y);
+  if (touch) {
+    await page.touchscreen.tap(position.x,position.y);
+    if (double) await page.touchscreen.tap(position.x,position.y);
+  }
+  else if (double) await page.mouse.dblclick(position.x,position.y);
   else await page.mouse.click(position.x,position.y);
 }
 
@@ -47,7 +51,12 @@ export async function exerciseIsoHudReview(page, url, out, width) {
   const apply = loc('[data-iso-gesture-apply]');
   const overlay = loc('[data-iso-color-mode]');
   await openIso(page,url,touch);
-  assert.match(await loc('[data-iso-strip] [data-iso-toggle-edit-mode]').textContent(),/Start drawing/);
+  await assertDocked(page,'.iso-tool-group :is(button,select), [data-iso-hud-slot] :is(button,select,input)');
+  assert.deepEqual(await loc('[data-iso-tool-group]').evaluateAll(groups=>groups.map(group=>group.dataset.isoToolGroup)),
+    ['mode','fittings','edit','sketch']);
+  assert.equal(await loc('[data-iso-tool-group="fittings"] button:disabled').count(),6);
+  assert.equal(await loc('[data-iso-menu]').count(),0);
+  assert.equal(await loc('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-label'),'Start drawing');
   await press('[data-iso-action="sample"]');
   await banner(page,'Loaded Sample');
   assert.equal(await loc('[data-iso-solver-panel]').count(),0);
@@ -145,22 +154,22 @@ export async function exerciseIsoHudReview(page, url, out, width) {
 
   if (touch) {
     const metrics = await page.evaluate(()=>{
-      const attr = el=>getComputedStyle(el).overflowY;
       const nav = document.querySelector('.module-nav-row');
       const badge = nav.querySelector('.preview-only-label').getBoundingClientRect();
       const modules = [...nav.querySelectorAll('.tab-btn')].filter(el=>el.getClientRects().length);
       const controls = [...document.querySelectorAll('.iso-strip button, .iso-view-controls button, .iso-view-controls select')]
         .filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect().height);
       return { scrollWidth:document.documentElement.scrollWidth, width:innerWidth, badge:badge.height,
-        navVisible:modules.length, minTarget:Math.min(...controls), rails:[...document.querySelectorAll('.iso-side-col,.iso-drawer-host,.iso-hud-body')].map(attr) };
+        navVisible:modules.length, minTarget:Math.min(...controls) };
     });
     assert.ok(metrics.scrollWidth<=metrics.width+1,JSON.stringify(metrics));
-    assert.ok(metrics.badge<=26,JSON.stringify(metrics));
+    assert.ok(metrics.badge>0 && metrics.badge<=26,JSON.stringify(metrics));
     assert.equal(metrics.navVisible,0);
     assert.ok(metrics.minTarget>=44,JSON.stringify(metrics));
-    assert.ok(metrics.rails.every(mode=>!['auto','scroll'].includes(mode)),JSON.stringify(metrics));
   }
+  await assertDocked(page,'.iso-drawer-tabs button');
   await openIso(page,url,touch);
+  await exerciseSplitHud(page,out,width,touch);
 }
 
 export async function exerciseIsoLandscape(page,url,out) {
@@ -171,5 +180,72 @@ export async function exerciseIsoLandscape(page,url,out) {
   const panel = await page.locator('.iso-side-col').boundingBox();
   assert.ok(panel.x>=canvas.x+canvas.width-1);
   assert.ok(canvas.width>panel.width);
+  await assertDocked(page,'.iso-tool-group :is(button,select), [data-iso-hud-slot] :is(button,select,input)');
   await page.screenshot({path:path.join(out,'iso-hud-landscape-844.png')});
+  await exerciseSplitHud(page,out,844,true);
+}
+
+async function assertDocked(page, selector) {
+  const layout = await page.evaluate(selector=>{
+    window.scrollTo(0,document.documentElement.scrollHeight);
+    const root = document.documentElement;
+    const clipped = [...document.querySelectorAll(selector)].flatMap(el=>{
+      const {x,y,width,height,right,bottom} = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(x+width/2,y+height/2);
+      if (width && height && x>=-1 && right<=innerWidth+1 && y>=-1 && bottom<=innerHeight+1 && el.contains(hit)) return [];
+      return [{ label:el.getAttribute('aria-label') || el.textContent.trim() || el.outerHTML.slice(0,120),x,y,width,height }];
+    });
+    return { scrollY, overflow:root.scrollHeight-root.clientHeight, clipped };
+  },selector);
+  assert.deepEqual(layout,{scrollY:0,overflow:0,clipped:[]});
+}
+
+async function exerciseSplitHud(page,out,width,touch) {
+  const press = selector=>pressIsoControl(page,selector,touch);
+  const form = page.locator('[data-iso-gesture-editor="split"]');
+  const field = form.locator('[data-iso-gesture-field="station"]');
+  const apply = form.locator('[data-iso-gesture-apply]');
+  await press('[data-iso-action="sample"]');
+  await banner(page,'Loaded Sample');
+  if ((await page.locator('[data-iso-strip] [data-iso-toggle-edit-mode]').getAttribute('aria-pressed'))!=='true') {
+    await press('[data-iso-strip] [data-iso-toggle-edit-mode]');
+  }
+  await press('[data-iso-mode="PICK"]');
+  const before = await savedSketch(page);
+  await pickCanvas(page,'segment','S1',touch,true);
+  await form.getByText('Split pipe · S1').waitFor();
+  const splitControls = '[data-iso-gesture-editor="split"] :is(input,output,button)';
+  await assertDocked(page,splitControls);
+  await press('[data-iso-hud-more]');
+  assert.equal(await page.locator('.iso-hud-more-panel [data-iso-canvas-command="spec"]').count(),1);
+  assert.equal(await page.locator('.iso-hud-more-panel .iso-stepper-bar').count(),0);
+  await assertDocked(page,`${splitControls}, .iso-hud-more-panel button`);
+  const canvas = await page.locator(drawing).boundingBox();
+  assert.ok(canvas.height >= (width===844 ? 50 : 96),`Split More left only ${canvas.height}px for the drawing at ${width}px`);
+  await page.screenshot({path:path.join(out,`iso-hud-split-${width}.png`)});
+  if (touch) await field.tap();
+  else await field.click();
+  assert.equal(await field.getAttribute('inputmode'),'decimal');
+  await field.fill('0');
+  assert.equal(await apply.isDisabled(),true);
+  await field.press('ControlOrMeta+a');
+  await page.keyboard.type('1000');
+  assert.match(await form.locator('output').textContent(),/1000 mm.*1695.2 mm.*one new node/);
+  assert.deepEqual((await savedSketch(page)).nodes,before.nodes);
+  if (width===390) {
+    const viewport = page.viewportSize();
+    await page.setViewportSize({...viewport,height:516});
+    await page.locator('.app-shell[data-iso-keyboard="hud"]').waitFor({state:'attached'});
+    await assertDocked(page,splitControls);
+    await page.screenshot({path:path.join(out,'iso-hud-split-keyboard-390.png')});
+    await field.press('Enter');
+    await page.setViewportSize(viewport);
+  } else {
+    await press('[data-iso-gesture-apply]');
+  }
+  await form.waitFor({state:'detached'});
+  assert.equal((await savedSketch(page)).nodes.length,before.nodes.length+1);
+  await press('[data-iso-action="undo"]');
+  await banner(page,'Undone last edit');
+  assert.deepEqual((await savedSketch(page)).nodes,before.nodes);
 }
