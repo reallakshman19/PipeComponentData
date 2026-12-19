@@ -56,7 +56,8 @@ export function isoSupportDraftPresentation(iso, nodeId) {
   const draft = iso.gestureDraft;
   if (draft?.id!==nodeId || draft.nodes!==iso.doc.nodes || draft.segments!==iso.doc.segments
       || !['editSupport','addSupport','removeSupport'].includes(draft.kind)) return null;
-  const plan = isoSupportGesturePlan(iso,draft);
+  if (draft.compact && !draft.previewAxis) return null;
+  const plan = isoSupportGesturePlan(iso,draft.compact ? {...draft,axis:draft.previewAxis} : draft);
   if (!plan || plan.error) return null;
   const gapDraft=iso.supportGapDraft;
   const rows=gapDraft?.key===`${nodeId}:${plan.kind}` ? gapDraft.rows : plan.rows;
@@ -93,6 +94,17 @@ export function renderIsoSupportGesture(iso, draft, escape) {
     <button class="iso-apply-btn iso-support-submit" type="submit" ${!remove && rows.length ? 'data-iso-apply-gaps' : ''} ${error?'disabled':''}>${action}</button>`;
 }
 
+export function applyIsoSupportGesturePlan(iso,plan,rows,inputs={},confirmGaps=false) {
+  const original = plan.node.meta?.isoSupport;
+  const contact = plan.node.meta?.contacts?.find(c=>c.normalStiffnessNPerMm);
+  const unconfirmedGaps = confirmGaps ? plan.unconfirmedGaps.filter(g=>!rows.some(r=>r.role===g.role&&r.neg!==null&&r.pos!==null)) : plan.unconfirmedGaps;
+  return applyNodeSupport(iso.doc, plan.node.id, { preset:plan.kind,tangentAxis:plan.axis,
+    clearances:rows.length ? rows : undefined,unconfirmedGaps,
+    stiffnessNPerMm:inputs.spring,gapMm:inputs.shoe,frictionCoefficient:inputs.friction,
+    normalStiffnessNPerMm:inputs.normal ?? contact?.normalStiffnessNPerMm,
+    supportCatalogId:original?.supportCatalogId,supportLabel:original?.supportLabel });
+}
+
 export function bindIsoSupportGesture(form, state, commit, rerender, redraw) {
   const gaps = form.querySelector('[data-iso-gap-controls]');
   const submit = form.querySelector('button[type="submit"]');
@@ -124,14 +136,8 @@ export function bindIsoSupportGesture(form, state, commit, rerender, redraw) {
     const plan = isoSupportGesturePlan(iso,draft);
     if (!plan || plan.error) return;
     const rows = plan.remove ? plan.rows : gaps ? readIsoGapRows(gaps) : [];
-    const original = plan.node.meta?.isoSupport;
-    const contact = plan.node.meta?.contacts?.find(c=>c.normalStiffnessNPerMm);
-    const result = applyNodeSupport(iso.doc, plan.node.id, { preset:plan.kind, tangentAxis:plan.axis,
-      clearances:rows.length ? rows : undefined, unconfirmedGaps:plan.unconfirmedGaps.filter(g=>!rows.some(r=>r.role===g.role&&r.neg!==null&&r.pos!==null)),
-      stiffnessNPerMm:draft.supportInputs?.spring ?? read('spring'), gapMm:draft.supportInputs?.shoe ?? read('shoe'),
-      frictionCoefficient:draft.supportInputs?.friction ?? read('friction'),
-      normalStiffnessNPerMm:draft.supportInputs?.normal ?? read('normal') ?? contact?.normalStiffnessNPerMm,
-      supportCatalogId:original?.supportCatalogId, supportLabel:original?.supportLabel });
+    const inputs = Object.fromEntries(['spring','shoe','friction','normal'].map(key=>[key,draft.supportInputs?.[key] ?? read(key)]));
+    const result = applyIsoSupportGesturePlan(iso,plan,rows,inputs,true);
     if (!result.ok) { form.querySelector('[data-iso-gesture-error]').textContent = result.error; return; }
     commit(result.doc, `${plan.remove ? 'Removed' : 'Applied'} ${plan.name} at ${plan.node.id}`);
   };

@@ -31,7 +31,9 @@ export function renderIsoGestureSettings(iso){
 export function bindIsoGestureSettings(host,state,rerender){
  const classSelect = '[data-iso-default-pipe-class]';
  host.querySelector(classSelect)?.addEventListener('change', e => {
-  state.iso3d = { ...state.iso3d, defaultPipeClass:normalizeIsoDefaultPipeClass(e.target.value) };
+  const iso=state.iso3d;
+  state.iso3d = { ...iso, defaultPipeClass:normalizeIsoDefaultPipeClass(e.target.value),
+    ...(iso.placementDraft?.compact ? { placementDraft:null } : {}) };
   rerender();
   host.querySelector(classSelect)?.focus({ preventScroll:true });
  });

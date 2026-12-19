@@ -19,6 +19,9 @@ export function isoBottomHudContext(iso) {
   const hit = iso.gestureContext ?? isoCanvasSelection(iso);
   const id = hit.node?.id ?? hit.seg?.id;
   const placement = currentIsoPlacement(iso);
+  if (placement?.compact || gestureDraftIsCurrent(iso) && iso.gestureDraft.compact) {
+    return { mode:'canvas-picker',hit,key:`canvas-picker:${id}` };
+  }
   if (placement) return { mode:'placement',hit,key:`placement:${placement.segmentId ?? placement.nodeId}:${placement.type}` };
   if (gestureDraftIsCurrent(iso)) return { mode:'editor',hit,key:`editor:${iso.gestureDraft.kind}:${iso.gestureDraft.id}` };
   if (hit.choices) return { mode:'targets',hit,key:'targets' };
@@ -69,6 +72,7 @@ function renderMore(iso,{mode,hit},primary) {
 
 export function renderIsoBottomHud(iso, context=isoBottomHudContext(iso)) {
   const {mode,hit,key}=context;
+  if (mode==='canvas-picker') return '';
   const close = `<button type="button" class="iso-mini-btn" data-iso-hud-close>${mode==='route'?'Done':mode==='tool'?'Cancel tool':'Close'}</button>`;
   const undo = mode==='route' && iso.doc.history?.past?.length ? '<button type="button" class="iso-mini-btn" data-iso-hud-undo aria-label="Undo last edit" title="Undo last edit">↶</button>' : '';
   const moreOpen = mode==='actions' || iso.hudMoreKey===key;

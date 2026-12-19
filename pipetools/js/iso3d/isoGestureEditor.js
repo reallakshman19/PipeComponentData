@@ -139,9 +139,9 @@ export function bindIsoGestureEditor(slot, state, commit, rerender, redraw) {
     event.preventDefault();
     const iso = state.iso3d, d = iso.gestureDraft, result = isoGestureGeometryPlan(iso);
     if (!result?.ok || result.unchanged) return;
-    if (d.row) state.iso3d = rememberIsoCatalogChoice(iso,result.span.seg.type,{ subtype:getRowSubtype(d.row), classRating:d.row.classRating, pressureRating:d.row.pressureRating });
     const committed=commitIsoRouteCommand(iso,d,result);
     if (!committed.ok) { form.querySelector('[data-iso-gesture-error]').textContent=committed.error; return; }
+    if (d.row) state.iso3d = rememberIsoCatalogChoice(iso,result.span.seg.type,{ subtype:getRowSubtype(d.row), placedSubtype:getRowSubtype(d.row), classRating:d.row.classRating, pressureRating:d.row.pressureRating });
     commit(committed.doc, d.kind==='length' ? `Resized ${d.id} to ${result.newLen} mm`
       : `${titles[d.kind]} · ${d.id}${result.splitNodeId ? ` · created ${result.splitNodeId}` : ''}`);
   });

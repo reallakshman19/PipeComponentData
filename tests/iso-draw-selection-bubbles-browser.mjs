@@ -109,12 +109,13 @@ try {
       await loc(bubble('TEE')).waitFor();
       assert.equal(await loc(bubble('length')).count(),0);
       await press(bubble('support'));
-      await press('[data-iso-support-quick="REST"]');
-      await press('[data-iso-gesture-editor] button[type="submit"]');
+      await press('[data-iso-compact-support="REST"]');
+      await press('[data-iso-compact-apply]');
       await loc(svg+' [data-node-support="N2"]').waitFor();
       await press(bubble('rigids'));
       await press('[data-iso-bubble-type="VALVE"]');
       await press('[data-iso-bubble-span="S2"]');
+      await press('[data-iso-compact-details]');
       assert.equal(await loc('[data-iso-placement-snap]').count(),0);
       await loc('[data-iso-placement-length]').fill('1001');
       assert.equal(await loc(apply).isDisabled(),true);

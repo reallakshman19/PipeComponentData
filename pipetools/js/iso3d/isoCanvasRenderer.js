@@ -169,8 +169,9 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
         <circle data-iso-hit="node" data-iso-hit-id="${esc(n.id)}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${supported ? Math.min(rPt, 4) : rPt}" fill="${supported?support.color:selected ? selCol : active ? '#38bdf8' : '#cbd5e1'}" stroke="#0f172a" stroke-width="1.8"/>
       </g>`;
     }).join('');
-
-  let rubberSvg = renderIsoGestureMarks(isoState, nodeProj, realMap, projectPt)+renderIsoNodeBubbles(svgHost,isoState,nodeProj,segProj,view);
+  const fittingPoints=[];
+  const placementSvg=renderIsoPlacementSvg(isoState,rMap,projectPt,fittingPoints);
+  let rubberSvg = renderIsoGestureMarks(isoState, nodeProj, realMap, projectPt)+renderIsoNodeBubbles(svgHost,isoState,nodeProj,segProj,view,fittingPoints);
   if (dragPreview?.from && dragPreview?.to && dragPreview.kind !== 'move') {
     const rnFrom = rMap.get(dragPreview.fromNodeId);
     const dx = dragPreview.to[0] - dragPreview.from[0], dy = dragPreview.to[1] - dragPreview.from[1], dz = dragPreview.to[2] - dragPreview.from[2];
@@ -192,6 +193,6 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   }
   svg.setAttribute('viewBox', `0 0 ${view.width} ${view.height}`);
   svg.setAttribute('data-iso-up-axis', up);
-  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${renderIsoPlacementSvg(isoState, rMap, projectPt)}<g class="iso-scene-labels" pointer-events="none">${renderIsoCanvasLabels(labels, view, [...nodeProj.values()])}</g>${rubberSvg}${renderTriad(basis, view, up)}`;
+  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${placementSvg}<g class="iso-scene-labels" pointer-events="none">${renderIsoCanvasLabels(labels, view, [...nodeProj.values()])}</g>${rubberSvg}${renderTriad(basis, view, up)}`;
   return { nodeProj, segProj, view };
 }

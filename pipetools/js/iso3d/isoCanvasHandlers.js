@@ -53,7 +53,7 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   const hud=canvasHost.parentElement.querySelector('[data-iso-bottom-hud]');
   canvasHost._isoDisposeKeyboardViewport = bindIsoKeyboardViewport(canvasHost.closest('[data-iso3d-workbench]'));
   const dispatch = (hit, action) => dispatchIsoCanvasCommand(state,hit,action,getIsoCanvasViewport(canvasHost),rerender);
-  bindIsoBubbleActions(canvasHost,state,rerender,()=>getIsoCanvasViewport(canvasHost));
+  bindIsoBubbleActions(canvasHost,state,onMutate,rerender,()=>getIsoCanvasViewport(canvasHost));
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
     onDragPreview: (preview) => {
       if (preview?.kind === 'move') {

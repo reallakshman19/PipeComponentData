@@ -8,6 +8,7 @@ import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { isoCatalogInlineLength } from '../../../src/iso3d/isoCatalogDimensions.js';
 import { getRowSubtype } from '../pipespecFilters.js';
 import { currentIsoPlacement, rememberIsoCatalogChoice } from './isoCatalogContext.js';
+import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { evaluateIsoPlacement } from './isoPlacementPlan.js';
 import { resolveIsoRouteAxis } from './isoRangeEditHelper.js';
@@ -48,8 +49,13 @@ export function beginIsoPlacement(state, target, rerender) {
   };
   const next = { ...iso, gestureDraft:null, gestureContext:null, gestureReadout:null,
     dragPreview:null, errorBanner:null, hudMoreKey:null };
-  state.iso3d = draft.type==='RIGID' ? { ...next,activeDrawer:null } : openIsoDrawer(next,'spec');
-  setDraft(state, draft, rerender);
+  state.iso3d = draft.type==='RIGID' ? { ...next,activeDrawer:null } : draft.compact ? next : openIsoDrawer(next,'spec');
+  setDraft(state, draft, draft.compact && state.dbIndex ? ()=>void ensureIsoCatalogForSegment(state,draft.type,rerender) : rerender);
+}
+
+export function updateIsoPlacementDraft(state, patch, rerender) {
+  const draft = currentIsoPlacement(state.iso3d);
+  if (draft) setDraft(state, { ...draft, ...patch }, rerender);
 }
 
 export function beginIsoComponentTool(state, seg, rerender, snap = 'centre') {
@@ -141,10 +147,7 @@ export function renderIsoPlacement(iso) {
 export function bindIsoPlacement(host, state, onMutate, rerender) {
   const panel = host.querySelector('[data-iso-placement]');
   if (!panel) return;
-  const update = patch => {
-    const draft = currentIsoPlacement(state.iso3d);
-    if (draft) setDraft(state, { ...draft, ...patch }, rerender);
-  };
+  const update = patch => updateIsoPlacementDraft(state,patch,rerender);
   panel.querySelectorAll('[data-iso-placement-snap]').forEach(button => button.onclick = () => update({ snap: button.dataset.isoPlacementSnap }));
   panel.querySelector('[data-iso-placement-spec]')?.addEventListener('click', () => {
     state.iso3d = openIsoDrawer(state.iso3d,'spec');
@@ -173,17 +176,22 @@ export function bindIsoPlacement(host, state, onMutate, rerender) {
     state.iso3d = { ...state.iso3d, placementDraft: null };
     rerender();
   };
-  panel.querySelector('[data-iso-placement-apply]').onclick = () => {
-    const draft = currentIsoPlacement(state.iso3d);
-    if (!draft) return rerender();
-    const result = evaluateIsoPlacement(state.iso3d, draft);
-    if (!result.ok) return setDraft(state, draft, rerender);
-    const branch = result.doc.nodes.find(node => node.id === result.fittedNodeId)?.meta?.branchFitting?.branchSegmentId;
-    const addedId = result.componentSegmentId ?? result.fittedSegmentId ?? result.fittedSegmentIds?.[0] ?? branch;
-    const doc = addedId ? { ...result.doc, selectedSegmentId: addedId, selectedNodeId:null } : result.doc;
-    const camera = cameraForPlacedComponent(state.iso3d, doc, addedId, host.querySelector('#iso3d-canvas-host'));
-    const iso = { ...state.iso3d, camera, placementDraft: null, stepperMode: 'seg' };
-    state.iso3d = draft.row ? rememberIsoCatalogChoice(iso, draft.type, { subtype:getRowSubtype(draft.row), classRating:draft.row.classRating, pressureRating:draft.row.pressureRating }) : iso;
-    onMutate(doc, `Placed ${draft.type} at ${result.componentSegmentId ?? draft.nodeId}${result.lengthMm ? ` · ${mm(result.lengthMm)} mm` : ''}`, { addedComponent:true,keepRouting:Boolean(draft.bubble && !result.pipeId && ['extend','valveFlange'].includes(draft.kind)) });
-  };
+  panel.querySelector('[data-iso-placement-apply]').onclick = () => commitIsoPlacement(host.querySelector('#iso3d-canvas-host'),state,onMutate,rerender);
+}
+
+export function commitIsoPlacement(canvas,state,onMutate,rerender) {
+  const draft = currentIsoPlacement(state.iso3d);
+  if (!draft) return rerender();
+  const result = evaluateIsoPlacement(state.iso3d, draft);
+  if (!result.ok) return setDraft(state, draft, rerender);
+  const branch = result.doc.nodes.find(node => node.id === result.fittedNodeId)?.meta?.branchFitting?.branchSegmentId;
+  const addedId = result.componentSegmentId ?? result.fittedSegmentId ?? result.fittedSegmentIds?.[0] ?? branch;
+  const doc = addedId ? { ...result.doc, selectedSegmentId: addedId, selectedNodeId:null } : result.doc;
+  const camera = cameraForPlacedComponent(state.iso3d, doc, addedId, canvas);
+  const iso = { ...state.iso3d, camera, placementDraft: null, stepperMode: 'seg' };
+  const subtype=draft.row && getRowSubtype(draft.row);
+  state.iso3d = draft.row ? rememberIsoCatalogChoice(iso, draft.type, { subtype, placedSubtype:subtype, classRating:draft.row.classRating, pressureRating:draft.row.pressureRating }) : iso;
+  const keepRouting=Boolean(draft.bubble && !result.pipeId && !result.doc.segments.find(seg=>seg.id===addedId)?.meta?.terminalKind &&
+    ['extend','valveFlange'].includes(draft.kind));
+  onMutate(doc, `Placed ${draft.type} at ${addedId ?? draft.nodeId}${result.lengthMm ? ` · ${mm(result.lengthMm)} mm` : ''}`, { addedComponent:true,keepRouting });
 }

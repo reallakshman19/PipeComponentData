@@ -38,6 +38,7 @@ function countDownstreamTargets(doc, sourceId) {
 }
 
 export function renderIsoSpecDrawerHtml(iso) {
+  if (currentIsoPlacement(iso)?.compact) return '<div class="iso-drawer-empty">Choose a fitting on the canvas.</div>';
   const seg = isoCatalogTarget(iso);
   if (!seg) {
     const drawing = iso.doc.segments.length
@@ -117,6 +118,7 @@ export function renderIsoSpecDrawerHtml(iso) {
 
 export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rerender) {
   const iso = state.iso3d;
+  if (currentIsoPlacement(iso)?.compact) return;
   const seg = getSeg();
   if (!host || !seg) return;
 
@@ -176,7 +178,7 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
         pipeRows: state.iso3d.catalog.pipeRows,
       });
       if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
-      state.iso3d = rememberIsoCatalogChoice(state.iso3d, seg.type, { subtype:getRowSubtype(row), classRating:row.classRating, pressureRating:row.pressureRating });
+      state.iso3d = rememberIsoCatalogChoice(state.iso3d, seg.type, { subtype:getRowSubtype(row), placedSubtype:getRowSubtype(row), classRating:row.classRating, pressureRating:row.pressureRating });
       const msg = `Applied ${row.nps ?? ''} ${row.schedule ? `Sch ${row.schedule}` : ''} -> updated ${res.updatedSegmentIds.join(', ')}${res.warnings?.length ? ` (${res.warnings[0]})` : ''}`;
       onMutateDoc(res.doc, msg);
     });

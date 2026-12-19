@@ -12,6 +12,11 @@ import { fromIsoUxmlXml, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlC
 import { applyIsoCanvasAction, isoCanvasSelection, primaryIsoAction } from '../pipetools/js/iso3d/isoCanvasGestureActions.js';
 import { isoBubbleSelection } from '../pipetools/js/iso3d/isoBubbleSelection.js';
 import { evaluateIsoPlacement } from '../pipetools/js/iso3d/isoPlacementPlan.js';
+import { compactIsoFitting } from '../pipetools/js/iso3d/isoCompactFitting.js';
+import { planIsoCompactHudPosition } from '../pipetools/js/iso3d/isoCompactCanvasHud.js';
+import { compactIsoSupport } from '../pipetools/js/iso3d/isoCompactSupport.js';
+import { isoCatalogContext, isoCatalogTarget, rememberIsoCatalogChoice } from '../pipetools/js/iso3d/isoCatalogContext.js';
+import { applyIsoSupportGesturePlan } from '../pipetools/js/iso3d/isoGestureSupport.js';
 
 const read=family=>{
   const raw=JSON.parse(fs.readFileSync(new URL('../data/normalized/'+family+'.json',import.meta.url),'utf8'));
@@ -27,6 +32,69 @@ const route=(axis='+X')=>{
 const state=doc=>({doc,editMode:true,toolMode:'PICK',catalog:{pipeRows:pipes}});
 const node=(doc,id)=>doc.nodes.find(n=>n.id===id);
 const fixed=(before,after)=>before.nodes.forEach(n=>assert.deepEqual(node(after,n.id),n));
+
+test('the compact canvas panel stays clear of the preview at desktop and phone widths',()=>{
+  const anchor={x:175,y:185}, preview=[{x:205,y:160},{x:240,y:145}];
+  for (const width of [375,1000]) {
+    const [x,y]=planIsoCompactHudPosition({width,height:390},anchor,320,180,preview);
+    assert.ok(x>=6 && x+320<=width-6 && y>=6 && y+180<=384);
+    for (const p of [anchor,...preview]) {
+      assert.ok(p.x<x-14 || p.x>x+334 || p.y<y-14 || p.y>y+194);
+    }
+  }
+});
+
+test('the canvas fitting picker uses the defined class and remembers only an applied subtype',()=>{
+  const doc=route(), rows=read('flanges');
+  const iso=applyIsoCanvasAction(state(doc),{kind:'node',node:node(doc,'N3')},'inspect');
+  const draft={kind:'extend',type:'FLANGE',compact:true,nodeId:'N3',axis:'+X',nodes:doc.nodes,segments:doc.segments,selectedNodeId:'N3',selectedSegmentId:null};
+  const load=(rating,options={})=>{
+    const ready={...iso,...options,defaultPipeClass:rating,placementDraft:options.placementDraft ?? draft};
+    const context=isoCatalogContext(ready,isoCatalogTarget(ready));
+    return {...ready,catalog:{...ready.catalog,rows,contextKey:context.key}};
+  };
+  const rated=load('600');
+  const setup=compactIsoFitting(rated);
+  assert.equal(setup.nps,'8');
+  assert.equal(setup.classRating,'600');
+  assert.ok(setup.types.includes('WN') && setup.types.includes('BLIND'));
+  const rf=rows.find(row=>row.id==='FLANGE|WN|NPS8|CL600|METRIC');
+  const applied=evaluateIsoPlacement(rated,{...draft,row:rf});
+  assert.ok(applied.ok,applied.error);
+  assert.equal(isoStraightSpan(applied.doc,applied.componentSegmentId).lengthMm,applied.lengthMm);
+  assert.equal(applied.doc.history.past.length,doc.history.past.length+1);
+  const saved=rememberIsoCatalogChoice(rated,'FLANGE',{placedSubtype:'BLIND',subtype:'WN',classRating:'150'});
+  assert.equal(compactIsoFitting(load('600',saved)).subtype,'BLIND');
+  assert.deepEqual(compactIsoFitting(load('',saved)).variants,[]);
+  const cap=setup.types.includes('BLIND') && rows.find(row=>row.nps==='8' && row.classRating==='600' && row.subtype==='BLIND');
+  assert.ok(evaluateIsoPlacement(rated,{...draft,row:cap}).ok);
+  const inner=applyIsoCanvasAction(iso,{kind:'node',node:node(doc,'N2')},'inspect');
+  const inline={...draft,kind:'inline',nodeId:'N2',trimNodeId:'N2',segmentId:'S2',selectedNodeId:'N2'};
+  const joint=load('600',{...inner,placementDraft:inline});
+  assert.ok(!compactIsoFitting(joint).types.includes('BLIND'));
+  assert.match(evaluateIsoPlacement(joint,{...inline,row:cap}).error,/open pipe end/);
+  assert.equal(compactIsoFitting({...rated,doc:{...rated.doc,nodes:[...rated.doc.nodes]}}),null);
+});
+
+test('compact supports require a guide axis at a turn and preserve existing bearing and guide gaps',()=>{
+  const doc=route('+Y'), id='N2';
+  const choose=(model,choice,axis)=>compactIsoSupport({
+    ...state(model),drawingUpAxis:'Y',gestureDraft:{ id,kind:'editSupport',compact:true,choice,axis,nodes:model.nodes,segments:model.segments },
+  });
+  const guide=choose(doc,'REST_GUIDE');
+  assert.equal(guide.plan,null);
+  assert.deepEqual(guide.options.map(option=>option.label),['Guide Z','Guide X']);
+  const ready=choose(doc,'REST_GUIDE','X');
+  assert.ok(ready.plan);
+  const rows=ready.plan.rows.map(row=>({...row,neg:row.role==='rest'?3:2}));
+  const result=applyIsoSupportGesturePlan(state(doc),ready.plan,rows);
+  assert.ok(result.ok,result.error);
+  assert.equal(result.doc.history.past.length,doc.history.past.length+1);
+  assert.deepEqual(choose(result.doc,'REST_GUIDE').plan.rows,rows);
+  assert.match(choose(result.doc,'REST').error,/existing guide clearance/);
+  const anchor=applyNodeSupport(doc,id,{preset:'ANCHOR'}).doc;
+  assert.equal(choose(anchor,'REST').plan,null);
+});
 
 test('edit single-pick exposes the ruler and keeps the exact split station',()=>{
   const doc=route(), iso=state(doc);

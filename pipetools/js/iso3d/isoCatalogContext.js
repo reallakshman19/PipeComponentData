@@ -3,6 +3,7 @@ import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { isoValveFace, isoValveFlangeCatalogError } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { isoCatalogInlineLength, isoCatalogComponentMass } from '../../../src/iso3d/isoCatalogDimensions.js';
 import { selectedIsoSegment } from './isoSelection.js';
+import { isIsoNodeUnrestrained } from '../../../src/iso3d/isoFittingFitters.js';
 
 const usesLineClass = type => type === 'FLANGE' || type === 'VALVE';
 const classOf = value => /^(?:CL(?:ASS)?\s*)?#?\s*(\d+)#?$/i.exec(String(value ?? '').trim())?.[1];
@@ -33,18 +34,22 @@ export function isoCatalogContext(iso, seg) {
   const preceding = valveFace?.valve ?? (incoming.length === 1 ? incoming[0] : null);
   const type = draft?.type ?? seg?.type ?? iso.drawType;
   const tee = draft?.kind === 'node' && ['TEE', 'OLET'].includes(type) ? classifyTeeMainBranch(doc, nodeId) : null;
-  const sizeSource = tee?.ok ? (type === 'OLET' ? tee.branch : tee.main[0])
+  const sizeSource = draft?.compact && draft.kind==='inline' ? seg : tee?.ok ? (type === 'OLET' ? tee.branch : tee.main[0])
     : draft?.nodeId ? preceding ?? adjacent.find(s => s.type === 'PIPE') ?? seg : seg;
   const outlet = draft?.kind === 'extend' && sizeSource?.endNodeId === nodeId && sizeSource.type === 'REDUCER' ? sizeSource.meta?.outletOdMm : null;
   const defaultPipeClass = usesLineClass(type) ? iso.defaultPipeClass : null;
-  return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, defaultPipeClass,
+  const allowBlind = draft?.compact && draft.kind==='extend' && type==='FLANGE' && adjacent.length===1 &&
+    adjacent[0].type==='PIPE' && !adjacent[0].meta?.arc && isIsoNodeUnrestrained(doc.nodes.find(node=>node.id===nodeId));
+  return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, defaultPipeClass, allowBlind,
     own: !draft || draft.kind === 'inline' && seg?.type === type ? seg : null,
-    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, preceding?.id, preceding?.meta?.classRating ?? preceding?.meta?.rating, defaultPipeClass]) };
+    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, preceding?.id, preceding?.meta?.classRating ?? preceding?.meta?.rating, defaultPipeClass, allowBlind]) };
 }
 
+export const isIsoBlindFlange = row => /(?:^|_)(?:BL|BLIND)(?:_|$)/.test(String(getRowSubtype(row ?? {})));
+
 export function isoRowsForContext(rows, context) {
-  if (context.valveFace) return rows.filter(row=>!String(getRowSubtype(row)).includes('BLIND') && !isoValveFlangeCatalogError(context.valveFace,row));
-  if (context.type === 'FLANGE' && context.kind) return rows.filter(row => String(getRowSubtype(row)).includes('BLIND') === (context.kind === 'node'));
+  if (context.valveFace) return rows.filter(row=>!isIsoBlindFlange(row) && !isoValveFlangeCatalogError(context.valveFace,row));
+  if (context.type === 'FLANGE' && context.kind && !context.allowBlind) return rows.filter(row => isIsoBlindFlange(row) === (context.kind === 'node'));
   if (!['ELBOW', 'TEE', 'CAP'].includes(context.type)) return rows;
   const prefix = context.type;
   return rows.filter(row => String(getRowSubtype(row) ?? '').toUpperCase().startsWith(prefix));
@@ -87,7 +92,7 @@ export function defaultIsoCatalogFilters(context, preferences, family, rows, pip
 
 export function rememberIsoCatalogChoice(iso, type, selection) {
   if (type === 'PIPE') return iso;
-  const keys = ['subtype', 'classRating', 'pressureRating'];
+  const keys = ['subtype', 'placedSubtype', 'classRating', 'pressureRating'];
   const patch = Object.fromEntries(keys.filter(key => Object.hasOwn(selection, key)).map(key => [key, selection[key] ? String(selection[key]) : null]));
   if (!Object.keys(patch).length) return iso;
   return { ...iso, fittingPreferences: { ...iso.fittingPreferences, [type]: { ...iso.fittingPreferences?.[type], ...patch } } };

@@ -9,6 +9,7 @@ import { planIsoNodeTrim, planIsoTeeBranch } from '../../../src/iso3d/isoNodeFit
 import { insertInlineComponent, isoComponentSection, isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
 import { isoValveFace, isoValveFlangeBlocker, planIsoValveFlange } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { sameNpsValue } from '../pipespecFilters.js';
+import { isIsoBlindFlange, isoCatalogContext, isoCatalogTarget } from './isoCatalogContext.js';
 
 function fitJunction(iso, draft) {
   const { doc, catalog: { pipeRows } } = iso, { type, nodeId, row } = draft;
@@ -56,6 +57,10 @@ function checkReducerOutlet(placement, base, component, patch, sourceId) {
 }
 
 export function evaluateIsoPlacement(iso, draft) {
+  if (draft.compact && draft.type==='FLANGE' && isIsoBlindFlange(draft.row)) {
+    const context=isoCatalogContext(iso,isoCatalogTarget(iso));
+    return context.allowBlind ? fitJunction(iso,draft) : {ok:false,error:'A blind flange needs an unrestrained open pipe end.'};
+  }
   if (draft.kind==='node' && draft.type==='TEE' && draft.branchAxis) {
     return planIsoTeeBranch(iso.doc,draft,{pipeRows:iso.catalog.pipeRows});
   }

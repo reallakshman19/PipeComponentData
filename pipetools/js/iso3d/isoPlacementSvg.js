@@ -5,7 +5,7 @@ import { isoInlineMarkSvg } from './isoInlineMarks.js';
 const xyz = n => [n.x, n.y, n.z];
 const samePosition = (a, b) => a && b && a.x === b.x && a.y === b.y && a.z === b.z;
 
-export function renderIsoPlacementSvg(iso, rendered, project) {
+export function renderIsoPlacementSvg(iso, rendered, project, fittingPoints = []) {
   const draft = currentIsoPlacement(iso), result = draft?.result;
   if (!result?.ok) return '';
   const { doc } = iso, original = new Map(doc.nodes.map(n => [n.id, n]));
@@ -29,6 +29,7 @@ export function renderIsoPlacementSvg(iso, rendered, project) {
     if (!isPart && prev && prev.startNodeId === a.id && prev.endNodeId === b.id && samePosition(a, original.get(a.id)) && samePosition(b, original.get(b.id))) return '';
     const from = toCanvas(a), to = toCanvas(b);
     if (isPart && ['VALVE','FLANGE','REDUCER','RIGID'].includes(seg.type)) {
+      if (draft.compact) fittingPoints.push(...[0,.25,.5,.75,1].map(t=>({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t})));
       return isoInlineMarkSvg(seg,from,to,8,'#34d399',undefined,'#34d399') +
         [from,to].map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="#34d399" stroke="#0f172a" stroke-width="2"/>`).join('');
     }

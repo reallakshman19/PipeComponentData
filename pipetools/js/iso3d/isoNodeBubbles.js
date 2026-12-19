@@ -1,4 +1,5 @@
 import { isoBubbleSelection } from './isoBubbleSelection.js';
+import { renderIsoCompactHud } from './isoCompactCanvasHud.js';
 export { isoBubbleOrigin } from './isoBubbleSelection.js';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -40,9 +41,10 @@ export function planIsoBubbleLayout(view,anchor,obstacles,count=3) {
   return {points,docked:true};
 }
 
-export function renderIsoNodeBubbles(host,iso,nodeProj,segs,view) {
+export function renderIsoNodeBubbles(host,iso,nodeProj,segs,view,fittingPoints) {
   const layer=host.querySelector('[data-iso-node-bubbles]');
   if (!layer) return '';
+  if (renderIsoCompactHud(layer,iso,nodeProj,view,fittingPoints)) return '';
   const selection=isoBubbleSelection(iso);
   const id=selection?.id, actions=selection?.actions ?? [];
   const projected=selection?.seg && segs.find(item=>item.id===id);
