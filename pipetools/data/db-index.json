@@ -61,11 +61,11 @@
         "materialFamily"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 489,
+      "referenceDrawingRows": 0,
       "notes": [
         "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 489,
-      "referenceDrawingRows": 0
+      ]
     },
     {
       "family": "VALVE",
@@ -75,11 +75,17 @@
         "GATE",
         "GLOBE",
         "BALL",
+        "BALL_FULL_BORE",
+        "BALL_REDUCED_BORE",
+        "BALL_SHORT_PATTERN",
         "CONTROL",
         "SWING_CHECK",
         "WAFER_CHECK",
         "BUTTERFLY_WAFER",
         "BUTTERFLY_LUG",
+        "BUTTERFLY_TRIPLE_OFFSET",
+        "ESDV",
+        "XCV",
         "PRESSURE_SAFETY"
       ],
       "standard": "ASME B16.10",
@@ -88,6 +94,7 @@
         "data/normalized/valves-control-expanded.json",
         "data/normalized/valves-expanded.json",
         "data/normalized/valves-globe-expanded.json",
+        "data/normalized/valves-loadcalc-expanded.json",
         "data/normalized/valves-psv-expanded.json",
         "data/normalized/valves-specialty-expanded.json",
         "data/normalized/valves-swingcheck-expanded.json",
@@ -99,6 +106,7 @@
         "../data/normalized/valves-control-expanded.json",
         "../data/normalized/valves-expanded.json",
         "../data/normalized/valves-globe-expanded.json",
+        "../data/normalized/valves-loadcalc-expanded.json",
         "../data/normalized/valves-psv-expanded.json",
         "../data/normalized/valves-specialty-expanded.json",
         "../data/normalized/valves-swingcheck-expanded.json",
@@ -107,10 +115,10 @@
       ],
       "repositoryPath": "data/normalized/valves-ball-expanded.json",
       "runtimeUrl": "../data/normalized/valves-ball-expanded.json",
-      "rowCount": 974,
-      "sourceRowCount": 974,
-      "sourceFileCount": 43,
-      "sourcePackCount": 9,
+      "rowCount": 1789,
+      "sourceRowCount": 1789,
+      "sourceFileCount": 44,
+      "sourcePackCount": 10,
       "keyFields": [
         "componentType",
         "valveType",
@@ -142,11 +150,11 @@
         "dataStatus"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 1457,
+      "referenceDrawingRows": 106,
       "notes": [
-        "Generated from 9 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 936,
-      "referenceDrawingRows": 106
+        "Generated from 10 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
     },
     {
       "family": "FLANGE",
@@ -224,11 +232,11 @@
         "dataStatus"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 1388,
+      "referenceDrawingRows": 490,
       "notes": [
         "Generated from 11 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 1388,
-      "referenceDrawingRows": 490
+      ]
     },
     {
       "family": "FITTING",
@@ -312,11 +320,11 @@
         "dataStatus"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 6165,
+      "referenceDrawingRows": 592,
       "notes": [
         "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 6165,
-      "referenceDrawingRows": 592
+      ]
     },
     {
       "family": "GASKET",
@@ -366,11 +374,11 @@
         "dataStatus"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 675,
+      "referenceDrawingRows": 0,
       "notes": [
         "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 675,
-      "referenceDrawingRows": 0
+      ]
     },
     {
       "family": "LINE_BLANK",
@@ -423,11 +431,11 @@
         "dataStatus"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 442,
+      "referenceDrawingRows": 220,
       "notes": [
         "Generated from 2 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 442,
-      "referenceDrawingRows": 220
+      ]
     },
     {
       "family": "SUPPORT",
@@ -469,11 +477,11 @@
         "dataStatus"
       ],
       "svgSupported": false,
+      "nativeDrawingRows": 0,
+      "referenceDrawingRows": 0,
       "notes": [
         "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 0,
-      "referenceDrawingRows": 0
+      ]
     },
     {
       "family": "REDUCER",
@@ -527,11 +535,11 @@
         "dataStatus"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 3208,
+      "referenceDrawingRows": 6,
       "notes": [
         "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 3208,
-      "referenceDrawingRows": 6
+      ]
     },
     {
       "family": "OLET",
@@ -591,11 +599,11 @@
         "dataStatus"
       ],
       "svgSupported": true,
+      "nativeDrawingRows": 169,
+      "referenceDrawingRows": 22,
       "notes": [
         "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
-      ],
-      "nativeDrawingRows": 169,
-      "referenceDrawingRows": 22
+      ]
     }
   ]
 }

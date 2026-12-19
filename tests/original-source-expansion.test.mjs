@@ -62,7 +62,7 @@ test('every real forged fitting and lug valve maps to its own source family; unk
  for(const family of catalog.families)for(const row of rows(family)){
   total++;const symbol=selectDxfSymbol(manifest,row);
   if(!symbol){
-   assert.ok(family.family==='SUPPORT'||family.family==='VALVE'&&row.valveType==='PRESSURE_SAFETY'&&row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv',row.id);
+   assert.ok(family.family==='SUPPORT'||family.family==='VALVE'&&row.valveType==='PRESSURE_SAFETY'&&(row.datasetVersion==='pipedata-db/2026.12.db-b2b-psv')||family.family==='VALVE'&&['ESDV','XCV','BUTTERFLY_TRIPLE_OFFSET'].includes(row.valveType),row.id);
    unmapped[family.family]=(unmapped[family.family]||0)+1;continue;
   }
   if(family.family==='REDUCER'&&row.reducerType==='UNKNOWN'){assert.equal(symbol.sourceCode,'FtbwReducerReference');assert.equal(symbol.referenceOnly,true);unknown++;}
@@ -76,7 +76,7 @@ test('every real forged fitting and lug valve maps to its own source family; unk
   }
   counts[symbol.sourceCode]=(counts[symbol.sourceCode]||0)+1;
  }
- assert.equal(total,expectedCatalogRows);assert.ok(total>=13022);assert.equal(expanded,485);assert.equal(unknown,6);assert.deepEqual(unmapped,{VALVE:38,SUPPORT:2});assert.deepEqual(Object.keys(counts).sort(),manifest.symbols.map(s=>s.sourceCode).sort());
+ assert.equal(total,expectedCatalogRows);assert.ok(total>=13022);assert.equal(expanded,485);assert.equal(unknown,6);assert.deepEqual(unmapped,{VALVE:332,SUPPORT:2});assert.deepEqual(Object.keys(counts).sort(),manifest.symbols.map(s=>s.sourceCode).sort());
  for(const [code,expected] of Object.entries({Ftbw3:345,Ftbw4:311,Ftbw5:311,Ftbw11:63,Ftbw11Long:63,FswaReference:508,Fswa3:60,Ftsc9:24,Ftsc10:24,Ftsc11:24,Ftsc12:24,Ftsc13:24,Blnu2Blank:110,Blnu2Spacer:110,Vlbw3:106,Wbol3:22,FtbwReducerReference:6}))assert.equal(counts[code],expected,code);
  for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)).length,family.nativeDrawingRows,family.family+' generated native coverage');
  for(const family of catalog.families)assert.equal(rows(family).filter(row=>selectDxfSymbol(manifest,row)?.referenceOnly).length,family.referenceDrawingRows,family.family+' reference coverage');

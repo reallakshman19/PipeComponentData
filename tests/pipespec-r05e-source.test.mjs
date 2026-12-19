@@ -54,14 +54,15 @@ test('CF3: original geometry audit retains PSV/support omissions without unrelat
  const sourceIndex=read('docs/Pipedata/Database/Gensets/SearchFile.csv');
  assert.ok(!sourceIndex.split(/\r?\n/).some(l=>/pressure safety|pressure relief|pipe support|shoe support|guide support/i.test(l)));
  const unmapped=rows.filter(r=>!selectDxfSymbol(manifest,r));
- assert.equal(unmapped.length,40);
+ assert.equal(unmapped.length,334);
+ assert.equal(unmapped.filter(r=>['ESDV','XCV','BUTTERFLY_TRIPLE_OFFSET'].includes(r.valveType)).length,294);
  assert.equal(unmapped.filter(r=>r.valveType==='PRESSURE_SAFETY').length,38);
  assert.equal(unmapped.filter(r=>r.componentFamily==='SUPPORT').length,2);
  const walk=(dir)=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(new URL(e.name+'/',dir)): [new URL(e.name,dir).pathname]);
  const paths=walk(new URL('../docs/Pipedata/Database/',import.meta.url)).filter(p=>/\.dxf$/i.test(p));
  const candidates=paths.filter(p=>/psv|relief|safety|support|shoe|guide/i.test(p));
  const auxiliary=paths.filter(p=>/\/(Span|Gpas)\//i.test(p));
- console.log('R05E_DRAWING_INVENTORY',JSON.stringify({dxfFiles:paths.length,candidates,auxiliary,unmapped:40}));
+ console.log('R05E_DRAWING_INVENTORY',JSON.stringify({dxfFiles:paths.length,candidates,auxiliary,unmapped:unmapped.length}));
  if(process.env.PIPESPEC_TEST_DIR)writeFileSync(process.env.PIPESPEC_TEST_DIR+'/remaining-drawing-inventory.json',JSON.stringify({paths,candidates,auxiliary,unmapped:unmapped.map(r=>r.id)},null,2));
 });
 test('GF1: selected real support and PSV inspectors disclose source limitations without modifying records',()=>{
