@@ -8,7 +8,10 @@ const xyz = n => [n.x, n.y, n.z];
 const coords = a => Array.isArray(a.point) ? a.point : [a.point?.x, a.point?.y, a.point?.z];
 const close = (a, b) => Math.hypot(...a.map((v,i) => v-b[i])) <= 0.01;
 const byId = items => new Map(items.map(x => [x.id,x]));
-const nodeData = n => ({ restraint:n.restraint, meta:n.meta });
+const nodeData = n => {
+  const { nodeName, ...meta } = n.meta ?? {};
+  return { restraint:n.restraint, meta };
+};
 const sets = items => new Set(items.map(x=>x.id));
 
 /** Keep structured records, not the original XML bytes; baseline is outside edit history. */
@@ -63,6 +66,20 @@ export function reconcileIsoSource(doc, generate) {
     else if (!equal(xyz(old),xyz(cur))) moved.add(old.id);
   }
   const geometry=reconcilePhysicalSourceGeometry(source,doc,moved);
+  const nameChanges=new Map(source.nodes.filter(old=>currentNodes.has(old.id) && old.meta?.nodeName!==currentNodes.get(old.id).meta?.nodeName)
+    .map(old=>[old.id,currentNodes.get(old.id).meta?.nodeName]));
+  const mapped=new Set();
+  for (const anchor of geometry.graph?.anchors ?? []) {
+    const id=source.anchors[anchor.id];
+    if (!nameChanges.has(id)) continue;
+    const meta={...anchor.meta};
+    const name=nameChanges.get(id);
+    if (name) meta.nodeName=name;
+    else delete meta.nodeName;
+    anchor.meta=meta;
+    mapped.add(id);
+  }
+  failures.push(...[...nameChanges.keys()].filter(id=>!mapped.has(id)));
   failures.push(...geometry.lossIds);
   if(failures.length) return {lossIds:[...new Set(failures)]};
   const property=collectSourcePropertyEdits(source,geometry.doc); failures.push(...property.lossIds);
@@ -78,7 +95,7 @@ export function reconcileIsoSource(doc, generate) {
       String(graph.units.pressure).toLowerCase()!=='kpa' || additions.some(s=>s.type!=='PIPE')) return {lossIds:additions.map(s=>s.id)};
   const newIds=sets(newNodes);
   const endpoints=new Set(additions.flatMap(s=>[s.startNodeId,s.endNodeId]));
-  const nodes=doc.nodes.filter(n=>endpoints.has(n.id)).map(n=>newIds.has(n.id)?n:{...n,restraint:'FREE',meta:{}});
+  const nodes=doc.nodes.filter(n=>endpoints.has(n.id)).map(n=>newIds.has(n.id)?n:{...n,restraint:'FREE',meta:{nodeName:n.meta?.nodeName}});
   const extra=generate({...doc, sourceMap:null,nodes,segments:additions});
   // Prefix generated identities against collisions with original IDs.
   const remap=new Map(), used=new Set(['components','anchors','ports','segments','supports'].flatMap(k=>graph[k].map(x=>x.id)));

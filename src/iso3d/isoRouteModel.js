@@ -68,7 +68,7 @@ const INHERITED_META_KEYS = [
   'schedule', 'tOperate', 'tInstall', 'internalMPa', 'externalMPa', 'axialBasis',
   'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm',
   'millTolerance', 'densityKgM3', 'allowableMPa', 'qualityFactor',
-  'weldStrengthFactor', 'coefficientY', 'source', 'codeEdition', 'sourceLineRef', 'sourceRackLineId',
+  'weldStrengthFactor', 'coefficientY', 'source', 'codeEdition', 'sourceLineRef', 'sourceRackLineId', 'lineNo', 'rating',
 ];
 
 function findUpstreamPipeCatalogId(doc, startNodeId) {

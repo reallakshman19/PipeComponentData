@@ -156,7 +156,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
       const support = isoSupportPresentation(n, up);
       const supported = support.kind !== 'FREE';
       const bend=missingIsoElbowAngle(realMap.get(n.id),inc,realMap);
-      const label = supported ? `${n.id} · ${selected ? support.label : support.name}` : `${n.id}${tagSuffix}`;
+      const label = [n.id+(!supported?tagSuffix:''),n.meta?.nodeName,supported && (selected ? support.label : support.name)].filter(Boolean).join(' · ');
       const hasGap = support.unconfirmedGaps.length || support.rows.some(row => row.neg === null || row.pos === null || row.neg > 0 || row.pos > 0);
       if ((supported && (colorMode === 'support' || hasGap)) || (overlay.labels && !isWeldPort)) labels.push({ id:n.id,x:p.x+16,anchorY:p.y,y:p.y-(supported ? 25 : 9),
         text:bend===null || !selected ? label : `${label} · Missing elbow`,

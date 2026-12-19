@@ -15,6 +15,7 @@ import { beginIsoComponentTool, beginIsoPlacement, pickIsoPlacementRow } from '.
 import { openIsoCatalogGesture } from './isoGestureEditor.js';
 import { formatIsoFittingGeometry } from './isoCanvasGestureActions.js';
 import { ISO_INLINE_COMPONENTS } from '../../../src/iso3d/isoRouteEdits.js';
+import { bindIsoDesignationControls, renderIsoLineProperties, renderIsoNodeProperties } from './isoDesignationControls.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -44,7 +45,7 @@ export function renderIsoSpecDrawerHtml(iso) {
     const drawing = iso.doc.segments.length
       ? 'Select a pipe or fitting to see its properties.'
       : iso.editMode ? 'Use Extend route to draw the first leg.' : 'Start drawing to add the first leg.';
-    return `<div class="iso-drawer-empty">${drawing}</div>`;
+    return renderIsoNodeProperties(iso) || `<div class="iso-drawer-empty">${drawing}</div>`;
   }
   const draft = currentIsoPlacement(iso), context = isoCatalogContext(iso, seg), basis = context.valveFace?.valve ?? seg;
   const m = basis.meta ?? {};
@@ -52,7 +53,6 @@ export function renderIsoSpecDrawerHtml(iso) {
   const od = m.pipe?.od_mm ?? basis.diameter ?? '';
   const wt = m.pipe?.wall_mm ?? basis.thickness ?? '';
   const sch = m.schedule ?? '';
-  const pipeRating = context.type==='PIPE' && (m.classRating || m.rating || iso.defaultPipeClass);
   const downIds = countDownstreamTargets(iso.doc, seg.id);
   const expectedFamily = dbFamilyForIsoType(context.type);
   const familyMismatch = iso.catalog.family !== expectedFamily || iso.catalog.contextKey !== context.key;
@@ -82,7 +82,6 @@ export function renderIsoSpecDrawerHtml(iso) {
       <div><strong>${draft ? `${esc(draft.type)} for ${esc(draft.segmentId ?? draft.nodeId)}` : `${esc(seg.id)} · ${esc(seg.type)}`}</strong>
         ${attachment && !draft ? `<span class="iso-pill">${esc(attachment.meta.branchFitting.subtype ?? 'Olet')} at ${esc(attachment.id)}</span>` : ''}
         <span class="iso-pill">${od && wt ? `${od} × ${wt} mm${sch ? ` (Sch ${sch})` : ''}` : 'Unassigned OD/Wall'}</span>
-        ${pipeRating ? `<span class="iso-pill">${m.classRating || m.rating ? 'Rating' : 'Default CL'} ${esc(pipeRating)}</span>` : ''}
         ${wallCheck ? `<span class="iso-pill" title="${esc(wallCheck.readout)}">Code wall · ${esc(wallCheck.readout.includes('Set ') ? 'Inputs needed' : wallCheck.readout)}</span>` : ''}
       </div>
       <div class="iso-head-actions">
@@ -98,8 +97,9 @@ export function renderIsoSpecDrawerHtml(iso) {
       <label title="Mouse-wheel scrolls standard NPS OD">OD (mm) ⇅<input type="number" step="0.1" min="1" data-iso-spec-od value="${esc(od)}" placeholder="219.08"></label>
       <label title="Mouse-wheel steps Wall">Wall (mm)<input type="number" step="0.01" min="0.5" data-iso-spec-wt value="${esc(wt)}" placeholder="8.18"></label>
       <label title="Mouse-wheel scrolls ASME Schedule">Sch ⇅<input type="text" data-iso-spec-sch value="${esc(sch)}" placeholder="40"></label>
-      <button type="button" class="iso-apply-btn" data-iso-apply-manual-spec ${dis}>Set &amp; Cascade</button>
+      <button type="button" class="iso-apply-btn" data-iso-apply-manual-spec ${dis}>Set section</button>
     </div>
+    ${renderIsoLineProperties(iso,seg)}
     ${renderQuickOdSchDialsHtml()}`}
     ${showConvertBar ? `<div class="iso-convert-bar"><button type="button" class="iso-mini-btn" data-iso-convert-seg="inline" ${dis}>${inline ? 'Place' : 'Fit at node'} ${esc(iso.drawType)}</button>${inline ? ` <button type="button" class="iso-mini-btn" data-iso-convert-seg="replace" ${dis}>Resize &amp; replace ${esc(seg.id)}</button>` : ''}</div>` : ''}
 
@@ -120,7 +120,9 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
   const iso = state.iso3d;
   if (currentIsoPlacement(iso)?.compact) return;
   const seg = getSeg();
-  if (!host || !seg) return;
+  if (!host) return;
+  bindIsoDesignationControls(host,state,seg,onMutateDoc,rerender);
+  if (!seg) return;
 
   host.querySelectorAll('[data-iso-convert-seg]').forEach((b) => b.addEventListener('click', () => {
     beginIsoComponentTool(state, seg, rerender, b.dataset.isoConvertSeg === 'replace' ? 'replace' : 'centre');
@@ -163,6 +165,8 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
       if (!row || !nid) return;
       const st = String(getRowSubtype(row)).toUpperCase();
       const type = st.includes('ELBOW') ? 'ELBOW' : st.includes('TEE') ? 'TEE' : st.includes('BLIND') ? 'FLANGE' : 'CAP';
+      const draft=currentIsoPlacement(state.iso3d);
+      if (draft?.kind==='node' && draft.nodeId===nid && draft.type===type) return pickIsoPlacementRow(state,seg,row,rerender);
       beginIsoPlacement(state, { kind:'node', type, nodeId:nid, row }, rerender);
     });
   });

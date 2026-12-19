@@ -14,7 +14,7 @@ export function syncEditor(panel,iso,ui) {
   const apply=form.querySelector('[data-iso-table-apply]');
   form.querySelector('[data-iso-table-feedback]').textContent=result.ok
     ? ui.draft.fill ? result.unchanged ? 'All matching rows already have this value.' : ''
-      : result.unchanged ? '' : Object.keys(ui.draft.values).length+' field(s) · '+result.targets.length+' piece(s)'
+      : result.unchanged ? '' : Object.keys(ui.draft.values).length+' field(s) · '+result.targets.length+(ui.draft.kind==='nodeName'?' node':' piece(s)')
     : result.error;
   apply.disabled=!result.ok || result.unchanged===true;
 }
@@ -22,7 +22,8 @@ export function syncEditor(panel,iso,ui) {
 export function beginDraft(iso,ui,ids,kind,field) {
   if (!iso.editMode || !ids.length) return;
   const {doc}=iso;
-  ui.draft={ kind,ids,field,values:{},targets:isoTableEditTargets(doc,ids),nodes:doc.nodes,segments:doc.segments,
+  const targets=kind==='nodeName'?doc.nodes.filter(node=>ids.includes(node.id)):isoTableEditTargets(doc,ids);
+  ui.draft={ kind,ids,field,values:{},targets,nodes:doc.nodes,segments:doc.segments,
     selection:currentSelection(iso) };
   ui.focus='[data-iso-table-input]';
 }

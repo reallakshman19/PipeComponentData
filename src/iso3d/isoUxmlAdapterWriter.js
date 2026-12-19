@@ -4,6 +4,7 @@ import { writeIsoAxes } from './isoUxmlAxes.js';
 import { generatedSupportHost } from './isoGeneratedSupportHost.js';
 import { reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
+import { isoLineNo, isoPieceRating } from './isoDesignations.js';
 const rnd = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 const toC = (f) => (Number.isFinite(Number(f)) ? rnd(((Number(f) - 32) * 5) / 9) : null);
 const toKPa = (m) => (Number.isFinite(Number(m)) ? rnd(Number(m) * 1000) : null);
@@ -11,6 +12,7 @@ const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (v) => { const L = Math.hypot(...v) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
 const ptObj = ({ x, y, z }) => ({ x:Number(x), y:Number(y), z:Number(z) });
+const nodeMeta = node => ({ isoEditorNodeId:node.id, ...(node.meta?.nodeName ? {nodeName:node.meta.nodeName} : {}) });
 
 const SEG_KIND = Object.freeze({
   PIPE: ['PIPE_AXIS', 'PIPE_END_1', 'PIPE_END_2'],
@@ -41,7 +43,8 @@ function buildAttrs(seg, bore, lineRef) {
     SIZE: String(bore),
     ...(m.sectionUnavailable ? {'WALL-SPEC-UNAVAILABLE': true} : {}),
     ...(m.schedule ? { SCHEDULE: String(m.schedule) } : {}),
-    ...(m.rating ? { RATING: String(m.rating) } : {}),
+    ...(isoPieceRating(seg) ? { RATING: String(isoPieceRating(seg)) } : {}),
+    ...(m.lineNo ? { 'PIPETOOLS-LINE-NO': m.lineNo } : {}),
     MATERIAL: m.materialBasis==='user' ? mat : m.rawMaterial ?? (/stainless/i.test(mat) ? 'SS304' : 'A106-B'),
     ...(m.materialBasis==='user' ? { 'PIPETOOLS-MATERIAL-NAME':mat } : {}),
     ...(m.tOperate != null ? { 'TEMPERATURE-1': toC(m.tOperate) } : {}),
@@ -78,7 +81,7 @@ function buildAttrs(seg, bore, lineRef) {
   };
   return {
     raw,
-    norm: { type: seg.type, subtype: String(m.subtype ?? ''), nps: String(bore), dn: '', schedule: String(m.schedule ?? ''), classRating: String(m.rating ?? ''), facing: '', endType: '', supportKind: '' },
+    norm: { type: seg.type, subtype: String(m.subtype ?? ''), nps: String(bore), dn: '', schedule: String(m.schedule ?? ''), classRating: String(isoPieceRating(seg)), facing: '', endType: '', supportKind: '' },
     derived: {
       bore, outletBore: m.outletOdMm ? inferBore(m.outletOdMm) : null, branchBore: null, sourceAnchorRolesExplicit: true,
       engineeringGeometry: { ...(od ? { odMm: od } : {}), ...(wall ? { wallThicknessMm: wall } : {}), ...(m.outletOdMm ? { reducerSmallOdMm: m.outletOdMm } : {}), ...(m.outletWallMm ? { reducerSmallWallThicknessMm: m.outletWallMm } : {}) },
@@ -137,14 +140,14 @@ function buildAdapterGraph(doc, now) {
   const components = [], anchors = [], ports = [], segments = [], supports = [];
 
   workSegs.forEach((s) => {
-    const lineRef = s.meta?.sourceLineRef || s.meta?.sourceRackLineId || defaultLineRef;
+    const lineRef = isoLineNo(s) || defaultLineRef;
     const cid = String(s.id), bore = inferBore(s.diameter ?? nMap.get(s.startNodeId)?.diameter);
     const a1 = `${cid}:a1`, a2 = `${cid}:a2`, [segType, r1, r2] = SEG_KIND[s.type] ?? SEG_KIND.PIPE;
     const { raw, norm: nm, derived } = buildAttrs(s, bore, lineRef);
     const nA = workNodes.get(s.startNodeId), nB = workNodes.get(s.endNodeId);
     anchors.push(
-      { id: a1, componentId: cid, role: 'EP1', point: ptObj(nA), meta:{isoEditorNodeId:nA.id}, sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
-      { id: a2, componentId: cid, role: 'EP2', point: ptObj(nB), meta:{isoEditorNodeId:nB.id}, sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a1, componentId: cid, role: 'EP1', point: ptObj(nA), meta:nodeMeta(nA), sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a2, componentId: cid, role: 'EP2', point: ptObj(nB), meta:nodeMeta(nB), sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
     );
     ports.push(
       { id: `${cid}:${r1}`, componentId: cid, anchorId: a1, role: r1, bore, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] },
@@ -156,14 +159,14 @@ function buildAdapterGraph(doc, now) {
   });
 
   previews.forEach(({ seg, ep1, cp, ep2 }) => {
-    const lineRef = seg.meta?.sourceLineRef || seg.meta?.sourceRackLineId || defaultLineRef;
+    const lineRef = isoLineNo(seg) || defaultLineRef;
     const cid = `ELB_${seg.id}`, bore = inferBore(seg.diameter);
     const { raw, norm: nm, derived } = buildAttrs(seg, bore, lineRef);
     const a1 = `${cid}:a1`, ac = `${cid}:a2`, a2 = `${cid}:a3`;
     anchors.push(
-      { id: a1, componentId: cid, role: 'EP1', point: ptObj(ep1), meta:{isoEditorNodeId:ep1.id}, sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
-      { id: ac, componentId: cid, role: 'CP', point: ptObj(cp), meta:{isoEditorNodeId:cp.id}, sourceField: 'CP', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
-      { id: a2, componentId: cid, role: 'EP2', point: ptObj(ep2), meta:{isoEditorNodeId:ep2.id}, sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a1, componentId: cid, role: 'EP1', point: ptObj(ep1), meta:nodeMeta(ep1), sourceField: 'EP1', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: ac, componentId: cid, role: 'CP', point: ptObj(cp), meta:nodeMeta(cp), sourceField: 'CP', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
+      { id: a2, componentId: cid, role: 'EP2', point: ptObj(ep2), meta:nodeMeta(ep2), sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
     );
     raw['BEND-RADIUS-MM'] = String(Math.round(seg.meta?.bendRadiusMm ?? 250));
     if (seg.meta?.bendFactorMethod) raw['BEND-FACTOR-METHOD'] = String(seg.meta.bendFactorMethod);
@@ -175,7 +178,7 @@ function buildAdapterGraph(doc, now) {
     const sup = resolveSupportSpec(n);
     if (!sup) continue;
     const association=generatedSupportHost(n,workSegs,workNodes), host=association?.segment;
-    const lineRef = host?.meta?.sourceLineRef || host?.meta?.sourceRackLineId || defaultLineRef;
+    const lineRef = host && isoLineNo(host) || defaultLineRef;
     const [kind, rest] = sup, cid = `SUP_${n.id}`, aid = `${cid}:a1`;
     anchors.push({ id: aid, componentId: cid, role: 'SUPPORT_POINT', point: ptObj(n), sourceField: 'SUPPORT_POINT', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] });
     ports.push({ id: `${cid}:SUPPORT_POINT`, componentId: cid, anchorId: aid, role: 'SUPPORT_POINT', bore: 200, connectsTo: 'ENDPOINT', maxDegree: 1, diagnostics: [] });

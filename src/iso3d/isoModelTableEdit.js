@@ -1,6 +1,7 @@
 import { applyManualSectionToSegment } from './isoCatalogBinding.js';
 import { applySegmentProcessProperties, PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
 import { pushIsoHistory } from './isoRouteModel.js';
+import { isoLineNo, isoNodeName, isoPieceRating, planIsoDesignations, planIsoNodeName } from './isoDesignations.js';
 
 export const ISO_TABLE_PROCESS_FIELDS = [
   ['tOperate','Operating temperature','°F'], ['tInstall','Installation temperature','°F'],
@@ -16,12 +17,14 @@ export const ISO_TABLE_WALL_FIELDS = [
 export const ISO_TABLE_SECTION_FIELDS = [
   ['odMm','Outside diameter','mm'], ['wallMm','Nominal wall','mm'], ['schedule','Schedule'], ['material','Material'],
 ];
+export const ISO_TABLE_DESIGNATION_FIELDS = [['rating','Rating'],['lineNo','Line No']];
+export const ISO_TABLE_NODE_FIELDS = [['nodeName','Node Name']];
 const processKeys = new Set([...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELDS].map(([key])=>key));
 const sectionKeys = new Set(ISO_TABLE_SECTION_FIELDS.map(([key])=>key));
 const textFields = new Set(['service','schedule','material','axialBasis']);
 const reject = error => ({ ok:false,error });
 export const canEditIsoTableSection = seg => seg?.type==='PIPE' && !seg.meta?.rigid && !seg.meta?.arc;
-export const isoTableLine = seg => seg.meta?.sourceLineRef || seg.meta?.sourceRackLineId || '';
+export const isoTableLine = isoLineNo;
 
 export function isoTableFillDraft(doc, orderedRows, sourceId, kind, field) {
   const allowed=kind==='section' ? sectionKeys : kind==='process' ? processKeys : null;
@@ -40,6 +43,9 @@ export function isoTableFillDraft(doc, orderedRows, sourceId, kind, field) {
 }
 
 export function isoTableFieldValue(seg, key) {
+  if (key === 'rating') return isoPieceRating(seg);
+  if (key === 'lineNo') return isoLineNo(seg);
+  if (key === 'nodeName') return isoNodeName(seg);
   if (key === 'odMm') return seg.diameter;
   if (key === 'wallMm') return seg.thickness;
   if (key === 'material') return seg.meta?.materialBasis==='user' ? seg.material : seg.meta?.rawMaterial ?? seg.material;
@@ -59,6 +65,9 @@ export function isoTableEffectiveWall(seg, values = {}) {
 }
 
 export function planIsoTableEdit(doc, { ids, kind, values }) {
+  if (kind==='designation') return planIsoDesignations(doc,{ids,values});
+  if (kind==='nodeName') return Object.hasOwn(values,'nodeName') ? planIsoNodeName(doc,ids[0],values.nodeName)
+    : {ok:true,unchanged:true,targets:[]};
   const allowed = kind === 'section' ? sectionKeys : processKeys;
   if (!ids.length || ids.some(id=>!doc.segments.some(seg=>seg.id===id))) return reject('Select existing pieces.');
   const targets = isoTableEditTargets(doc, ids);

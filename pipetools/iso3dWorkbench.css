@@ -444,6 +444,8 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   align-items: end;
   margin-bottom: 10px;
 }
+.iso-line-properties { border-top:1px solid var(--line); margin:4px 0 10px; padding-top:8px; }
+.iso-line-properties .iso-form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
 .iso-manual-row label,
 .iso-form-grid label {

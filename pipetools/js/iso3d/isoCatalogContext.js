@@ -4,6 +4,7 @@ import { isoValveFace, isoValveFlangeCatalogError } from '../../../src/iso3d/iso
 import { isoCatalogInlineLength, isoCatalogComponentMass } from '../../../src/iso3d/isoCatalogDimensions.js';
 import { selectedIsoSegment } from './isoSelection.js';
 import { isIsoNodeUnrestrained } from '../../../src/iso3d/isoFittingFitters.js';
+import { isoPieceRating } from '../../../src/iso3d/isoDesignations.js';
 
 const usesLineClass = type => type === 'FLANGE' || type === 'VALVE';
 const classOf = value => /^(?:CL(?:ASS)?\s*)?#?\s*(\d+)#?$/i.exec(String(value ?? '').trim())?.[1];
@@ -42,7 +43,7 @@ export function isoCatalogContext(iso, seg) {
     adjacent[0].type==='PIPE' && !adjacent[0].meta?.arc && isIsoNodeUnrestrained(doc.nodes.find(node=>node.id===nodeId));
   return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, defaultPipeClass, allowBlind,
     own: !draft || draft.kind === 'inline' && seg?.type === type ? seg : null,
-    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, preceding?.id, preceding?.meta?.classRating ?? preceding?.meta?.rating, defaultPipeClass, allowBlind]) };
+    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, isoPieceRating(sizeSource), preceding?.id, isoPieceRating(preceding), defaultPipeClass, allowBlind]) };
 }
 
 export const isIsoBlindFlange = row => /(?:^|_)(?:BL|BLIND)(?:_|$)/.test(String(getRowSubtype(row ?? {})));
@@ -76,8 +77,7 @@ export function defaultIsoCatalogFilters(context, preferences, family, rows, pip
     }
   };
   if (nps) filters.nps = nps;
-  const localClasses = [own?.meta?.classRating, sizeSource?.meta?.classRating, sizeSource?.meta?.rating,
-    preceding?.meta?.classRating, preceding?.meta?.rating];
+  const localClasses = [own,sizeSource,preceding].map(isoPieceRating);
   if (usesLineClass(type)) {
     const rating = [context.valveFace?.rating, ...localClasses, context.defaultPipeClass].map(classOf).find(Boolean);
     if (rating) filters.classRating = rating;

@@ -146,7 +146,7 @@ export function renderIsoModelTable(host,state,commit,rerender) {
       if (d.isoTableFill) {
         beginFillDown(state.iso3d,ui,filteredTableRows(ui,rows),row.id,d.kind,d.isoTableFill);
         ui.reveal=Boolean(ui.draft);
-      } else if (['section','process'].includes(d.kind)) beginDraft(state.iso3d,ui,[row.id],d.kind,d.isoTableCell);
+      } else if (['section','process','designation','nodeName'].includes(d.kind)) beginDraft(state.iso3d,ui,[row.id],d.kind,d.isoTableCell);
       if (['geometry','hardware'].includes(d.kind)) tableAction(host,state,ui,row,'geometry');
     }
     if (!event.target.matches('[data-iso-table-include], [data-iso-table-input], [data-iso-table-query], [data-iso-table-width], select, [data-iso-table-apply]')) rerender();

@@ -1,5 +1,5 @@
 import {
-  ISO_TABLE_PROCESS_FIELDS, ISO_TABLE_SECTION_FIELDS, ISO_TABLE_WALL_FIELDS, canEditIsoTableSection, isoTableFieldValue,
+  ISO_TABLE_DESIGNATION_FIELDS, ISO_TABLE_NODE_FIELDS, ISO_TABLE_PROCESS_FIELDS, ISO_TABLE_SECTION_FIELDS, ISO_TABLE_WALL_FIELDS, canEditIsoTableSection, isoTableFieldValue,
 } from '../../../src/iso3d/isoModelTableEdit.js';
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { tableText as esc, tableValue } from './isoModelTableRows.js';
@@ -8,11 +8,11 @@ const GROUPS={ geometry:'Geometry',section:'Section',process:'Process',wall:'Wal
 const VIEWS={ pieces:'Pieces',nodes:'Nodes',restraints:'Restraints' };
 const fields=(source,action)=>source.map(([key,label,unit])=>[key,unit?label+' ('+unit+')':label,action]);
 const COLUMNS={
-  geometry:[['from','From'],['to','To'],['type','Type'],['length','Length (mm)','geometry'],['line','Line']],
-  section:[...fields(ISO_TABLE_SECTION_FIELDS,'section'),['rating','Rating'],['outletOdMm','Outlet OD (mm)'],['branchSize','Branch size'],['sectionBasis','Section basis'],['materialBasis','Material basis']],
+  geometry:[['from','From'],['to','To'],['type','Type'],['length','Length (mm)','geometry']],
+  section:[...fields(ISO_TABLE_SECTION_FIELDS,'section'),['outletOdMm','Outlet OD (mm)'],['branchSize','Branch size'],['sectionBasis','Section basis'],['materialBasis','Material basis']],
   process:[...fields(ISO_TABLE_PROCESS_FIELDS,'process'),['extraCases','Source cases 2–9']],
   wall:[...fields(ISO_TABLE_WALL_FIELDS,'process'),['effectiveWall','Effective wall (mm)'],['mass','Component mass (kg)','hardware']],
-  nodes:[['source','Source name'],['x','X (mm)','geometry'],['y','Y (mm)','geometry'],['z','Z (mm)','geometry'],['connections','Pieces'],['restraint','Restraint']],
+  nodes:[...fields(ISO_TABLE_NODE_FIELDS,'nodeName'),['source','Source name'],['x','X (mm)','geometry'],['y','Y (mm)','geometry'],['z','Z (mm)','geometry'],['connections','Pieces'],['restraint','Restraint']],
   restraints:[['type','Type','geometry'],['host','Host'],['frame','Frame'],['direction','Direction / gap'],['way','Action'],['stiffness','Stiffness (N/mm)'],['friction','Friction'],['status','Source status']],
 };
 
@@ -24,12 +24,13 @@ const compare = new Intl.Collator(undefined,{ numeric:true,sensitivity:'base' })
 const bulkAllowed = ui=>ui.view==='pieces' && ['process','wall'].includes(ui.group);
 
 export function tableColumns(ui) {
-  return [['id',ui.view==='pieces'?'Piece':'Node / support'],...COLUMNS[ui.view==='pieces'?ui.group:ui.view]];
+  return ui.view==='pieces' ? [['id','Piece'],...fields(ISO_TABLE_DESIGNATION_FIELDS,'designation'),...COLUMNS[ui.group]]
+    : [['id','Node / support'],...COLUMNS[ui.view]];
 }
 
 export function filteredTableRows(ui, rows) {
   const query=ui.query.toLowerCase();
-  const data=rows.filter(row=> (!query || [row.id,row.source,row.sourceId,row.line,row.type,row.node?.id,row.from,row.to]
+  const data=rows.filter(row=> (!query || [row.id,row.source,row.sourceId,row.line,row.rating,row.nodeName,row.type,row.node?.id,row.from,row.to]
       .some(value=>String(value ?? '').toLowerCase().includes(query)))
     && (ui.view!=='pieces' || (!ui.line || ui.line===row.line) && (!ui.type || ui.type===row.type)));
   const { key, descending }=ui.sort;
@@ -58,6 +59,7 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
   const selected=row.id===selection || row.node?.id===selection;
   const action=(key,kind)=>{
     if (!iso.editMode || !kind || kind==='section' && !canEditIsoTableSection(row.seg)) return false;
+    if (kind==='designation' && key==='rating' && row.seg?.type!=='PIPE') return false;
     if (kind==='hardware' && !['VALVE','FLANGE','REDUCER'].includes(row.seg?.type)) return false;
     return Boolean(row.seg || row.node);
   };
@@ -80,6 +82,8 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
 }
 
 export function tableDraftFields(draft) {
+  if (draft.kind==='designation') return ISO_TABLE_DESIGNATION_FIELDS.filter(([key])=>key!=='rating' || draft.targets.every(seg=>seg.type==='PIPE'));
+  if (draft.kind==='nodeName') return ISO_TABLE_NODE_FIELDS;
   return draft.kind==='section' ? ISO_TABLE_SECTION_FIELDS : [...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELDS];
 }
 
@@ -108,7 +112,7 @@ function formHtml(draft) {
   const ids=draft.targets.map(seg=>seg.id);
   const input=key==='axialBasis'?
     '<select data-iso-table-input aria-label="'+label+'">'+options(['',...PRESSURE_AXIAL_BASIS_OPTIONS],value)+'</select>':
-    '<input type="text" '+(['service','material','schedule'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
+    '<input type="text" '+(['service','material','schedule','rating','lineNo','nodeName'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
   return '<form class="iso-table-edit" data-iso-table-form>'+
     '<div class="iso-table-edit-target" title="'+esc(ids.join(', '))+'"><strong>'+ (ids.length===1?esc(ids[0]):ids.length+' pieces')+
     '</strong>'+(ids.length>1?'<span>'+esc(ids.join(', '))+'</span>':'')+'</div>'+

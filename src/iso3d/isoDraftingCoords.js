@@ -43,7 +43,7 @@ function copySectionFromNode(doc, nodeId) {
   const od = isRed ? m.outletOdMm : (m.pipe?.od_mm ?? adj.diameter ?? null);
   const wall = isRed ? (m.outletWallMm ?? adj.thickness ?? null) : (m.pipe?.wall_mm ?? adj.thickness ?? null);
   const meta = {};
-  for (const k of ['schedule', 'tOperate', 'tInstall', 'internalMPa', 'externalMPa', 'axialBasis', 'fluidDensityKgM3', 'insulationMm', 'corrosionMm', 'millTolerance', 'allowableMPa']) {
+  for (const k of ['schedule', 'tOperate', 'tInstall', 'internalMPa', 'externalMPa', 'axialBasis', 'fluidDensityKgM3', 'insulationMm', 'corrosionMm', 'millTolerance', 'allowableMPa', 'lineNo', 'rating', 'sourceLineRef', 'sourceRackLineId']) {
     if (m[k] !== undefined && m[k] !== null && m[k] !== '') meta[k] = m[k];
   }
   if (Number.isFinite(od) && Number.isFinite(wall)) {

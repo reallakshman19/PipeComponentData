@@ -10,7 +10,7 @@ import { getRowSubtype } from '../pipespecFilters.js';
 import { currentIsoPlacement, rememberIsoCatalogChoice } from './isoCatalogContext.js';
 import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
-import { evaluateIsoPlacement } from './isoPlacementPlan.js';
+import { evaluateIsoPlacement, teePlacementDefaults } from './isoPlacementPlan.js';
 import { resolveIsoRouteAxis } from './isoRangeEditHelper.js';
 import { openIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, gestureDraftIsCurrent, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
@@ -44,7 +44,7 @@ export function beginIsoPlacement(state, target, rerender) {
     return rerender();
   }
   const draft = {
-    snap: 'centre', fixedEnd: 'start', length: '', ...target, nodes: doc.nodes, segments: doc.segments,
+    snap: 'centre', fixedEnd: 'start', length: '', ...teePlacementDefaults(doc,target), ...target, nodes: doc.nodes, segments: doc.segments,
     selectedSegmentId: doc.selectedSegmentId, selectedNodeId: doc.selectedNodeId,
   };
   const next = { ...iso, gestureDraft:null, gestureContext:null, gestureReadout:null,

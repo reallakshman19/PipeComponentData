@@ -52,8 +52,7 @@ export function bindIsoBubbleActions(canvas,state,onMutate,rerender,view) {
     if (action==='support') return send('editSupport',nodeHit,{compact:true});
     if (action==='rigids') return toggle(action);
     if (action==='ELBOW') return place(action,{kind:'node',nodeId:id});
-    if (action==='TEE') return place(action,{kind:'node',nodeId:id,
-      ...(fit.branchAxes.length?{branchAxis:fit.branchAxes[0],branchLength:'1000'}:{})});
+    if (action==='TEE') return place(action,{kind:'node',nodeId:id});
     if (action==='branch') return send(action,{kind:'junction',node});
     if (action) return send(action);
 

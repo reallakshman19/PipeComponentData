@@ -12,6 +12,7 @@ import { fromIsoUxmlXml, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlC
 import { applyIsoCanvasAction, isoCanvasSelection, primaryIsoAction } from '../pipetools/js/iso3d/isoCanvasGestureActions.js';
 import { isoBubbleSelection } from '../pipetools/js/iso3d/isoBubbleSelection.js';
 import { evaluateIsoPlacement } from '../pipetools/js/iso3d/isoPlacementPlan.js';
+import { beginIsoPlacement, pickIsoPlacementRow } from '../pipetools/js/iso3d/isoPlacementControls.js';
 import { compactIsoFitting } from '../pipetools/js/iso3d/isoCompactFitting.js';
 import { planIsoCompactHudPosition } from '../pipetools/js/iso3d/isoCompactCanvasHud.js';
 import { compactIsoSupport } from '../pipetools/js/iso3d/isoCompactSupport.js';
@@ -32,6 +33,29 @@ const route=(axis='+X')=>{
 const state=doc=>({doc,editMode:true,toolMode:'PICK',catalog:{pipeRows:pipes}});
 const node=(doc,id)=>doc.nodes.find(n=>n.id===id);
 const fixed=(before,after)=>before.nodes.forEach(n=>assert.deepEqual(node(after,n.id),n));
+
+test('a reducing tee selected at a two-pipe station creates the configured third leg',()=>{
+  const start=extricateRouteFromNode(createEmptyIsoDoc(),{axis:'+X',lengthMm:1800});
+  const raw=extricateRouteFromNode(start,{axis:'+X',lengthMm:1000});
+  const pipe=pipes.find(row=>row.nps==='12' && row.schedule==='60') ?? pipes.find(row=>row.nps==='12');
+  const doc=assignCatalogRowToSegment(raw,'S1',pipe,{cascade:true}).doc;
+  const selected=applyIsoCanvasAction(state(doc),{kind:'node',node:node(doc,'N2')},'inspect');
+  const runtime={iso3d:selected};
+  beginIsoPlacement(runtime,{kind:'node',type:'TEE',nodeId:'N2'},()=>{});
+  assert.equal(runtime.iso3d.placementDraft.branchAxis,'+Y');
+  const row=fittings.find(item=>item.id==='FITTING|TEE_REDUCING|NPS12x10|SCH10|METRIC');
+  runtime.iso3d.placementDraft={...runtime.iso3d.placementDraft,branchAxis:'-Z',branchLength:'1250'};
+  assert.equal(pickIsoPlacementRow(runtime,doc.segments[0],row,()=>{}),true);
+  const choice=runtime.iso3d.placementDraft;
+  assert.deepEqual([choice.branchAxis,choice.branchLength],['-Z','1250']);
+  assert.ok(choice.result.ok,choice.result.error);
+  assert.equal(choice.result.runCutMm,254);
+  assert.equal(choice.result.branchCutMm,241);
+  assert.equal(choice.result.branchRemainderMm,1009);
+  assert.equal(choice.result.doc.nodes.find(n=>n.id===choice.result.doc.activeNodeId).z,-1250);
+  const wrongAxis=evaluateIsoPlacement(runtime.iso3d,{...choice,branchAxis:'+X'});
+  assert.match(wrongAxis.error,/perpendicular/);
+});
 
 test('the compact canvas panel stays clear of the preview at desktop and phone widths',()=>{
   const anchor={x:175,y:185}, preview=[{x:205,y:160},{x:240,y:145}];

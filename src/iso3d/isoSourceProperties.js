@@ -5,6 +5,8 @@ const temp=(x,u)=>String(u).toUpperCase().startsWith('C')?(x-32)*5/9:String(u).t
 const pressure=(x,u)=>({kpa:1000,mpa:1,bar:10,psi:145.03773773,pa:1e6}[String(u).toLowerCase()]??NaN)*x;
 const identity=x=>x;
 const fields={
+  rating:['RATING',null,identity],
+  lineNo:['PIPETOOLS-LINE-NO',null,identity],
   service:['SERVICE',null,identity],
   axialBasis:['PRESSURE-AXIAL-BASIS',null,identity],
   tOperate:['TEMPERATURE-1','temperature1C',temp,'temperature'],
@@ -47,7 +49,7 @@ export function collectSourcePropertyEdits(source, doc) {
       if(!pairs.some(([a,b])=>!eq(a.meta?.[key],b.meta?.[key]))) continue;
       const vals=pairs.map(([,b])=>b.meta?.[key]), value=vals[0];
       if(vals.every(v=>v==null)){const changes=edits.get(parent)??[];changes.push({attr,alias,key,clear:true});edits.set(parent,changes);continue;}
-      const textField = ['source','allowableBasis','service','axialBasis'].includes(key);
+      const textField = ['source','allowableBasis','service','axialBasis','rating','lineNo'].includes(key);
       if(!(Number.isFinite(value)||(textField&&typeof value==='string'&&value.trim()))||!vals.every(v=>v===value)) {lossIds.push(parent);continue;}
       const raw=convert(value,source.graph.units?.[unit]);
       if(!(Number.isFinite(raw)||(textField&&typeof raw==='string'&&raw.trim()))) {lossIds.push(parent);continue;}
@@ -60,8 +62,10 @@ export function applySourcePropertyEdits(graph,edits) {
   for(const c of graph.components){
     for(const {attr,alias,raw,key,value,clear,section} of edits.get(c.id)??[]){
       if (section) { applyManualSourceSection(c,section); continue; }
+      if (key==='rating' && c.normalized && typeof c.normalized==='object') c.normalized.classRating=clear?'':value;
       for(const target of [c.rawAttributes,c.derived?.engineeringAttributes]){
         if(!target) continue;
+        if(key==='rating') delete target.CLASS;
         if(clear){delete target[attr];delete target[key];if(alias)delete target[alias];continue;}
         target[attr]=raw;
         if(Object.hasOwn(target,key)) target[key]=value;

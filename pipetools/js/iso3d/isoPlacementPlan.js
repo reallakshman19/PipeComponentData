@@ -5,7 +5,7 @@ import { autoClassifyAndFitBranch } from '../../../src/iso3d/isoAutoFitting.js';
 import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { extricateRouteFromNode, pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
 import { extricateRouteToPoint } from '../../../src/iso3d/isoDraftingCoords.js';
-import { planIsoNodeTrim, planIsoTeeBranch } from '../../../src/iso3d/isoNodeFittingPlan.js';
+import { isoNodeFittingContext, planIsoNodeTrim, planIsoTeeBranch } from '../../../src/iso3d/isoNodeFittingPlan.js';
 import { insertInlineComponent, isoComponentSection, isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
 import { isoValveFace, isoValveFlangeBlocker, planIsoValveFlange } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { sameNpsValue } from '../pipespecFilters.js';
@@ -54,6 +54,13 @@ function checkReducerOutlet(placement, base, component, patch, sourceId) {
   delete pipe.meta.schedule;
   const narrowed = { ...pipe, diameter:od, thickness:wall, meta:{ ...pipe.meta, pipe:{ od_mm:od, wall_mm:wall }, od_mm:od, wall_mm:wall, sectionBasis:'inherited' } };
   return { ok:true, doc:{ ...placement.doc, segments:placement.doc.segments.map(s => s === madeRemainder ? narrowed : s) } };
+}
+
+export function teePlacementDefaults(doc,{kind,type,nodeId}) {
+  if (kind!=='node' || type!=='TEE') return {};
+  const node=doc.nodes.find(item=>item.id===nodeId);
+  const branchAxis=node && isoNodeFittingContext(doc,node).branchAxes[0];
+  return branchAxis ? {branchAxis,branchLength:'1000'} : {};
 }
 
 export function evaluateIsoPlacement(iso, draft) {

@@ -3,12 +3,72 @@ import fs from 'node:fs';
 import test from 'node:test';
 import { fromIsoUxmlXml, isoDocToPipingAdapterGraph, parseIsoUxmlGraph, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
 import { isoTableEditTargets, isoTableFillDraft, planIsoTableEdit } from '../src/iso3d/isoModelTableEdit.js';
-import { undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
+import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
+import { isoLineNo, isoPieceRating, planIsoDesignations } from '../src/iso3d/isoDesignations.js';
 import { isoModelTableRows } from '../pipetools/js/iso3d/isoModelTableRows.js';
+import { bindIsoDesignationControls, renderIsoLineProperties } from '../pipetools/js/iso3d/isoDesignationControls.js';
 
 const wt = fs.readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8');
 const source = parseIsoUxmlGraph(wt);
 const bySeg = (doc,id)=>doc.segments.find(s=>s.id===id);
+
+test('unsaved Rating and Line No survive a catalogue re-render without editing the model',()=>{
+  const doc=extricateRouteFromNode(createEmptyIsoDoc(),{axis:'+X',lengthMm:500});
+  const state={iso3d:{doc,editMode:true}};
+  const actions=new Map();
+  const form={dataset:{isoLineProperties:'S1'},addEventListener:(name,fn)=>actions.set(name,fn)};
+  bindIsoDesignationControls({querySelector:selector=>selector==='[data-iso-line-properties]'?form:null},state,doc.segments[0],()=>{},()=>{});
+  actions.get('input')({target:{name:'rating',value:'CL 600'}});
+  actions.get('input')({target:{name:'lineNo',value:'12-P-100'}});
+  const markup=renderIsoLineProperties(state.iso3d,doc.segments[0]);
+  assert.match(markup,/data-iso-line-rating value="CL 600"/);
+  assert.match(markup,/data-iso-line-no maxlength="100" value="12-P-100"/);
+  assert.equal(state.iso3d.doc,doc);
+  assert.doesNotMatch(renderIsoLineProperties({...state.iso3d,doc:{...doc,segments:[...doc.segments]}},doc.segments[0]),/12-P-100/);
+});
+
+test('line ratings and numbers cascade downstream within the line and respect manual locks and catalogue ratings',()=>{
+  let doc=createEmptyIsoDoc();
+  for (let i=0;i<6;i++) doc=extricateRouteFromNode(doc,{axis:'+X',lengthMm:500,type:i===1?'VALVE':'PIPE'});
+  doc.segments=doc.segments.map(seg=>({...seg,meta:{...seg.meta,lineNo:seg.id==='S6'?'OTHER':'OLD',
+    ...(seg.id==='S2'?{classRating:'300'}:{}),...(seg.id==='S4'?{manualLock:true}:{})}}));
+  const result=planIsoDesignations(doc,{ids:['S1'],cascade:true,values:{rating:'CL 600',lineNo:'NEW-100'}});
+  assert.ok(result.ok,result.error);
+  assert.deepEqual(result.targets.map(seg=>seg.id),['S1','S2','S3']);
+  assert.deepEqual(result.doc.segments.map(isoLineNo),['NEW-100','NEW-100','NEW-100','OLD','OLD','OTHER']);
+  assert.deepEqual(result.doc.segments.map(isoPieceRating),['600','300','600','','','']);
+  assert.deepEqual(undoIsoDoc(result.doc).segments,doc.segments);
+  assert.equal(planIsoDesignations(doc,{ids:['S2'],values:{rating:'600'}}).ok,false);
+  assert.equal(planIsoDesignations(doc,{ids:['S1'],values:{rating:'Sch 80',lineNo:'NEW'}}).ok,false);
+  const unlocked={...doc,segments:doc.segments.map(seg=>({...seg,meta:{...seg.meta,manualLock:false}}))};
+  const sameLine=planIsoDesignations(unlocked,{ids:['S1'],cascade:true,values:{rating:'900'}});
+  assert.equal(isoPieceRating(bySeg(sameLine.doc,'S5')),'900');
+  assert.equal(isoPieceRating(bySeg(sameLine.doc,'S6')),'');
+  const extended=extricateRouteFromNode(result.doc,{fromNodeId:'N4',axis:'+Y',lengthMm:500});
+  assert.equal(isoPieceRating(extended.segments.at(-1)),'600');
+});
+
+test('WT01 designation and node name edits round-trip without changing source identities or geometry',()=>{
+  const doc=fromIsoUxmlXml(wt);
+  const line=planIsoTableEdit(doc,{ids:['S1'],kind:'designation',values:{rating:'600',lineNo:'LOCAL-12'}});
+  assert.ok(line.ok,line.error);
+  const named=planIsoTableEdit(line.doc,{ids:['N1'],kind:'nodeName',values:{nodeName:'Header & tie-in'}});
+  assert.ok(named.ok,named.error);
+  const graph=isoDocToPipingAdapterGraph(named.doc);
+  const edited=bySeg(doc,'S1').meta.sourceComponentId;
+  const original=source.components.find(c=>c.id===edited), component=graph.components.find(c=>c.id===edited);
+  assert.equal(component.rawAttributes.RATING,'600');
+  assert.equal(component.rawAttributes['PIPETOOLS-LINE-NO'],'LOCAL-12');
+  assert.equal(component.pipelineRef,original.pipelineRef);
+  assert.deepEqual(graph.components.filter(c=>c.id!==edited),source.components.filter(c=>c.id!==edited));
+  assert.deepEqual(graph.segments,source.segments);
+  assert.deepEqual(graph.anchors.map(a=>a.point),source.anchors.map(a=>a.point));
+  const reopened=fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(named.doc));
+  const rows=isoModelTableRows({doc:reopened,drawingUpAxis:'Z'});
+  assert.deepEqual([rows.pieces[0].rating,rows.pieces[0].lineNo,rows.nodes[0].nodeName],['600','LOCAL-12','Header & tie-in']);
+  assert.deepEqual(undoIsoDoc(named.doc).nodes,line.doc.nodes);
+  assert.equal(planIsoTableEdit(doc,{ids:['N1'],kind:'nodeName',values:{nodeName:'Bad\nname'}}).ok,false);
+});
 
 test('model table applies process, wall and service as one Undo and keeps WT01 source neighbours',()=>{
   const doc=fromIsoUxmlXml(wt);
