@@ -15,6 +15,8 @@ import { renderIsoEditDrawerHtml } from '../pipetools/js/iso3d/isoEditDrawer.js'
 import { renderProcessSheetHtml } from '../pipetools/js/iso3d/isoSheets.js';
 import { segmentBodyAndGlyphSvg } from '../pipetools/js/iso3d/isoSymbols.js';
 import { createInitialIso3dState, buildSampleZLoopDoc } from '../pipetools/js/iso3d/state.js';
+import { automaticIsoRouteAxis } from '../src/iso3d/isoAutomaticRouteAxis.js';
+import { previewRangeInput } from '../pipetools/js/iso3d/isoRangeEditHelper.js';
 import { autoCarveCornerElbow } from '../src/iso3d/isoAutoFitting.js';
 import { planIsoElbowRadius } from '../src/iso3d/isoElbowRadiusEdit.js';
 import { planIsoBranchRotation } from '../src/iso3d/isoBranchRotationEdit.js';
@@ -227,4 +229,31 @@ test('the HUD gives a gesture draft one panel and keeps route actions bound to t
   assert.match(renderIsoBottomHud(route),/data-iso-hud-undo/);
   assert.doesNotMatch(renderIsoBottomHud(route),/data-iso-len-slider|data-iso-gesture-editor/);
   assert.match(renderIsoBottomHud({...route,hudMoreKey:isoBottomHudContext(route).key}),/data-iso-len-slider/);
+});
+
+test('automatic axis extends the most recent leg with its sign and respects explicit directions',()=>{
+  const blank=createEmptyIsoDoc();
+  assert.equal(automaticIsoRouteAxis(blank,'N1'),'+X');
+  const base=layIsoPipe(2000);
+  const turn=extricateRouteFromNode(base,{axis:'-Y',lengthMm:1000});
+  const iso={ ...createInitialIso3dState(),doc:turn,editMode:true,drawToolArmed:true,lockedAxis:'AUTO',
+    rangeLengthInput:'500',rangeUnit:'mm',inputMode:'AXIS',drawingUpAxis:'Y' };
+  assert.equal(automaticIsoRouteAxis(turn,turn.activeNodeId),'-Y');
+  assert.equal(automaticIsoRouteAxis(turn,'N1'),'-X');
+  assert.equal(automaticIsoRouteAxis(undoIsoDoc(turn),'N2'),'+X');
+  assert.deepEqual(previewRangeInput(iso).to,[2000,-1500,0]);
+  assert.deepEqual(previewRangeInput({...iso,lockedAxis:'+Z'}).to,[2000,-1000,500]);
+  assert.match(renderIsoRangeBarHtml(iso),/Auto \(\+Z\)/);
+  const invalid={ ...base,segments:[{...base.segments[0],endNodeId:'missing'}] };
+  assert.equal(automaticIsoRouteAxis(invalid,invalid.activeNodeId),'+X');
+});
+
+test('automatic axis uses an elbow port tangent instead of its chord',()=>{
+  const base=layIsoPipe(2000), turn=extricateRouteFromNode(base,{axis:'-Z',lengthMm:1000});
+  const carved=autoCarveCornerElbow(turn,'N2');
+  assert.ok(carved.ok,carved.error);
+  const elbow=carved.doc.segments.find(seg=>seg.type==='ELBOW');
+  const onlyElbow={ ...carved.doc, segments:[elbow] };
+  assert.equal(automaticIsoRouteAxis(onlyElbow,elbow.startNodeId),'-X');
+  assert.equal(automaticIsoRouteAxis(onlyElbow,elbow.endNodeId),'-Z');
 });

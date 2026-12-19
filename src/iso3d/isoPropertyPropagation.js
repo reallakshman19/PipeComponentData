@@ -70,7 +70,8 @@ function applyProcessToSegment(seg, processPatch) {
   if (Object.hasOwn(processPatch, 'material') && processPatch.material) {
     next.material = processPatch.material;
   }
-  if (next.meta.bendFactorMethod) {
+  // Imported elbows keep the correction option declared by the exchange file.
+  if (!next.meta.sourceComponentId && next.meta.bendFactorMethod && Object.hasOwn(processPatch,'internalMPa')) {
     next.meta.bendPressureCorrection = Number(next.meta.internalMPa) > 0 ? 'YES' : 'NO';
   }
   return next;

@@ -1,5 +1,5 @@
 import { drawingPointFromModel } from '../../../src/iso3d/isoDrawingAxes.js';
-import { isoTableEffectiveWall } from '../../../src/iso3d/isoModelTableEdit.js';
+import { isoTableEffectiveWall, isoTableLine } from '../../../src/iso3d/isoModelTableEdit.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { supportClearanceLabels } from '../../../src/iso3d/isoSupportClearances.js';
 import { resolveSupportSpec } from '../../../src/iso3d/isoSupportExchange.js';
@@ -44,7 +44,7 @@ export function isoModelTableRows(iso) {
       .sort().map(key=>key.replace('TEMPERATURE-','T').replace('PRESSURE-','P')+' '+raw[key]+' '+(key.startsWith('T')?units.temperature ?? '':units.pressure ?? ''));
     const count=pieceCounts.get(m.sourceComponentId) ?? 0;
     return { ...m,id:seg.id,source:label(component) || m.sourceComponentId,sourceId:m.sourceComponentId,shared:count>1?count:null,
-      line:m.sourceLineRef || m.sourceRackLineId || '',from:seg.startNodeId,to:seg.endNodeId,type:seg.type,length,
+      line:isoTableLine(seg),from:seg.startNodeId,to:seg.endNodeId,type:seg.type,length,
       odMm:seg.diameter,wallMm:seg.thickness,material:m.materialBasis==='user'?seg.material:m.rawMaterial ?? seg.material,
       branchSize:m.branchNps ?? m.catalogFittingBasis?.branchNps ?? m.branchOdMm ?? component?.derived?.engineeringGeometry?.branchOdMm,
       effectiveWall:isoTableEffectiveWall(seg),mass:m.massKg ?? m.weightKg,extraCases:cases.join(' · '), seg };

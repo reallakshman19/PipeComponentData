@@ -13,7 +13,7 @@ import { ISO_AUTO_ELBOW_ICON, renderIsoBottomSelection } from './isoBottomAction
 
 export const AXIS_PILLS = ['AUTO', '+X', '-X', '+Y', '-Y', '+Z', '-Z'];
 export const PLANE_PILLS = ['3D', 'XY', 'XZ', 'YZ'];
-import { UNIT_MM, toRangeUnit, fromRangeUnit, isoBottomTarget, rangeBoundsMm, updateRangeInput, previewRangeInput } from './isoRangeEditHelper.js';
+import { UNIT_MM, toRangeUnit, fromRangeUnit, isoBottomTarget, rangeBoundsMm, updateRangeInput, previewRangeInput, resolveIsoRouteAxis } from './isoRangeEditHelper.js';
 export { UNIT_MM } from './isoRangeEditHelper.js';
 const DETENT_MM = [400, 1000, 1500, 2000, 2500, 3000];
 
@@ -22,7 +22,9 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 export { renderIsoStepperBarHtml } from './isoStepperBar.js';
 
 export function renderIsoRouteDirection(iso) {
-  return `<select data-iso-route-direction aria-label="Draw direction">${AXIS_PILLS.map(axis=>`<option value="${axis}" ${iso.lockedAxis===axis?'selected':''}>${axis==='AUTO'?'Auto axis':drawingDirection(axis,iso.drawingUpAxis)}</option>`).join('')}</select>`;
+  const auto=resolveIsoRouteAxis({...iso,lockedAxis:'AUTO'},isoBottomTarget(iso).node?.id);
+  const automatic='Auto ('+drawingDirection(auto,iso.drawingUpAxis)+')';
+  return `<select data-iso-route-direction aria-label="Draw direction">${AXIS_PILLS.map(axis=>`<option value="${axis}" ${iso.lockedAxis===axis?'selected':''}>${axis==='AUTO'?automatic:drawingDirection(axis,iso.drawingUpAxis)}</option>`).join('')}</select>`;
 }
 
 export function renderIsoRangeBarHtml(iso) {
@@ -135,8 +137,8 @@ export function bindIsoThumbRange(host, state, onMutate, rerender) {
   host.querySelector('[data-iso-add-leg]')?.addEventListener('click', () => {
     const rawStr = host.querySelector('[data-iso-range-len]')?.value?.trim() ?? state.iso3d.rangeLengthInput;
     const lenMm = (rawStr ? Number(rawStr) : NaN) * (UNIT_MM[state.iso3d.rangeUnit] ?? 1);
-    const axis = state.iso3d.lockedAxis === 'AUTO' ? '+X' : state.iso3d.lockedAxis;
     const iso = state.iso3d, { node,tool } = isoBottomTarget(iso), originId = node?.id ?? iso.doc.activeNodeId;
+    const axis = resolveIsoRouteAxis(iso,originId);
     if (beginIsoRouteComponent(state, { nodeId:originId, axis, length:lenMm, type:tool }, rerender)) return;
     commitRoute(() => finalizeRouteWithAutoFittings({ ...iso,drawType:tool },extricateRouteFromNode(iso.doc,{ fromNodeId:originId,axis,lengthMm:lenMm,type:tool }),originId,`Added ${drawingDirection(axis,iso.drawingUpAxis)} ${Math.round(lenMm)} mm ${tool}`));
   });

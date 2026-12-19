@@ -8,6 +8,7 @@ import { getRowSubtype } from '../pipespecFilters.js';
 import { currentIsoPlacement, rememberIsoCatalogChoice } from './isoCatalogContext.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { evaluateIsoPlacement } from './isoPlacementPlan.js';
+import { resolveIsoRouteAxis } from './isoRangeEditHelper.js';
 import { openIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, gestureDraftIsCurrent, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 
@@ -74,7 +75,7 @@ export function dispatchIsoCanvasCommand(state, hit, action, view, rerender) {
   if (!iso.editMode || !iso.drawToolArmed || iso.drawType==='PIPE' || !hit.node && !hit.seg) return;
   state.iso3d = selectIsoCanvasTarget(iso,hit);
   if (hit.seg) return beginIsoComponentTool(state,hit.seg,rerender);
-  const axis = iso.lockedAxis === 'AUTO' ? '+X' : iso.lockedAxis;
+  const axis = resolveIsoRouteAxis(iso,hit.node.id);
   return beginIsoRouteComponent(state,{ nodeId:hit.node.id,axis,type:iso.drawType },rerender);
 }
 

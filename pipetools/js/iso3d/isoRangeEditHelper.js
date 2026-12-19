@@ -1,3 +1,4 @@
+import { automaticIsoRouteAxis } from '../../../src/iso3d/isoAutomaticRouteAxis.js';
 import { axisVector } from '../../../src/iso3d/isoRouteModel.js';
 
 export const UNIT_MM = { mm:1, m:1000, in:25.4, ft:304.8 };
@@ -18,6 +19,9 @@ export function isoBottomTarget(iso) {
   return { node, segment, tool };
 }
 
+export const resolveIsoRouteAxis = (iso, nodeId) =>
+  iso.lockedAxis==='AUTO' ? automaticIsoRouteAxis(iso.doc,nodeId) : iso.lockedAxis;
+
 export function rangeBoundsMm(...lengths) {
   const values = lengths.filter(v => Number.isFinite(v) && v > 1);
   return { min:Math.min(100, ...values), max:Math.max(6000, Math.ceil(Math.max(0, ...values) * 1.5 / 500) * 500) };
@@ -27,7 +31,7 @@ export function previewRangeInput(iso) {
   const len = fromRangeUnit(iso);
   if (!iso.editMode || !iso.drawToolArmed || iso.inputMode === 'XYZ' || !Number.isFinite(len) || len <= 1) return null;
   const { node } = isoBottomTarget(iso);
-  const axis = iso.lockedAxis === 'AUTO' ? '+X' : iso.lockedAxis;
+  const axis = resolveIsoRouteAxis(iso,node?.id);
   const dir = axisVector(axis);
   if (!node || !dir) return null;
   const from = [node.x,node.y,node.z];

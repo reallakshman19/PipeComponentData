@@ -1,4 +1,4 @@
-import { isoTableEditTargets, planIsoTableEdit } from '../../../src/iso3d/isoModelTableEdit.js';
+import { isoTableEditTargets, isoTableFillDraft, planIsoTableEdit } from '../../../src/iso3d/isoModelTableEdit.js';
 
 export const currentSelection = iso => iso.doc.selectedNodeId ?? iso.doc.selectedSegmentId ?? null;
 
@@ -13,7 +13,8 @@ export function syncEditor(panel,iso,ui) {
   const result=planIsoTableEdit(iso.doc,ui.draft);
   const apply=form.querySelector('[data-iso-table-apply]');
   form.querySelector('[data-iso-table-feedback]').textContent=result.ok
-    ? result.unchanged ? '' : Object.keys(ui.draft.values).length+' field(s) · '+result.targets.length+' piece(s)'
+    ? ui.draft.fill ? result.unchanged ? 'All matching rows already have this value.' : ''
+      : result.unchanged ? '' : Object.keys(ui.draft.values).length+' field(s) · '+result.targets.length+' piece(s)'
     : result.error;
   apply.disabled=!result.ok || result.unchanged===true;
 }
@@ -24,6 +25,15 @@ export function beginDraft(iso,ui,ids,kind,field) {
   ui.draft={ kind,ids,field,values:{},targets:isoTableEditTargets(doc,ids),nodes:doc.nodes,segments:doc.segments,
     selection:currentSelection(iso) };
   ui.focus='[data-iso-table-input]';
+}
+
+export function beginFillDown(iso,ui,rows,id,kind,field) {
+  if (!iso.editMode) return;
+  const { doc }=iso;
+  const draft=isoTableFillDraft(doc,rows,id,kind,field);
+  if (!draft) return;
+  ui.draft={ ...draft,nodes:doc.nodes,segments:doc.segments,selection:currentSelection(iso) };
+  ui.focus='[data-iso-table-cancel]';
 }
 
 export function bindTableSubmit(panel,state,ui,commit,rerender) {
@@ -39,7 +49,9 @@ export function bindTableSubmit(panel,state,ui,commit,rerender) {
     ui.draft=null;
     ui.marked.clear();
     ui.focus='[data-iso-table-row].is-selected [data-iso-table-select]';
-    commit(result.doc,'Updated '+result.targets.map(seg=>seg.id).join(', '));
+    const message=d.fill ? 'Filled down from '+d.fill.sourceId+' · '+d.targets.length+' piece(s)'
+      : 'Updated '+result.targets.map(seg=>seg.id).join(', ');
+    commit(result.doc,message);
   };
   panel.onkeydown=event=>{
     if (event.key==='Escape' && ui.draft) {

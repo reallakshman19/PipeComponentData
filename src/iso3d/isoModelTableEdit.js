@@ -20,6 +20,24 @@ const processKeys = new Set([...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELD
 const sectionKeys = new Set(ISO_TABLE_SECTION_FIELDS.map(([key])=>key));
 const textFields = new Set(['service','schedule','material','axialBasis']);
 const reject = error => ({ ok:false,error });
+export const canEditIsoTableSection = seg => seg?.type==='PIPE' && !seg.meta?.rigid && !seg.meta?.arc;
+export const isoTableLine = seg => seg.meta?.sourceLineRef || seg.meta?.sourceRackLineId || '';
+
+export function isoTableFillDraft(doc, orderedRows, sourceId, kind, field) {
+  const allowed=kind==='section' ? sectionKeys : kind==='process' ? processKeys : null;
+  if (!allowed?.has(field)) return null;
+  const index=orderedRows.findIndex(row=>row.id===sourceId);
+  const source=orderedRows[index]?.seg;
+  if (!source || kind==='section' && !canEditIsoTableSection(source)) return null;
+  const value=isoTableFieldValue(source,field);
+  if (value==null || String(value).trim()==='') return null;
+  const line=isoTableLine(source), parent=source.meta?.sourceComponentId;
+  const ids=orderedRows.slice(index+1).map(row=>row.seg).filter(seg=>seg && isoTableLine(seg)===line &&
+    (!parent || seg.meta?.sourceComponentId!==parent) && (kind!=='section' || canEditIsoTableSection(seg))).map(seg=>seg.id);
+  if (!ids.length) return null;
+  const targets=isoTableEditTargets(doc,ids).filter(seg=>(isoTableFieldValue(seg,field) ?? null)!==value);
+  return { kind,field,ids,values:{[field]:value},targets,fill:{sourceId,line,value} };
+}
 
 export function isoTableFieldValue(seg, key) {
   if (key === 'odMm') return seg.diameter;
@@ -44,7 +62,7 @@ export function planIsoTableEdit(doc, { ids, kind, values }) {
   const allowed = kind === 'section' ? sectionKeys : processKeys;
   if (!ids.length || ids.some(id=>!doc.segments.some(seg=>seg.id===id))) return reject('Select existing pieces.');
   const targets = isoTableEditTargets(doc, ids);
-  if (kind==='section' && targets.some(seg=>seg.type!=='PIPE' || seg.meta?.rigid || seg.meta?.arc)) {
+  if (kind==='section' && targets.some(seg=>!canEditIsoTableSection(seg))) {
     return reject('Use fitting properties for catalogue components.');
   }
   const patch = {};

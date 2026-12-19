@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { fromIsoUxmlXml, isoDocToPipingAdapterGraph, parseIsoUxmlGraph, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
-import { isoTableEditTargets, planIsoTableEdit } from '../src/iso3d/isoModelTableEdit.js';
+import { isoTableEditTargets, isoTableFillDraft, planIsoTableEdit } from '../src/iso3d/isoModelTableEdit.js';
 import { undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
 import { isoModelTableRows } from '../pipetools/js/iso3d/isoModelTableRows.js';
 
@@ -78,4 +78,46 @@ test('table projects drawing axes and unresolved restraints from source',()=>{
   assert.ok(z.restraints.some(r=>r.status==='Stiffness unset'));
   const nz=z.nodes.find(node=>node.z!==0 || node.y!==0),ny=y.nodes.find(node=>node.id===nz.id);
   assert.deepEqual([ny.x,ny.y,ny.z],[nz.x,nz.z,-nz.y]);
+});
+
+test('fill down uses visible sorted rows on the same line and keeps physical WT01 pieces uniform',()=>{
+  const wtDoc=fromIsoUxmlXml(wt);
+  const seed=planIsoTableEdit(wtDoc,{ids:['S3'],kind:'process',values:{internalMPa:0}});
+  assert.ok(seed.ok,seed.error);
+  const { doc }=seed, elbow=doc.segments.find(s=>s.type==='ELBOW' && s.meta.sourceLineRef==='WT01-A');
+  const otherLine=doc.segments.find(s=>s.meta.sourceLineRef!=='WT01-A');
+  const rows=[bySeg(doc,'S1'),bySeg(doc,'S3'),bySeg(doc,'S29'),bySeg(doc,'S2'),otherLine,elbow].map(seg=>({id:seg.id,seg}));
+  const fill=isoTableFillDraft(doc,rows,'S3','process','internalMPa');
+  assert.deepEqual(fill.ids,['S2',elbow.id]);
+  assert.deepEqual(fill.targets.map(s=>s.id),['S2','S28',elbow.id]);
+  const result=planIsoTableEdit(doc,fill);
+  assert.ok(result.ok,result.error);
+  assert.equal(result.doc.history.past.length,doc.history.past.length+1);
+  assert.deepEqual(undoIsoDoc(result.doc).segments,doc.segments);
+  const reopened=fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(result.doc));
+  for (const target of fill.targets) assert.equal(bySeg(reopened,target.id).meta.internalMPa,0);
+  assert.deepEqual(bySeg(reopened,elbow.id).meta.bendPressureCorrection,elbow.meta.bendPressureCorrection);
+  assert.deepEqual(bySeg(result.doc,'S1'),bySeg(doc,'S1'));
+  assert.deepEqual(bySeg(result.doc,otherLine.id),otherLine);
+  assert.equal(isoTableFillDraft(doc,rows,elbow.id,'process','internalMPa'),null);
+  assert.equal(isoTableFillDraft(doc,rows,'S3','process','effectiveWall'),null);
+  assert.equal(isoTableFillDraft(doc,rows,'S3','section','mass'),null);
+});
+
+test('section and wall fill down validate all targets before any edit',()=>{
+  const doc=fromIsoUxmlXml(wt);
+  const rows=['S6','S7','S1','S36'].map(id=>({id,seg:bySeg(doc,id)}));
+  const section=isoTableFillDraft(doc,rows,'S6','section','odMm');
+  assert.deepEqual(section.ids,['S7','S1']);
+  const sectionResult=planIsoTableEdit(doc,section);
+  assert.ok(sectionResult.ok,sectionResult.error);
+  assert.equal(bySeg(sectionResult.doc,'S1').diameter,168.3);
+  assert.equal(bySeg(sectionResult.doc,'S1').thickness,8.18);
+  assert.deepEqual(bySeg(sectionResult.doc,'S36'),bySeg(doc,'S36'));
+  const edited=planIsoTableEdit(doc,{ids:['S1'],kind:'process',values:{corrosionMm:7.2}});
+  assert.ok(edited.ok,edited.error);
+  const unsafeRows=['S1','S2','S6'].map(id=>({id,seg:bySeg(edited.doc,id)}));
+  const unsafe=isoTableFillDraft(edited.doc,unsafeRows,'S1','process','corrosionMm');
+  assert.match(planIsoTableEdit(edited.doc,unsafe).error,/effective wall/);
+  assert.equal(bySeg(edited.doc,'S2').meta.corrosionMm,1.5);
 });

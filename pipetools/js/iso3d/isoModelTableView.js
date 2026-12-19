@@ -1,5 +1,5 @@
 import {
-  ISO_TABLE_PROCESS_FIELDS, ISO_TABLE_SECTION_FIELDS, ISO_TABLE_WALL_FIELDS, isoTableFieldValue,
+  ISO_TABLE_PROCESS_FIELDS, ISO_TABLE_SECTION_FIELDS, ISO_TABLE_WALL_FIELDS, canEditIsoTableSection, isoTableFieldValue,
 } from '../../../src/iso3d/isoModelTableEdit.js';
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { tableText as esc, tableValue } from './isoModelTableRows.js';
@@ -39,10 +39,25 @@ export function filteredTableRows(ui, rows) {
   });
 }
 
-function rowHtml(row,columns,ui,iso,selection,bulk) {
+function fillSources(ui,rows) {
+  const sources=new Set(), below=new Map();
+  if (ui.view!=='pieces' || ui.group==='geometry') return sources;
+  for (let index=rows.length-1;index>=0;index--) {
+    const row=rows[index];
+    if (!row.seg || ui.group==='section' && !canEditIsoTableSection(row.seg)) continue;
+    const groups=below.get(row.line) ?? new Set();
+    const part=row.sourceId ?? row.id;
+    if (groups.size>1 || groups.size===1 && !groups.has(part)) sources.add(row.id);
+    groups.add(part);
+    below.set(row.line,groups);
+  }
+  return sources;
+}
+
+function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
   const selected=row.id===selection || row.node?.id===selection;
   const action=(key,kind)=>{
-    if (!iso.editMode || !kind || kind==='section' && row.seg?.type!=='PIPE') return false;
+    if (!iso.editMode || !kind || kind==='section' && !canEditIsoTableSection(row.seg)) return false;
     if (kind==='hardware' && !['VALVE','FLANGE','REDUCER'].includes(row.seg?.type)) return false;
     return Boolean(row.seg || row.node);
   };
@@ -50,19 +65,43 @@ function rowHtml(row,columns,ui,iso,selection,bulk) {
     '<th scope="row"><div class="iso-table-id">'+(bulk?'<input type="checkbox" aria-label="Include '+esc(row.id)+' in batch" data-iso-table-include="'+esc(row.id)+'" '+(ui.marked.has(row.id)?'checked':'')+'>':'')+
     '<button class="iso-table-link" type="button" data-iso-table-select="'+esc(row.id)+'">'+esc(row.id)+'</button></div>'+
     (row.source && row.source!==row.id?'<small title="'+esc(row.sourceId ?? row.source)+'">'+esc(row.source)+(row.shared?' · '+row.shared+' pieces':'')+'</small>':'')+'</th>'+
-    columns.slice(1).map(([key,label,kind])=>action(key,kind)?
-      '<td data-field="'+key+'"><button type="button" class="iso-table-cell" data-iso-table-cell="'+key+'" data-kind="'+kind+
-      '" aria-label="'+esc(label+' · '+row.id+': '+tableValue(row[key]))+'">'+fmt(row[key])+'</button></td>':cell(key,row[key])).join('')+'</tr>';
+    columns.slice(1).map(([key,label,kind])=>{
+      if (!action(key,kind)) return cell(key,row[key]);
+      const value=isoTableFieldValue(row.seg ?? {},key);
+      const fillLabel='Fill down '+label+' from '+row.id;
+      const icon=fill.sources.has(row.id) && ['section','process'].includes(kind) && value!=null && String(value).trim()!==''
+        ? '<button type="button" class="iso-table-fill" data-iso-table-fill="'+key+'" data-kind="'+kind+
+          '" aria-label="'+esc(fillLabel)+'" title="'+esc(fillLabel+' to visible rows on this line')+'"></button>' : '';
+      const proposed=fill.field===key && fill.targets.has(row.id);
+      return '<td data-field="'+key+'"'+(proposed?' class="iso-table-fill-target"':'')+'><div class="iso-table-cell-tools">'+
+        '<button type="button" class="iso-table-cell" data-iso-table-cell="'+key+'" data-kind="'+kind+
+        '" aria-label="'+esc(label+' · '+row.id+': '+tableValue(row[key]))+'">'+fmt(row[key])+'</button>'+icon+'</div></td>';
+    }).join('')+'</tr>';
 }
 
 export function tableDraftFields(draft) {
   return draft.kind==='section' ? ISO_TABLE_SECTION_FIELDS : [...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELDS];
 }
 
+function fillFormHtml(draft,label,unit) {
+  const { sourceId,line,value }=draft.fill;
+  const ids=draft.targets.map(seg=>seg.id);
+  const shown=ids.slice(0,7).join(', ')+(ids.length>7?' +'+(ids.length-7)+' more':'');
+  return '<form class="iso-table-edit iso-table-fill-review" data-iso-table-form>'+
+    '<div class="iso-table-edit-target"><strong>Fill down · '+esc(label)+'</strong>'+
+    '<span>'+esc(sourceId+' · '+tableValue(value)+(unit?' '+unit:'')+' · '+(line || 'Unassigned line'))+'</span></div>'+
+    '<span class="iso-table-fill-scope" title="'+esc(ids.join(', '))+'">'+
+    (ids.length?esc(ids.length+' '+(ids.length===1?'piece':'pieces')+' · '+shown):'No changes')+'</span>'+
+    '<div class="iso-table-form-actions"><button type="button" class="iso-mini-btn" data-iso-table-cancel>Cancel</button>'+
+    '<button class="iso-apply-btn" type="submit" data-iso-table-apply disabled>Apply fill</button></div>'+
+    '<output data-iso-table-feedback role="status"></output></form>';
+}
+
 function formHtml(draft) {
   if (!draft) return '';
   const choices=tableDraftFields(draft);
   const [key,label,unit]=choices.find(([k])=>k===draft.field);
+  if (draft.fill) return fillFormHtml(draft,label,unit);
   const old=[...new Set(draft.targets.map(seg=>isoTableFieldValue(seg,key) ?? null))];
   const value=Object.hasOwn(draft.values,key)?draft.values[key]:old.length===1?old[0] ?? '':'';
   const before=old.length>1?'Mixed values':tableValue(old[0]);
@@ -72,7 +111,7 @@ function formHtml(draft) {
     '<input type="text" '+(['service','material','schedule'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
   return '<form class="iso-table-edit" data-iso-table-form>'+
     '<div class="iso-table-edit-target" title="'+esc(ids.join(', '))+'"><strong>'+ (ids.length===1?esc(ids[0]):ids.length+' pieces')+
-    '</strong> <span>'+esc(ids.join(', '))+'</span></div>'+
+    '</strong>'+(ids.length>1?'<span>'+esc(ids.join(', '))+'</span>':'')+'</div>'+
     '<label><span class="sr-only">Field</span><select data-iso-table-field aria-label="Field">'+choices.map(([k,n,u])=>'<option value="'+k+'" '+
     (k===key?'selected':'')+'>'+esc(n+(u?' ('+u+')':''))+'</option>').join('')+'</select></label>'+
     '<label><span>'+esc('Current: '+before+(unit && old[0]!=null?' '+unit:''))+'</span>'+input+'</label>'+
@@ -84,6 +123,11 @@ function formHtml(draft) {
 export function tableViewHtml(ui,iso,projected,selection) {
   const all=projected[ui.view], rows=filteredTableRows(ui,all);
   const columns=tableColumns(ui), bulk=bulkAllowed(ui) && iso.editMode;
+  const fill={
+    sources:iso.editMode?fillSources(ui,rows):new Set(),
+    field:ui.draft?.fill?ui.draft.field:null,
+    targets:new Set(ui.draft?.fill?ui.draft.targets.map(seg=>seg.id):[]),
+  };
   const unique=key=>['',...new Set(all.map(row=>row[key]).filter(Boolean))];
   const filter=(key,label)=>'<select data-iso-table-'+key+' aria-label="'+label+'">'+options(unique(key),ui[key])
     .replace(/<option value="" ([^>]*)><\/option>/,'<option value="" $1>All '+label.toLowerCase()+'s</option>')+'</select>';
@@ -104,7 +148,7 @@ export function tableViewHtml(ui,iso,projected,selection) {
     '<div class="iso-table-grid" data-iso-table-grid tabindex="0" role="region" aria-label="Model rows">'+
     (rows.length?'<table><thead><tr>'+columns.map(([key,label])=>'<th scope="col" aria-sort="'+(ui.sort.key===key?(ui.sort.descending?'descending':'ascending'):'none')+
       '">'+toggle('sort',key,label+(ui.sort.key===key?(ui.sort.descending?' ↓':' ↑'):''),ui.sort.key===key)+'</th>').join('')+
-      '</tr></thead><tbody>'+rows.map(row=>rowHtml(row,columns,ui,iso,selection,bulk)).join('')+'</tbody></table>':'<p>No matching rows.</p>')+'</div>'+
+      '</tr></thead><tbody>'+rows.map(row=>rowHtml(row,columns,ui,iso,selection,bulk,fill)).join('')+'</tbody></table>':'<p>No matching rows.</p>')+'</div>'+
     formHtml(ui.draft)+'<footer class="iso-table-footer"><output>'+rows.length+' of '+all.length+' '+VIEWS[ui.view].toLowerCase()+
     (selected?' · '+esc(selection)+(shown?' selected':' outside filter'):'')+'</output>'+
     (selected?toggle('action','show','Show on 3D',false)+edit+props:'')+
