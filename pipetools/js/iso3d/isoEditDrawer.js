@@ -6,6 +6,7 @@ import { drawingPointFromModel, modelPointFromDrawing } from '../../../src/iso3d
 import { validateIsoTopology, autoConnectIsoNodes, classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { toggleBranchFittingKind } from '../../../src/iso3d/isoAutoFitting.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
+import { hasDesktopHud } from './isoDesktopHud.js';
 import { applyIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { selectedIsoSegment } from './isoSelection.js';
 import { beginIsoPlacement } from './isoPlacementControls.js';
@@ -34,6 +35,7 @@ export function renderIsoEditDrawerHtml(iso) {
   const defLead = prev?.leadMm ?? Math.max(100, Math.round(pipeLen * 0.2));
   const defTail = prev?.tailMm ?? Math.max(100, Math.round(pipeLen * 0.2));
   const editOn = iso.editMode === true;
+  const desktop = hasDesktopHud();
   const dis = editOn ? '' : 'disabled';
 
   return `<div class="iso-sheet" data-iso-edit-drawer>
@@ -50,6 +52,7 @@ export function renderIsoEditDrawerHtml(iso) {
       <button type="button" class="iso-mini-btn" data-iso-open-length ${dis}>Edit length in HUD</button>
     </div>
 
+    ${desktop ? `<button type="button" class="iso-mini-btn" data-iso-open-jog ${dis}>Edit 5-leg jog in HUD</button>` : `
     <div class="iso-edit-sec">
       <div class="iso-edit-title">5-Leg Expansion Jog / Reroute</div>
       <div class="iso-form-grid">
@@ -63,17 +66,18 @@ export function renderIsoEditDrawerHtml(iso) {
         <button type="button" class="iso-apply-btn" data-iso-commit-jog ${dis}>Apply 5-Leg Jog</button>
       </div>
       ${prev?.ok ? `<div class="iso-pill is-ok">Preview: ${prev.originalLengthMm} → ${prev.newLengthMm} mm (4 elbows)</div>` : ''}
-    </div>` : `<div class="iso-drawer-empty">Select a flexible PIPE span to resize or add a 5-leg expansion loop.</div>`}
+    </div>`}` : `<div class="iso-drawer-empty">Select a flexible PIPE span to resize or add a 5-leg expansion loop.</div>`}
 
     ${node ? `<div class="iso-edit-sec">
       <div class="iso-edit-title">Node ${esc(node.id)} · deg ${deg}${teeCls?.ok ? ' (Tee main+branch)' : ''}</div>
-      <div class="iso-form-grid">
+      ${desktop ? '' : `<div class="iso-form-grid">
         <label>X (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-x value="${drawX}"></label>
         <label>Y (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-y value="${drawY}"></label>
         <label>Z (mm)<input type="number" inputmode="decimal" step="any" data-iso-node-z value="${drawZ}"></label>
-      </div>
+      </div>`}
       <div class="iso-head-actions">
-        <button type="button" class="iso-mini-btn" data-iso-move-node ${dis}>Move Rigid</button>
+        ${desktop ? `<button type="button" class="iso-mini-btn" data-iso-open-node ${dis}>Move node in HUD</button>`
+          : `<button type="button" class="iso-mini-btn" data-iso-move-node ${dis}>Move Rigid</button>`}
         ${deg >= 1 && deg <= 3 ? `<button type="button" class="iso-mini-btn" data-iso-carve-fitting="${deg === 1 ? 'CAP' : deg === 2 ? 'ELBOW' : 'TEE'}" ${dis}>${deg === 1 ? 'Fit cap' : deg === 2 ? 'Fit elbow' : 'Fit tee'}</button>` : ''}
         ${deg === 1 ? `<button type="button" class="iso-mini-btn" data-iso-carve-fitting="FLANGE" ${dis}>Fit blind flange</button>` : ''}
         ${deg === 3 ? `<button type="button" class="iso-mini-btn" data-iso-carve-fitting="OLET" ${dis}>Fit olet</button>` : ''}
@@ -81,6 +85,9 @@ export function renderIsoEditDrawerHtml(iso) {
       </div>
     </div>` : ''}
 
+    ${doc.importWarnings?.length ? `<section class="iso-edit-sec">
+      <strong>Sketch warnings</strong><ul>${doc.importWarnings.map(message=>`<li>${esc(message)}</li>`).join('')}</ul>
+    </section>` : ''}
     <div class="iso-edit-sec">
       <div class="iso-drawer-head">
         <strong>Topology Audit</strong>
@@ -110,6 +117,13 @@ export function bindIsoEditDrawer(host, state, onMutateDoc, rerender) {
     rerender();
   });
 
+  for (const [kind,hit] of [['node',{kind:'node',node}],['jog',{kind:'segment',seg}]]) {
+    root.querySelector(`[data-iso-open-${kind}]`)?.addEventListener('click', () => {
+      if (!reqEdit(kind)) return;
+      state.iso3d=applyIsoCanvasAction(state.iso3d,hit,kind);
+      rerender();
+    });
+  }
   const buildPreview = () => previewOffsetReroute(state.iso3d.doc, {
     segmentId: seg?.id,
     axis: root.querySelector('[data-iso-jog-axis]')?.value,

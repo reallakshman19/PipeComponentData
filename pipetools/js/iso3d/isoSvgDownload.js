@@ -20,6 +20,7 @@ export function serializeIsoCanvasSvg(svg) {
       label.style.setProperty(name, style.getPropertyValue(name));
     }
   });
-  clone.querySelectorAll('.iso-extend-handle,[data-iso-gesture-split-mark],[data-iso-gesture-move-blocked],[data-iso-gesture-motion],[data-iso-gesture-remove-mark]').forEach(node=>node.remove());
+  clone.querySelectorAll('.iso-extend-handle,[data-iso-gesture-split-mark],[data-iso-gesture-move-blocked],[data-iso-gesture-motion],[data-iso-gesture-remove-mark],[data-iso-support-preview],[data-iso-jog-preview]').forEach(node=>node.remove());
+  clone.querySelectorAll('[data-iso-committed-support]').forEach(node=>node.replaceWith(...node.childNodes));
   return new XMLSerializer().serializeToString(clone);
 }

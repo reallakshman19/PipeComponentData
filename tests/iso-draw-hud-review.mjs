@@ -6,7 +6,7 @@ const lengthForm = '[data-iso-gesture-editor="length"]';
 const banner = (page, text) => page.locator('.iso-banner').filter({hasText:text}).waitFor();
 const drawing = '#iso3d-canvas-host';
 
-async function openIso(page, url, touch) {
+export async function openIso(page, url, touch) {
   await page.goto(url,{waitUntil:'domcontentloaded'});
   const tab = page.locator('[data-module="3D Iso Draw"]');
   const menu = page.locator('#mobile-module-trigger[data-bound="true"]');
@@ -16,7 +16,7 @@ async function openIso(page, url, touch) {
   await page.locator('#iso3d-svg').waitFor();
 }
 
-async function pickCanvas(page, kind, id, touch, double = false) {
+export async function pickCanvas(page, kind, id, touch, double = false) {
   await page.locator(drawing).scrollIntoViewIfNeeded();
   const position = await (await page.waitForFunction(({kind,id})=>{
     const marks = [...document.querySelectorAll('#iso3d-svg [data-iso-hit]')];
@@ -185,7 +185,7 @@ export async function exerciseIsoLandscape(page,url,out) {
   await exerciseSplitHud(page,out,844,true);
 }
 
-async function assertDocked(page, selector) {
+export async function assertDocked(page, selector) {
   const layout = await page.evaluate(selector=>{
     window.scrollTo(0,document.documentElement.scrollHeight);
     const root = document.documentElement;

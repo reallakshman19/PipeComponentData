@@ -1,3 +1,5 @@
+import { hasDesktopHud } from './isoDesktopHud.js';
+
 export const ISO_COMPONENT_TYPES = Object.freeze([
   ['PIPE', 'Pipe'], ['ELBOW', 'Elbow'], ['TEE', 'Tee'], ['REDUCER', 'Reducer'], ['VALVE', 'Valve'], ['FLANGE', 'Flange'], ['OLET', 'Olet'],
 ]);
@@ -13,6 +15,7 @@ export function visibleIsoDrawer(iso) {
 export function openIsoDrawer(iso, drawer) {
   return {
     ...iso, activeDrawer: drawer, lastDrawerTab: drawer, endpointPicker: null,
+    ...(hasDesktopHud() ? { hudMoreKey: null } : {}),
     ...(hasIsoDesktopPanel() ? { sidePanelHidden: false } : {}),
   };
 }

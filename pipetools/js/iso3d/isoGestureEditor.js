@@ -1,3 +1,4 @@
+import { commitIsoRouteCommand, renderIsoRouteCommand } from './isoRouteCommandHud.js';
 import { isoGestureGeometryPlan } from './isoGestureGeometryPlan.js';
 import { isEccentricIsoReducer } from '../../../src/iso3d/isoGestureEdits.js';
 import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
@@ -12,7 +13,7 @@ import { bindIsoLengthInputs, isoResizeDescription, readIsoLengthDraft, renderIs
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const round = value => Math.round(value*1000)/1000;
 const supportKinds = ['editSupport','addSupport','removeSupport'];
-const titles = { length:'Edit length', split:'Split pipe', hardware:'Installed dimensions', catalog:'Change component', elbow:'Elbow geometry', branch:'Branch geometry',
+const titles = { node:'Move node', jog:'5-leg jog', length:'Edit length', split:'Split pipe', hardware:'Installed dimensions', catalog:'Change component', elbow:'Elbow geometry', branch:'Branch geometry',
   editSupport:'Edit restraint', addSupport:'Add restraint', removeSupport:'Remove restraint', remove:'Delete from route' };
 
 export function openIsoCatalogGesture(state, seg, row, rerender) {
@@ -29,6 +30,8 @@ export function openIsoCatalogGesture(state, seg, row, rerender) {
 function geometrySummary(d, plan) {
   if (d.kind==='length') return isoResizeDescription(d,plan);
   if (!plan?.ok) return plan?.error ?? 'Select a valid target.';
+  if (d.kind==='node') return plan.unchanged ? 'No changes' : `${plan.movedCount} node(s) move`;
+  if (d.kind==='jog') return `${round(plan.originalLengthMm)} → ${round(plan.newLengthMm)} mm · 4 bends`;
   if (d.kind==='split') return `${round(plan.station)} mm + ${round(plan.after)} mm · one new node`;
   if (d.kind==='elbow') return `${round(plan.old)} → ${round(plan.radius)} mm radius · ${plan.shiftedNodes ?? 0} tangent ports move`;
   if (d.kind==='branch') return `${plan.shiftedNodes} branch node(s) move · run stays fixed`;
@@ -58,6 +61,7 @@ export function renderIsoGestureEditor(iso, moreButton) {
   return `<form class="iso-sheet iso-gesture-editor" novalidate data-iso-gesture-editor="${d.kind}" ${support ? `data-iso-support-sheet="${esc(d.id)}"` : ''}>
     <div class="iso-drawer-head"><strong>${d.inspection?'Fitting properties':titles[d.kind]} · ${esc(d.id)}</strong>${controls}</div>
     ${support ? renderIsoSupportGesture(iso,d,esc) : `<div class="iso-form-grid">
+      ${renderIsoRouteCommand(iso,d,numeric)}
       ${d.kind==='elbow' ? numeric('Bend radius (mm)','radius',d.radius) : ''}
       ${d.kind==='branch' ? renderBranchFields(iso,d) : ''}
       ${d.kind==='length' ? renderIsoPipeLength(d,span?.lengthMm,esc) : ''}
@@ -73,7 +77,7 @@ export function renderIsoGestureEditor(iso, moreButton) {
     ${d.kind==='length' ? `<label class="iso-gap-link" data-iso-length-relocation ${plan?.canRelocate || d.relocateSupports?'':'hidden'}>
       <input type="checkbox" data-iso-gesture-field="relocateSupports" ${d.relocateSupports?'checked':''}>
       Move attached restraints with the pipe</label>
-      <details data-iso-moving-nodes ${plan?.movingIds?.length?'':'hidden'}><summary>Nodes that move</summary><small>${esc(plan?.movingIds?.join(', '))}</small></details>` : ''}
+      <details data-iso-hud-extra data-iso-moving-nodes ${plan?.movingIds?.length?'':'hidden'}><summary>Nodes that move</summary><small>${esc(plan?.movingIds?.join(', '))}</small></details>` : ''}
     <output data-iso-gesture-error aria-live="polite"></output>
   </form>`;
 }
@@ -98,7 +102,8 @@ export function bindIsoGestureEditor(slot, state, commit, rerender, redraw) {
     state.iso3d = { ...state.iso3d,gestureDraft:null };
     beginIsoPlacement(state,{ kind:'node', nodeId:draft.id, type:event.currentTarget.dataset.isoGestureCatalogBranch },rerender);
   });
-  if (supportKinds.includes(form.dataset.isoGestureEditor)) return bindIsoSupportGesture(form,state,commit,rerender);
+  if (supportKinds.includes(form.dataset.isoGestureEditor)) return bindIsoSupportGesture(form,state,commit,rerender,redraw);
+  const movingNodes = form.querySelector('[data-iso-moving-nodes]');
   const update = d => {
     if (!gestureDraftIsCurrent(state.iso3d)) return;
     state.iso3d = { ...state.iso3d,gestureDraft:d, ...(d.kind==='length' ? {resizeFixedEnd:d.fixedEnd} : {}) };
@@ -106,7 +111,7 @@ export function bindIsoGestureEditor(slot, state, commit, rerender, redraw) {
     form.querySelector('[data-iso-gesture-summary]').textContent = geometrySummary(d,plan);
     form.querySelector('[data-iso-gesture-apply]').disabled = !plan?.ok || plan.unchanged;
     form.querySelector('[data-iso-gesture-apply]').textContent = d.kind==='remove' ? d.replace?'Replace with pipe':'Apply route change' : 'Apply';
-    const moved = form.querySelector('[data-iso-moving-nodes]');
+    const moved = movingNodes;
     if (moved) {
       moved.hidden = !plan?.movingIds?.length;
       moved.querySelector('small').textContent = plan?.movingIds?.join(', ') ?? '';
@@ -135,7 +140,9 @@ export function bindIsoGestureEditor(slot, state, commit, rerender, redraw) {
     const iso = state.iso3d, d = iso.gestureDraft, result = isoGestureGeometryPlan(iso);
     if (!result?.ok || result.unchanged) return;
     if (d.row) state.iso3d = rememberIsoCatalogChoice(iso,result.span.seg.type,{ subtype:getRowSubtype(d.row), classRating:d.row.classRating, pressureRating:d.row.pressureRating });
-    commit(result.doc, d.kind==='length' ? `Resized ${d.id} to ${result.newLen} mm`
+    const committed=commitIsoRouteCommand(iso,d,result);
+    if (!committed.ok) { form.querySelector('[data-iso-gesture-error]').textContent=committed.error; return; }
+    commit(committed.doc, d.kind==='length' ? `Resized ${d.id} to ${result.newLen} mm`
       : `${titles[d.kind]} · ${d.id}${result.splitNodeId ? ` · created ${result.splitNodeId}` : ''}`);
   });
 }

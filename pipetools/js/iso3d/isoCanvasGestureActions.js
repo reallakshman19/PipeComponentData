@@ -1,3 +1,5 @@
+import { hasDesktopHud } from './isoDesktopHud.js';
+import { isoRouteCommandDraft } from './isoRouteCommandHud.js';
 import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { isRigidIsoSegment } from '../../../src/iso3d/isoGeometryActions.js';
 import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
@@ -69,7 +71,7 @@ export function isoGestureCommands(iso, hit) {
   }
   if (hit.seg) {
     const seg = hit.seg;
-    if (editablePipe(seg)) return [['length','Length'],['split','Split'],['spec','Properties'],['process','Process'],['remove','Delete']];
+    if (editablePipe(seg)) return [['length','Length'],['split','Split'],['spec','Properties'],['process','Process'],['remove','Delete'],...(hasDesktopHud() ? [['jog','5-leg jog']] : [])];
     return [['spec',hardware(seg)?'Change component':'Properties'],[hardware(seg)?'hardware':'geometry',hardware(seg)?'Installed dimensions':'Fitting geometry'],['process','Process'],['remove','Delete']];
   }
   return [['fit','Fit route']];
@@ -102,6 +104,9 @@ export function applyIsoCanvasAction(iso, hit, action, view) {
   if (action === 'inspectSupport') return openIsoDrawer(next,'support');
   if (action === 'spec' || action === 'process' || action === 'solver') return openIsoDrawer(next,action);
   if (!iso.editMode) return next;
+  if (action === 'jog' && hit.seg || action === 'node' && hit.node && hasDesktopHud()) {
+    return { ...next, gestureDraft:isoRouteCommandDraft(iso,hit,action,id) };
+  }
   if (action === 'node' || action === 'route') return openIsoDrawer({ ...next, gestureDimensions:null },'edit');
   if (action === 'extend' && hit.node) {
     next = { ...next, toolMode:'DRAW', extendNodeId:id, drawType:'PIPE', drawToolArmed:true };
@@ -145,6 +150,7 @@ export function primaryIsoAction(iso, hit) {
   if (hit.kind==='junction') return 'junctionSpec';
   if (hit.kind==='extend') return 'extend';
   if (hit.node) return 'inspect';
+  if (hasDesktopHud() && hardware(hit.seg)) return 'spec';
   return editablePipe(hit.seg) ? 'length' : 'inspect';
 }
 

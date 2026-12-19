@@ -116,7 +116,7 @@ export function renderIsoPlacement(iso) {
     ${showLength ? `<label>Fitting length (mm) <input type="number" inputmode="decimal" step="any" min="0.001" data-iso-placement-length value="${esc(draft.length)}"></label>` : ''}
     ${choices.length ? `<div class="iso-placement-choices" role="group" aria-label="Snap position">${choices.map(([id,label]) => `<button type="button" class="iso-mini-btn" data-iso-placement-snap="${id}" aria-pressed="${draft.snap === id}">${esc(label)}</button>`).join('')}</div>` : ''}
     ${span && draft.snap === 'replace' ? `<label>Fixed end <select data-iso-placement-fixed><option value="start">${esc(span.a.id)}</option><option value="end" ${draft.fixedEnd === 'end' ? 'selected' : ''}>${esc(span.b.id)}</option></select></label>` : ''}
-    <span data-iso-placement-message role="status">${placementMessage(draft.result)}</span>
+    <span class="iso-placement-preview" data-iso-placement-message role="status">${placementMessage(draft.result)}</span>
     <button type="button" class="iso-apply-btn" data-iso-placement-apply ${draft.result?.ok ? '' : 'disabled'}>Apply placement</button>
   </section>`;
 }

@@ -13,6 +13,7 @@ import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
 import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from './isoSheets.js';
 import { bindIsoSolverPanel, renderIsoSolverPanelHtml } from './isoSolverPanel.js';
 import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCanvasHudHtml } from './renderControls.js';
+import { bindDesktopHudBreakpoint, restoreIsoHudDetails, syncIsoHudDetails } from './isoDesktopHud.js';
 import { visibleIsoDrawer } from './isoPresentation.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { bindIsoBottomHud, isoBottomHudContext, renderIsoBottomHud, renderIsoHudNotice } from './isoBottomHud.js';
@@ -95,6 +96,7 @@ function shellSkeletonHtml() {
       <div class="iso-panel-controls" data-iso-panel-controls></div>
       <div class="iso-drawer-tabs" role="tablist" aria-label="3D Iso Draw drawers" data-iso-drawer-tabs></div>
       <div class="iso-drawer-host" id="iso-inspector-panel" data-iso-drawer-host hidden></div>
+      <section class="iso-drawer-host iso-desktop-details" data-iso-detail-panel aria-label="Tool details" hidden></section>
     </aside>
   </div>`;
 }
@@ -114,11 +116,13 @@ export function renderIso3dMain(state, actions) {
     host.innerHTML = shellSkeletonHtml();
     const canvas = host.querySelector('#iso3d-canvas-host');
     bindIsoCanvasStage(canvas, state, onMutate, rerender);
-    host.querySelector('[data-iso-bottom-hud]').addEventListener('keydown',event=>{
+    bindDesktopHudBreakpoint(host, rerender, canvas);
+    host.querySelector('[data-iso3d-workbench]').addEventListener('keydown',event=>{
+      if (!event.target.closest('[data-iso-bottom-hud], [data-iso-detail-panel]')) return;
       if (event.key!=='Escape') return;
       const close=event.currentTarget.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]')
         ?? event.currentTarget.querySelector('[data-iso-hud-more][aria-expanded="true"]');
-      if (close) { event.preventDefault(); close.click(); }
+      if (close) { event.preventDefault(); close.click(); host.querySelector("#iso3d-canvas-host").focus({preventScroll:true}); }
     });
   }
 
@@ -140,9 +144,10 @@ export function renderIso3dMain(state, actions) {
   const hud=host.querySelector('[data-iso-bottom-hud]'), body=hud.querySelector('[data-iso-hud-body]');
   const context=isoBottomHudContext(iso), markup=renderIsoBottomHud(iso,context);
   // Gesture and placement edits already update the live form in their input handlers.
-  const typing = focus?.hudKey===context.key && focus.el.matches('[data-iso-gesture-field], [data-iso-placement-length]');
+  const typing = focus?.hudKey===context.key && focus.el.matches('[data-iso-gesture-field], [data-iso-placement-length], [data-iso-gap-value], [data-iso-gesture-normal], [data-iso-gesture-spring], [data-iso-gesture-friction], [data-iso-gesture-shoe]');
   hud.dataset.isoHudState=context.mode;
   if (body._isoMarkup!==markup && !typing) {
+    restoreIsoHudDetails(host);
     body._isoMarkup=markup;
     const scroll=body.dataset.isoHudKey===context.key ? body.scrollTop : 0;
     body.dataset.isoHudKey=context.key;
@@ -150,12 +155,14 @@ export function renderIso3dMain(state, actions) {
     body.scrollTop=scroll;
     bindIsoBottomHud(host,body,state,onMutate,rerender,()=>scheduleIsoCanvasRedraw(canvasHost,()=>state.iso3d),()=>getIsoCanvasViewport(canvasHost));
   }
+  syncIsoHudDetails(host);
   const notice=hud.querySelector('[data-iso-hud-notices]'), noticeMarkup=renderIsoHudNotice(iso);
   if (notice._isoMarkup!==noticeMarkup) { notice._isoMarkup=noticeMarkup; notice.innerHTML=noticeMarkup; }
   const topo = validateIsoTopology(iso.doc);
   const topoWarn = topo.issues.length > 0;
-  const panelLabel=iso.sidePanelHidden?'Show right panel':'Hide right panel';
-  host.querySelector('[data-iso-panel-controls]').innerHTML = `<button type="button" class="iso-mini-btn" data-iso-side-toggle aria-label="${panelLabel}" aria-controls="iso-inspector-panel" aria-expanded="${!iso.sidePanelHidden}" title="${panelLabel}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14${iso.sidePanelHidden?'M8 9l3 3-3 3':'M11 9l-3 3 3 3'}"/></svg></button>`;
+  const panelShown=!iso.sidePanelHidden || workbench.dataset.isoDetails==='true';
+  const panelLabel=panelShown?'Hide right panel':'Show right panel';
+  host.querySelector('[data-iso-panel-controls]').innerHTML = `<button type="button" class="iso-mini-btn" data-iso-side-toggle aria-label="${panelLabel}" aria-controls="iso-inspector-panel" aria-expanded="${panelShown}" title="${panelLabel}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14${iso.sidePanelHidden?'M8 9l3 3-3 3':'M11 9l-3 3 3 3'}"/></svg></button>`;
   host.querySelector('[data-iso-drawer-tabs]').innerHTML = `
     <button type="button" class="iso-dtab ${drawer === 'spec' ? 'active' : ''}" data-iso-open="spec" aria-label="Properties${seg ? ` (${esc(seg.id)})` : ''}"><span class="iso-dtab-wide">Properties${seg ? ` (${esc(seg.id)})` : ''}</span><span class="iso-dtab-short">Spec</span></button>
     <button type="button" class="iso-dtab ${drawer === 'edit' ? 'active' : ''} ${topoWarn ? 'is-warn' : ''}" data-iso-open="edit">Edit${topoWarn ? ` (${topo.issues.length}!)` : ''}</button>

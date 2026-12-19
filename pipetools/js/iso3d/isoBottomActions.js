@@ -38,12 +38,17 @@ export function renderIsoBottomSelection(iso,{segment,tool,node}) {
   }
   const hit = {kind:'segment',seg:segment,t:.5};
   const title = isoGestureCommands(iso,hit).find(([key])=>key==='spec')?.[1];
+  return `<div class="iso-range-inputs">
+    ${renderIsoComponentIdentity(iso,segment)}
+    <button type="button" class="iso-apply-btn" data-iso-canvas-command="spec">${title}</button></div>`;
+}
+
+export function renderIsoComponentIdentity(iso, segment) {
   const hardware = ['VALVE','FLANGE','REDUCER'].includes(segment.type);
   const length = hardware && dimension(isoStraightSpan(iso.doc,segment.id)?.lengthMm);
   const mass = hardware && dimension(segment.meta?.massKg ?? segment.meta?.weightKg);
-  return `<div class="iso-range-inputs" data-iso-bottom-context="component">
-    <div class="iso-hud-identity"><strong>${esc(segment.id)} · ${esc(segment.type)}</strong>${length ? `<small>${length} mm · ${mass?`${mass} kg`:'Weight unset'}</small>` : ''}</div>
-    <button type="button" class="iso-apply-btn" data-iso-canvas-command="spec">${title}</button></div>`;
+  return `<div class="iso-hud-identity" data-iso-bottom-context="component"><strong>${esc(segment.id)} · ${esc(segment.type)}</strong>
+    ${length ? `<small>${length} mm · ${mass?`${mass} kg`:'Weight unset'}</small>` : ''}</div>`;
 }
 
 export const ISO_AUTO_ELBOW_ICON = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 18h7a8 8 0 0 0 8-8V3M3 13h7a3 3 0 0 0 3-3V3M3 13v5m10-15h5"/></svg>';

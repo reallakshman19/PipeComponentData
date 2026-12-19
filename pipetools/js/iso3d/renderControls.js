@@ -73,14 +73,14 @@ export function bindIsoStageControls(host, state, rerender) {
     state.iso3d = { ...state.iso3d, camera: fitCameraToPoints(pts, { ...state.iso3d.camera, yawDeg: preset.yawDeg, pitchDeg: preset.pitchDeg }, viewSize()) };
     redrawCanvas();
   });
-  host.querySelectorAll('[data-iso-open]').forEach((b) => b.addEventListener('click', () => {
+  host.querySelectorAll('[data-iso-open]').forEach((b) => { b.onclick = () => {
     const target = b.dataset.isoOpen;
     const iso=state.iso3d;
     const nextDrawer = !hasIsoDesktopPanel() && iso.activeDrawer === target ? null : target;
-    state.iso3d = nextDrawer ? openIsoDrawer(iso, nextDrawer) : closeIsoDrawer(iso);
+    state.iso3d = { ...(nextDrawer ? openIsoDrawer(iso, nextDrawer) : closeIsoDrawer(iso)), hudMoreKey:null };
     if (nextDrawer === 'support') void ensureIsoCatalogForSegment(state, 'SUPPORT', rerender);
     rerender();
-  }));
+  }; });
   host.querySelectorAll('[data-iso-toggle-edit-mode]').forEach((b) => { b.onclick = () => {
     state.iso3d = toggleIsoEditing(state.iso3d);
     rerender();
@@ -90,7 +90,7 @@ export function bindIsoStageControls(host, state, rerender) {
     rerender();
   });
   host.querySelector('[data-iso-side-toggle]')?.addEventListener('click', () => {
-    state.iso3d = { ...state.iso3d, sidePanelHidden: !state.iso3d.sidePanelHidden };
+    state.iso3d = { ...state.iso3d, sidePanelHidden: host.querySelector('[data-iso3d-workbench]').dataset.isoDetails==='true' || !state.iso3d.sidePanelHidden, hudMoreKey:null };
     rerender();
     host.querySelector('[data-iso-side-toggle]')?.focus({ preventScroll: true });
   });

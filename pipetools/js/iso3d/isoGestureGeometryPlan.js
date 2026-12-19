@@ -5,6 +5,8 @@ import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { gestureDraftIsCurrent } from './isoCanvasGestureActions.js';
 
+import { planIsoRouteCommand } from './isoRouteCommandHud.js';
+
 const supportKinds = ['editSupport','addSupport','removeSupport'];
 const cache = new WeakMap();
 
@@ -14,7 +16,7 @@ export function isoGestureGeometryPlan(iso) {
   if (supportKinds.includes(d.kind)) return null;
   if (cache.has(d)) return cache.get(d);
   const span = isoStraightSpan(iso.doc,d.id);
-  let plan;
+  let plan = planIsoRouteCommand(iso,d);
   if (d.kind === 'split') plan = planIsoSplit(iso.doc,d.id,d.station === '' ? NaN : Number(d.station));
   if (d.kind === 'elbow') plan = planIsoElbowRadius(iso.doc,d.id,Number(d.radius));
   if (d.kind === 'branch') plan = planIsoBranchRotation(iso.doc,d.id,Number(d.rotation));

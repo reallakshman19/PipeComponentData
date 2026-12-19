@@ -28,7 +28,11 @@ function geometrySvg(iso, nodeProj, realMap, project) {
     }).join('');
     return `<g class="iso-gesture-mark is-blocked" data-iso-gesture-remove-mark pointer-events="none">${paths}</g>`;
   }
-  if (!plan?.ok || !plan.doc || !drag && !['length','hardware','catalog','elbow','branch'].includes(draft?.kind)) return '';
+  if (draft?.kind==='jog' && plan?.ok) {
+    const points = plan.points.map(project);
+    return `<polyline class="iso-gesture-mark" data-iso-jog-preview pointer-events="none" points="${points.map(p=>`${p.x},${p.y}`).join(' ')}"/>`;
+  }
+  if (!plan?.ok || !plan.doc || !drag && !['length','hardware','catalog','elbow','branch','node'].includes(draft?.kind)) return '';
   const changed = new Map();
   for (const node of plan.doc.nodes) {
     const old = realMap.get(node.id), p = nodeProj.get(node.id);

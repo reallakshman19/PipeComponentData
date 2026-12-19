@@ -1,4 +1,6 @@
+import { renderIsoComponentIdentity } from './isoBottomActions.js';
 import { drawingDirection } from '../../../src/iso3d/isoDrawingAxes.js';
+import { hasDesktopHud } from './isoDesktopHud.js';
 import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
 import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { clearIsoCanvasAction, gestureDraftIsCurrent, isoCanvasSelection, isoGestureCommands, primaryIsoAction } from './isoCanvasGestureActions.js';
@@ -43,8 +45,11 @@ function primaryCommands(iso, hit) {
   if (hit.kind==='support') return [['editSupport','Edit restraint']];
   if (iso.toolMode==='SUPPORT' && hit.node) return [['addSupport','Add support']];
   if (hit.kind==='junction') return [['junctionSpec','Fitting properties'],['addSupport','Add support']];
-  if (hit.node) return [['extend','Extend route'],['addSupport','Add support']];
-  if (hit.seg) return [isoGestureCommands(iso,hit)[0]];
+  if (hit.node) return [...(hasDesktopHud() ? [['node','Coordinates']] : []),['extend','Extend route'],['addSupport','Add support']];
+  if (hit.seg) {
+    const commands = isoGestureCommands(iso,hit);
+    return hasDesktopHud() ? commands.slice(0,4) : [commands[0]];
+  }
   return [['extend',iso.doc.segments.length?'Continue route':'Start route']];
 }
 
@@ -57,7 +62,7 @@ function renderMore(iso,{mode,hit},primary) {
   const direction = mode==='tool' && !target.segment && !(target.tool==='FLANGE' && isoValveFace(iso.doc,target.node?.id))
     ? `<div class="iso-range-inputs">${renderIsoRouteDirection(iso)}</div>` : '';
   const stepper = iso.gestureDraft?.kind==='split' ? '' : renderIsoStepperBarHtml(iso);
-  return `<div class="iso-hud-more-panel" id="iso-hud-more-panel" aria-label="${mode==='actions'?'Context actions':'More drawing actions'}">
+  return `<div class="iso-hud-more-panel" data-iso-detail-kind="${mode}" id="iso-hud-more-panel" aria-label="${mode==='actions'?'Context actions':'Tool details'}">
     ${commands.length || extra ? `<div class="iso-hud-actions">${commands.map(([action,label])=>command(action,label)).join('')}${extra}</div>`:''}
     ${route}${direction}${stepper}</div>`;
 }
@@ -67,7 +72,7 @@ export function renderIsoBottomHud(iso, context=isoBottomHudContext(iso)) {
   const close = `<button type="button" class="iso-mini-btn" data-iso-hud-close>${mode==='route'?'Done':mode==='tool'?'Cancel tool':'Close'}</button>`;
   const undo = mode==='route' && iso.doc.history?.past?.length ? '<button type="button" class="iso-mini-btn" data-iso-hud-undo aria-label="Undo last edit" title="Undo last edit">↶</button>' : '';
   const moreOpen = mode==='actions' || iso.hudMoreKey===key;
-  const more = `<button type="button" class="iso-mini-btn iso-hud-more-toggle" data-iso-hud-more aria-expanded="${moreOpen}" ${moreOpen?'aria-controls="iso-hud-more-panel"':''}>More</button>`;
+  const more = `<button type="button" class="iso-mini-btn iso-hud-more-toggle" data-iso-hud-more aria-expanded="${moreOpen}" ${moreOpen?'aria-controls="iso-hud-more-panel"':''}><span class="iso-mobile-more">More</span><span class="iso-desktop-more">${mode==='route'?'Route settings':'Details'}</span></button>`;
   const primary = mode==='idle' ? [['extend',iso.doc.segments.length?'Continue route':'Start route']] :
     ['selection','view'].includes(mode) ? primaryCommands(iso,hit) : [];
   const row = (content,controls=more)=>`<div class="iso-hud-row">${content}<div class="iso-hud-actions iso-hud-row-end">${controls}</div></div>`;
@@ -80,13 +85,14 @@ export function renderIsoBottomHud(iso, context=isoBottomHudContext(iso)) {
     const {id,readout,action,loadCase,label}=iso.gestureReadout;
     main=row(`<div class="iso-hud-identity"><strong>${esc(id)}</strong><small>${esc(readout)}${loadCase?` · ${esc(loadCase)}`:''}</small></div>`,`${command(action,label??'Details',true)}${more}`);
   } else if (mode==='route' || mode==='tool') main=row(`<div class="iso-range-bar" data-iso-range-bar>${renderIsoRangeBarHtml(iso)}</div>`,`${undo}${close}${more}`);
-  else if (mode==='selection' && hit.seg && primary[0]?.[0]!=='length') main=row(renderIsoRangeBarHtml(iso));
+  else if (!hasDesktopHud() && mode==='selection' && hit.seg && primary[0]?.[0]!=='length') main=row(renderIsoRangeBarHtml(iso));
   else {
     const span = hit.seg && isoStraightSpan(iso.doc,hit.seg.id);
     const origin = mode==='idle' ? isoBottomTarget(iso).node?.id : null;
     const info = span ? `${Math.round(span.lengthMm*1000)/1000} mm` : origin;
     const heading = mode==='idle' ? 'Route' : mode==='view' && !hit.seg && !hit.node ? 'View mode' : titleFor(hit);
-    main=row(`<div class="iso-hud-identity"><strong>${esc(heading)}</strong>${info?`<small>${esc(info)}</small>`:''}</div>`,
+    main=row(hit.seg && hasDesktopHud() && hit.seg.type!=='PIPE' ? renderIsoComponentIdentity(iso,hit.seg)
+      : `<div class="iso-hud-identity"><strong>${esc(heading)}</strong>${info?`<small>${esc(info)}</small>`:''}</div>`,
       `${primary.map(([action,label],i)=>command(action,label,i===0)).join('')}${mode==='actions'?close:more}`);
   }
   return `${main}${moreOpen ? renderMore(iso,context,primary) : ''}`;
@@ -95,7 +101,7 @@ export function renderIsoBottomHud(iso, context=isoBottomHudContext(iso)) {
 export function renderIsoHudNotice(iso) {
   const message = iso.errorBanner ?? iso.infoBanner;
   return `${message ? `<div class="iso-banner ${iso.errorBanner?'is-err':'is-info'}" role="${iso.errorBanner?'alert':'status'}"><span>${esc(message)}</span>${iso.errorBanner && !iso.editMode && /View Mode/i.test(message)?' <button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enable Edit Mode</button>':''}</div>`:''}
-    ${iso.doc.importWarnings?.length ? `<details class="iso-hud-warnings"><summary>${iso.doc.importWarnings.length} source/engineering warnings</summary><ul>${iso.doc.importWarnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}`;
+    ${iso.doc.importWarnings?.length ? `<button type="button" class="iso-mini-btn iso-desktop-warning" data-iso-open="edit">${iso.doc.importWarnings.length} sketch warnings</button><details class="iso-hud-warnings"><summary>${iso.doc.importWarnings.length} source/engineering warnings</summary><ul>${iso.doc.importWarnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}`;
 }
 
 export function updateIsoHudDrag(hud, iso, preview) {

@@ -135,9 +135,15 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       await loc('[data-iso-bottom-hud]').getByText('Node N2',{exact:true}).waitFor();
       await more();
       await press(command('node'));
-      await loc('[data-iso-edit-drawer] [data-iso-node-x]').waitFor();
-      assert.equal(await page.locator(form).count(),0,'nearby taps on two targets are separate actions');
-      assert.equal(await loc('[data-iso-node-x]').inputValue(),'2000');
+      if (touch) {
+        await loc('[data-iso-edit-drawer] [data-iso-node-x]').waitFor();
+        assert.equal(await page.locator(form).count(),0,'nearby taps on two targets are separate actions');
+        assert.equal(await loc('[data-iso-node-x]').inputValue(),'2000');
+      } else {
+        await showing('node');
+        assert.equal(await loc(geom('x')).inputValue(),'2000');
+        await press('[data-iso-gesture-close]');
+      }
 
       const end = await point(pointNode('N2'));
       if (touch) {
@@ -176,8 +182,10 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       await press('[data-iso-gesture-close]');
       await double(await point(rest,.25));
       await showing('addSupport');
-      await loc(`${form} [data-iso-gap-value="Y-neg"]`).fill('3');
-      await loc(`${form} [data-iso-gap-value="Y-pos"]`).fill('5');
+      if (!touch) await more();
+      const clearanceScope = touch ? form : '[data-iso-detail-panel]';
+      await loc(`${clearanceScope} [data-iso-gap-value="Y-neg"]`).fill('3');
+      await loc(`${clearanceScope} [data-iso-gap-value="Y-pos"]`).fill('5');
       await press(`${form} [data-iso-apply-gaps]`);
       const guide = `${svg} [data-node-support="N2"] [data-iso-restraint-role="guide"] path`;
       await loc(guide).waitFor({state:'attached'});

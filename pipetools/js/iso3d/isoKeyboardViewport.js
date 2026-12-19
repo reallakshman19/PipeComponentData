@@ -35,12 +35,13 @@ export function rememberIsoInput(host) {
   const attr=Array.from(el.attributes).find(a=>a.name.startsWith('data-iso-')||a.name==='data-proc'||a.name==='data-sup');
   if (!attr || el.type==='file'||el.type==='checkbox'||el.type==='radio') return null;
   return {el,attr:attr.name,attrValue:attr.value,value:el.value,start:el.selectionStart,end:el.selectionEnd,
-    hudKey:el.closest('[data-iso-hud-body]')?.dataset.isoHudKey};
+    hudKey:el.closest('[data-iso-hud-body], [data-iso-detail-panel]')?.dataset.isoHudKey};
 }
 export function restoreIsoInput(host, focus) {
   if (!focus || focus.el.isConnected) return;
-  const scope=focus.hudKey ? host.querySelector('[data-iso-hud-body]') : host;
-  if (focus.hudKey && scope.dataset.isoHudKey!==focus.hudKey) return;
+  const body = host.querySelector('[data-iso-hud-body]');
+  if (focus.hudKey && body.dataset.isoHudKey!==focus.hudKey) return;
+  const scope = focus.hudKey ? host.querySelector('[data-iso3d-workbench]') : host;
   const el=[...scope.querySelectorAll('['+focus.attr+']')].find(x=>x.getAttribute(focus.attr)===focus.attrValue);
   if (!el||el.disabled) return;
   if (!['data-iso-range-len','data-iso-len-slider'].includes(focus.attr)) el.value=focus.value;

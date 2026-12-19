@@ -1,3 +1,4 @@
+import { isoSupportDraftPresentation } from './isoGestureSupport.js';
 import { drawingAxis } from '../../../src/iso3d/isoDrawingAxes.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { defaultSupportClearances, supportSideLabel } from '../../../src/iso3d/isoSupportClearances.js';
@@ -43,8 +44,8 @@ function supportMark(support, basis, up, nodeId) {
   return '';
 }
 
-export function supportGlyphSvg(node, pt, basis = iconAxes, up = 'Z', support = isoSupportPresentation(node, up)) {
-  const mark = supportMark(support, Array.isArray(basis) ? iconAxes : basis, up, node.id);
+export function supportGlyphSvg(node, pt, basis = iconAxes, up = 'Z', support = isoSupportPresentation(node, up), preview = false) {
+  const mark = supportMark(support, Array.isArray(basis) ? iconAxes : basis, up, preview ? null : node.id);
   if (!mark) return '';
   const { kind, rows } = support;
   const vertical = rows.find(row => row.axis === 'Z' && (row.neg !== 'free' || row.pos !== 'free'));
@@ -53,7 +54,7 @@ export function supportGlyphSvg(node, pt, basis = iconAxes, up = 'Z', support = 
   const lock = kind === 'FRICTION_SHOE' || liftOff ? 'unilateral' : vertical ? 'bilateral' : '';
   const colorKey = rest ? (liftOff ? 'rest' : 'vertical') : kind.toLowerCase().replace('_', '-');
   const marker = rest ? (liftOff ? 'data-iso-rest-symbol' : 'data-iso-hold-down-symbol') : kind === 'ANCHOR' ? 'data-iso-anchor-symbol' : '';
-  return `<g class="iso-support-glyph" data-node-support="${esc(node.id)}" data-iso-hit="support" data-iso-hit-id="${esc(node.id)}" data-iso-support-kind="${esc(kind)}" ${lock ? `data-iso-vertical-lock="${lock}"` : ''} transform="translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  return `<g class="iso-support-glyph" ${preview ? `data-iso-support-preview="${esc(node.id)}" pointer-events="none" opacity=".68"` : `data-node-support="${esc(node.id)}" data-iso-hit="support" data-iso-hit-id="${esc(node.id)}"`} data-iso-support-kind="${esc(kind)}" ${lock ? `data-iso-vertical-lock="${lock}"` : ''} transform="translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <title>${esc(support.label)}</title>
     <g class="iso-symbol-halo" stroke="var(--canvas-bg, #0d1725)" stroke-width="5.2" aria-hidden="true">${mark.replace(/ data-iso-[\w-]+(?:="[^"]*")?/g, '')}</g>
     <g stroke="var(--iso-support-${colorKey}, ${support.color})" stroke-width="2.2" ${marker}>${mark}</g>
@@ -65,4 +66,12 @@ export function isoSupportIcon(kind, axis = 'X', up = 'Z') {
   const centerline = `<path d="M${-16*x} ${-16*y}L${16*x} ${16*y}" stroke-opacity=".68"/>`;
   const mark = kind === 'FREE' ? '<circle r="4" stroke-dasharray="2 2"/>' : supportMark({ kind, rows:defaultSupportClearances(kind, axis) }, iconAxes, up);
   return `<svg viewBox="-24 -24 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${kind === 'FREE' ? '' : centerline}${mark}</svg>`;
+}
+
+export function renderIsoNodeSupportGlyph(iso, node, pt, basis, up, support, selected) {
+  const committed = supportGlyphSvg(node,pt,basis,up,support);
+  const preview = selected && isoSupportDraftPresentation(iso,node.id);
+  if (!preview) return committed;
+  return `<g data-iso-committed-support display="none">${committed}</g>
+    ${supportGlyphSvg(node,pt,basis,up,preview,true)}`;
 }

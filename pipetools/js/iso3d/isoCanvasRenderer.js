@@ -8,7 +8,7 @@ import { isoInlineHardwareLabel, resolveSegmentOverlayInfo } from '../../../src/
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { missingIsoElbowAngle } from '../../../src/iso3d/isoTopology.js';
 import { isoDeflectionScaleLabel, renderIsoOverlayDefs, renderIsoResultsOverlaySvgs } from './isoOverlaySvg.js';
-import { junctionSymbolSvg, segmentBodyAndGlyphSvg, supportGlyphSvg } from './isoSymbols.js';
+import { junctionSymbolSvg, segmentBodyAndGlyphSvg, renderIsoNodeSupportGlyph } from './isoSymbols.js';
 import { renderIsoCanvasLabels } from './isoCanvasLabels.js';
 import { renderIsoPlacementSvg } from './isoPlacementSvg.js';
 import { renderIsoGestureMarks } from './isoGestureMarks.js';
@@ -165,7 +165,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
         ${jSvg}
         ${bend===null?'':`<circle data-iso-missing-elbow="${esc(n.id)}" cx="${p.x}" cy="${p.y}" r="${rPt+4}" fill="none" stroke="var(--iso-warn)" stroke-width="2" stroke-dasharray="3 2"><title>Missing elbow at ${esc(n.id)} · ${bend}° pipe turn</title></circle>`}
         ${selected ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${rPt + 4}" fill="none" stroke="${selCol}" stroke-width="2.4" stroke-opacity="0.9"/>` : ''}
-        ${supportGlyphSvg(n, p, supportBasis, up, support)}
+        ${renderIsoNodeSupportGlyph(isoState,n,p,supportBasis,up,support,selected)}
         <circle data-iso-hit="node" data-iso-hit-id="${esc(n.id)}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${supported ? Math.min(rPt, 4) : rPt}" fill="${supported?support.color:selected ? selCol : active ? '#38bdf8' : '#cbd5e1'}" stroke="#0f172a" stroke-width="1.8"/>
       </g>`;
     }).join('');

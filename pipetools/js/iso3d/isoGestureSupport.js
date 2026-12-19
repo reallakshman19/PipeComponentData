@@ -3,6 +3,7 @@ import { defaultSupportClearances } from '../../../src/iso3d/isoSupportClearance
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { isoVerticalSupport } from '../../../src/iso3d/isoVerticalSupport.js';
 import { bindIsoGapControls, readIsoGapRows, renderIsoGapControls } from './isoGapControls.js';
+import { hasDesktopHud } from './isoDesktopHud.js';
 import { drawingAxis } from '../../../src/iso3d/isoDrawingAxes.js';
 
 const names = { ANCHOR:'Anchor', FREE:'No support', REST:'Rest', VERTICAL:'Hold down', GUIDE:'Guide', STOP:'Line stop', PIN:'Pin', SPRING:'Spring', FRICTION_SHOE:'Friction shoe' };
@@ -50,29 +51,56 @@ export function isoSupportGesturePlan(iso, draft) {
   return { node, existing, choices, choice, kind, axis, rows, unconfirmedGaps, error, name:name(choice), remove };
 }
 
+export function isoSupportDraftPresentation(iso, nodeId) {
+  const draft = iso.gestureDraft;
+  if (draft?.id!==nodeId || draft.nodes!==iso.doc.nodes || draft.segments!==iso.doc.segments
+      || !['editSupport','addSupport','removeSupport'].includes(draft.kind)) return null;
+  const plan = isoSupportGesturePlan(iso,draft);
+  if (!plan || plan.error) return null;
+  const gapDraft=iso.supportGapDraft;
+  const rows=gapDraft?.key===`${nodeId}:${plan.kind}` ? gapDraft.rows : plan.rows;
+  if (rows.some(row=>[row.neg,row.pos].some(value=>Number.isNaN(value) || value<0))) return null;
+  return { kind:plan.kind, label:plan.name, color:'#38bdf8', rows, unconfirmedGaps: gapDraft ? [] : plan.unconfirmedGaps };
+}
+
 export function renderIsoSupportGesture(iso, draft, escape) {
   const plan = isoSupportGesturePlan(iso, draft);
   if (!plan?.choices.length) return '<p>No restraint at this node.</p>';
   const { node, existing, choices, choice, axis, rows, unconfirmedGaps, kind, error, remove } = plan;
   const normal = node.meta?.contacts?.find(c => c.normalStiffnessNPerMm)?.normalStiffnessNPerMm ?? '';
   const k = node.meta?.springs?.z ?? '';
-  return `<small>Existing on ${escape(node.id)} · ${escape(existing.label)}</small>
+  const gaps = !remove && !error ? renderIsoGapControls(iso,node,{ kind,rows,unconfirmedGaps },false,{commitButton:false}) : '';
+  const expandedGaps = hasDesktopHud() && rows.length > 1;
+  const inputs = draft.supportInputs ?? {};
+  const action = remove ? 'Remove restraint' : draft.kind === 'addSupport' ? 'Add restraint' : 'Apply restraint';
+  return `<small class="iso-support-existing">Existing on ${escape(node.id)} · ${escape(existing.label)}${expandedGaps ? ' · Edit gap sides in Details' : ''}</small>
     <div class="iso-form-grid"><label>${remove ? 'Restraint to remove' : 'Restraint type'}<select data-iso-gesture-support-choice>${choices.map(key=>`<option value="${key}" ${choice===key?'selected':''}>${escape(name(key))}</option>`).join('')}</select></label>
     ${remove || !rows.some(row=>row.role!=='rest') ? '' : `<label>Pipe axis<select data-iso-gesture-support-axis ${draft.kind==='addSupport' && existing.kind!=='FREE' && existing.rows.some(r=>r.role!=='rest') ? 'disabled' : ''}>${['X','Y','Z'].map(a=>`<option value="${a}" ${axis===a?'selected':''}>${drawingAxis(a,iso.drawingUpAxis)}</option>`).join('')}</select></label>`}</div>
     ${error ? `<p role="alert">${escape(error)}</p>` : ''}
-    ${!remove && !error ? renderIsoGapControls(iso,node,{ kind,rows,unconfirmedGaps },false) : ''}
+    ${expandedGaps ? '' : gaps}
     ${!remove && !error && (rows.length || kind==='SPRING' || kind==='FRICTION_SHOE') ? `<div class="iso-form-grid">
-      ${kind==='SPRING'?`<label>Spring rate (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-spring value="${k}"></label>`:''}
-      ${kind==='FRICTION_SHOE'?`<label>Friction μ<input type="number" inputmode="decimal" data-iso-gesture-friction value="${node.meta?.contacts?.[0]?.frictionCoefficient ?? .3}"></label><label>Gap (mm)<input type="number" inputmode="decimal" data-iso-gesture-shoe value="${node.meta?.contacts?.[0]?.gapMm ?? 0}"></label>`:''}
-      ${kind!=='SPRING'?`<label>Normal stiffness (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-normal value="${normal}"></label>`:''}</div>`:''}
-    ${!error && (remove || !rows.length) ? `<button class="iso-apply-btn" type="submit">${remove ? 'Remove restraint' : 'Apply restraint'}</button>` : ''}`;
+      ${kind==='SPRING'?`<label>Spring rate (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-spring value="${escape(inputs.spring ?? k)}"></label>`:''}
+      ${kind==='FRICTION_SHOE'?`<label>Friction μ<input type="number" inputmode="decimal" data-iso-gesture-friction value="${escape(inputs.friction ?? node.meta?.contacts?.[0]?.frictionCoefficient ?? .3)}"></label><label>Gap (mm)<input type="number" inputmode="decimal" data-iso-gesture-shoe value="${escape(inputs.shoe ?? node.meta?.contacts?.[0]?.gapMm ?? 0)}"></label>`:''}
+      </div>`:''}
+    <div data-iso-hud-extra>
+      ${expandedGaps ? gaps : ''}
+      ${!remove && !error && (rows.length || kind==='FRICTION_SHOE') ? `<div class="iso-form-grid"><label>Normal stiffness (N/mm)<input type="number" inputmode="decimal" data-iso-gesture-normal value="${escape(inputs.normal ?? normal)}"></label></div>` : ''}
+    </div>
+    <button class="iso-apply-btn iso-support-submit" type="submit" ${!remove && rows.length ? 'data-iso-apply-gaps' : ''} ${error?'disabled':''}>${action}</button>`;
 }
 
-export function bindIsoSupportGesture(form, state, commit, rerender) {
-  const read = key => form.querySelector(`[data-iso-gesture-${key}]`)?.value;
+export function bindIsoSupportGesture(form, state, commit, rerender, redraw) {
+  const gaps = form.querySelector('[data-iso-gap-controls]');
+  const submit = form.querySelector('button[type="submit"]');
+  const input = key => form.querySelector(`[data-iso-gesture-${key}]`);
+  const read = key => input(key)?.value;
+  for (const key of ['spring','friction','shoe','normal']) input(key)?.addEventListener('input',event=>{
+    const iso=state.iso3d, draft=iso.gestureDraft;
+    state.iso3d = { ...iso, gestureDraft:{ ...draft, supportInputs:{ ...draft.supportInputs, [key]:event.target.value } } };
+  });
   form.querySelectorAll('[data-iso-gesture-support-choice],[data-iso-gesture-support-axis]').forEach(select=>select.addEventListener('change',()=>{
     const axis = read('support-axis') || state.iso3d.gestureDraft.axis;
-    state.iso3d = { ...state.iso3d, supportGapDraft:null, gestureDraft:{ ...state.iso3d.gestureDraft, choice:read('support-choice'), axis } };
+    state.iso3d = { ...state.iso3d, supportGapDraft:null, gestureDraft:{ ...state.iso3d.gestureDraft, choice:read('support-choice'), axis, supportInputs:undefined } };
     rerender();
   }));
   const apply = () => {
@@ -80,16 +108,23 @@ export function bindIsoSupportGesture(form, state, commit, rerender) {
     if (!draft || !iso.editMode || draft.nodes !== iso.doc.nodes || draft.segments !== iso.doc.segments) return;
     const plan = isoSupportGesturePlan(iso,draft);
     if (!plan || plan.error) return;
-    const rows = plan.remove ? plan.rows : readIsoGapRows(form);
+    const rows = plan.remove ? plan.rows : gaps ? readIsoGapRows(gaps) : [];
     const original = plan.node.meta?.isoSupport;
     const contact = plan.node.meta?.contacts?.find(c=>c.normalStiffnessNPerMm);
     const result = applyNodeSupport(iso.doc, plan.node.id, { preset:plan.kind, tangentAxis:plan.axis,
       clearances:rows.length ? rows : undefined, unconfirmedGaps:plan.unconfirmedGaps.filter(g=>!rows.some(r=>r.role===g.role&&r.neg!==null&&r.pos!==null)),
-      stiffnessNPerMm:read('spring'), gapMm:read('shoe'), frictionCoefficient:read('friction'), normalStiffnessNPerMm:read('normal') ?? contact?.normalStiffnessNPerMm,
+      stiffnessNPerMm:draft.supportInputs?.spring ?? read('spring'), gapMm:draft.supportInputs?.shoe ?? read('shoe'),
+      frictionCoefficient:draft.supportInputs?.friction ?? read('friction'),
+      normalStiffnessNPerMm:draft.supportInputs?.normal ?? read('normal') ?? contact?.normalStiffnessNPerMm,
       supportCatalogId:original?.supportCatalogId, supportLabel:original?.supportLabel });
     if (!result.ok) { form.querySelector('[data-iso-gesture-error]').textContent = result.error; return; }
     commit(result.doc, `${plan.remove ? 'Removed' : 'Applied'} ${plan.name} at ${plan.node.id}`);
   };
-  bindIsoGapControls(form,state,apply);
+  bindIsoGapControls(form,state,apply,rows=>{
+    const invalid = rows.some(row=>[row.neg,row.pos].some(value=>Number.isNaN(value) || value<0));
+    if (submit) submit.disabled = invalid;
+    redraw?.();
+    form.querySelector('[data-iso-gesture-error]').textContent = invalid ? 'Enter a nonnegative gap, Free, or Unset.' : '';
+  });
   form.addEventListener('submit',event=>{ event.preventDefault(); apply(); });
 }

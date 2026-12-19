@@ -1,5 +1,6 @@
 /** Exact packaged app: real Chromium diagnostic; Windows D: evidence via PIPESPEC_TEST_DIR. */
 import { chromium } from 'playwright';
+import { exerciseDesktopCommandDock } from './iso-desktop-dock-browser.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -28,6 +29,11 @@ const receipts=[];let browser;
 function overlaps(a,b){return a&&b&&a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;}
 try{
   browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE});
+  for (const [width,height] of [[1280,720],[1366,768],[1440,900]]) {
+    const desktop = await browser.newPage({viewport:{width,height}});
+    try { await exerciseDesktopCommandDock(desktop,url,out); }
+    finally { await desktop.close(); }
+  }
   for(const [width,height] of [[1440,900],[390,844]]){
     const page=await browser.newPage({viewport:{width,height},hasTouch:width<480}), errors=[],steps=[];
     page.setDefaultTimeout(10000);

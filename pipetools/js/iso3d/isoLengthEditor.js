@@ -9,7 +9,7 @@ export function renderIsoPipeLength(draft, originalMm, escape) {
   return `<label>Length <input type="number" inputmode="decimal" enterkeyhint="done" step="any" data-iso-gesture-field="length" value="${escape(lengthValue(draft))}"></label>
     <label>Unit<select data-iso-length-unit>${Object.keys(UNIT_MM).map(unit =>
       `<option value="${unit}" ${unit === (draft.lengthUnit ?? 'mm') ? 'selected' : ''}>${unit}</option>`).join('')}</select></label>
-    <details class="iso-length-tune"><summary>Fine tune</summary>
+    <details class="iso-length-tune" data-iso-hud-extra><summary>Fine tune</summary>
       <div class="iso-slider-row"><input type="range" min="${bounds.min}" max="${bounds.max}" step="any" data-iso-length-slider value="${Number.isFinite(mm) ? mm : bounds.min}" aria-label="Pipe length slider (mm)">
         <button type="button" class="iso-mini-btn" data-iso-length-step="-100">−100 mm</button>
         <button type="button" class="iso-mini-btn" data-iso-length-step="100">+100 mm</button></div>
