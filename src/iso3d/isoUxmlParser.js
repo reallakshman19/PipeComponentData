@@ -157,6 +157,7 @@ export function fromIsoUxmlXml(xmlText) {
     activeNodeId: saved.activeNodeId && nodeMap.has(saved.activeNodeId) ? saved.activeNodeId : (nodes.at(-1)?.id ?? nodes[0].id),
     selectedNodeId: saved.selectedNodeId && nodeMap.has(saved.selectedNodeId) ? saved.selectedNodeId : null,
     selectedSegmentId: saved.selectedSegmentId && segments.some((s) => s.id === saved.selectedSegmentId) ? saved.selectedSegmentId : null,
+    ...(saved.caseInputs?{caseInputs:structuredClone(saved.caseInputs)}:{}),
     activeDefaults: structuredClone(saved.activeDefaults ?? { diameter: null, thickness: null, schedule: null, catalogRowId: null, material: null, process: {} }),
     history: { past: [], future: [] },
   };

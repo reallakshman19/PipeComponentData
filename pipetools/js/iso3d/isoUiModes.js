@@ -2,9 +2,10 @@
 
 export const ISO3D_UI_SOLVER_MODES = Object.freeze([
   { id: 'AUTO', label: 'Auto (Combined Check)' },
-  { id: 'piping-load-cases', label: 'B31.3 Load Cases (Rank #1)' },
+  { id: 'piping-load-cases', label: 'Legacy load cases · SUS/OPE' },
   { id: 'spatial-frame-3d', label: '6-DOF FEA (Rank #2)' },
   { id: 'gc3d-cantilever', label: 'GC3D / Branch Screen (Rank #3)' },
+  { id: 'ISO_CASES', label: 'Piping load cases · SUS to HYD' },
   { id: 'physical-flexibility-cases', label: 'Physical Flexibility' },
   { id: 'contact-history', label: 'Contact History' },
   { id: 'modal-frame-3d', label: 'Modal 3D' },

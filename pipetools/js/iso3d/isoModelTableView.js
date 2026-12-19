@@ -11,7 +11,7 @@ const COLUMNS={
   geometry:[['from','From'],['to','To'],['type','Type'],['length','Length (mm)','geometry']],
   section:[...fields(ISO_TABLE_SECTION_FIELDS,'section'),['outletOdMm','Outlet OD (mm)'],['branchSize','Branch size'],['sectionBasis','Section basis'],['materialBasis','Material basis']],
   process:[...fields(ISO_TABLE_PROCESS_FIELDS,'process'),['extraCases','Source cases 2–9']],
-  wall:[...fields(ISO_TABLE_WALL_FIELDS,'process'),['effectiveWall','Effective wall (mm)'],['mass','Component mass (kg)','hardware']],
+  wall:[['scEffective','Sc effective (MPa)'],...fields(ISO_TABLE_WALL_FIELDS,'process'),['effectiveWall','Effective wall (mm)'],['mass','Component mass (kg)','hardware']],
   nodes:[...fields(ISO_TABLE_NODE_FIELDS,'nodeName'),['source','Source name'],['x','X (mm)','geometry'],['y','Y (mm)','geometry'],['z','Z (mm)','geometry'],['connections','Pieces'],['restraint','Restraint']],
   restraints:[['type','Type','geometry'],['host','Host'],['frame','Frame'],['direction','Direction / gap'],['way','Action'],['stiffness','Stiffness (N/mm)'],['friction','Friction'],['status','Source status']],
 };
@@ -112,7 +112,7 @@ function formHtml(draft) {
   const ids=draft.targets.map(seg=>seg.id);
   const input=key==='axialBasis'?
     '<select data-iso-table-input aria-label="'+label+'">'+options(['',...PRESSURE_AXIAL_BASIS_OPTIONS],value)+'</select>':
-    '<input type="text" '+(['service','source','material','schedule','rating','lineNo','nodeName'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
+    '<input type="text" '+(['service','source','caseAllowableSource','material','schedule','rating','lineNo','nodeName'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
   return '<form class="iso-table-edit" data-iso-table-form>'+
     '<div class="iso-table-edit-target" title="'+esc(ids.join(', '))+'"><strong>'+ (ids.length===1?esc(ids[0]):ids.length+' pieces')+
     '</strong>'+(ids.length>1?'<span>'+esc(ids.join(', '))+'</span>':'')+'</div>'+

@@ -10,8 +10,7 @@ const PROCESS_KEYS = Object.freeze([
   'qualityFactor',
   'weldStrengthFactor',
   'coefficientY',
-  'source',
-  'codeEdition',
+  'source', 'codeEdition', 'coldAllowableMPa', 'hotAllowableMPa', 'hot2AllowableMPa', 'caseAllowableSource', 'scMaterialId',
 ]);
 
 function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers = false) {
@@ -66,6 +65,7 @@ function applyProcessToSegment(seg, processPatch) {
     }
   }
   if (Object.hasOwn(processPatch,'allowableMPa') && processPatch.allowableMPa !== seg.meta?.allowableMPa) next.meta.allowableBasis = 'user';
+  if (processPatch.scMaterialId) next.meta.scMaterialBasis = processPatch.scMaterialBasis;
   if (processPatch.material && processPatch.material !== seg.material) next.meta.materialBasis = 'user';
   if (Object.hasOwn(processPatch, 'material') && processPatch.material) {
     next.material = processPatch.material;

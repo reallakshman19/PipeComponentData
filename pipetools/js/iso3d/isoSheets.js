@@ -2,6 +2,7 @@
 import { PRESSURE_AXIAL_BASIS_OPTIONS, applySegmentProcessProperties, resolveNodeDominantAxis } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import {isoProcessDisplay,convertIsoProcessDraft,getIsoProcessDraft,setIsoProcessDraft,getIsoProcessCopy,editIsoProcessDraft,processDraftForApply} from './isoProcessDraft.js';
 import { bindIsoProcessPainter, renderIsoProcessPainter } from './isoProcessPainter.js';
+import { renderIsoMemberAllowables } from './isoCaseInputViews.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { renderIsoSupportPresets } from './isoSupportIcons.js';
@@ -42,7 +43,8 @@ export function renderProcessSheetHtml(iso) {
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Operate (°${esc(tUnit)})<input type="number" step="any" data-proc="tOperate" value="${esc(valOf(display('tOperate')))}" placeholder="350"></label>
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Install (°${esc(tUnit)})<input type="number" step="any" data-proc="tInstall" value="${esc(valOf(display('tInstall')))}" placeholder="70"></label>
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>P Internal (${esc(pUnit)})<input type="number" step="any" min="0" data-proc="internalMPa" value="${esc(valOf(display('internalMPa')))}" placeholder="1.5"></label>
-      <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>Allowable (MPa)<input type="number" step="any" min="0.1" data-proc="allowableMPa" value="${esc(valOf(display('allowableMPa')))}" placeholder="137.9"></label>
+      ${renderIsoMemberAllowables(iso,seg,sec,display)}
+      <label data-sec="${iso.solverMode==='ISO_CASES'?'wall':'pt'}" ${sec !== (iso.solverMode==='ISO_CASES'?'wall':'pt') ? 'hidden' : ''}>${iso.solverMode==='ISO_CASES'?'Pressure design allowable':'Allowable'} (MPa)<input type="number" step="any" min="0.1" data-proc="allowableMPa" value="${esc(valOf(display('allowableMPa')))}" placeholder="137.9"></label>
       <label data-sec="fluid" ${sec !== 'fluid' ? 'hidden' : ''}>Fluid kg/m³<input type="number" step="any" min="0" data-proc="fluidDensityKgM3" value="${esc(valOf(display('fluidDensityKgM3')))}" placeholder="1000"></label>
       <label data-sec="fluid" ${sec !== 'fluid' ? 'hidden' : ''}>Insul (mm)<input type="number" step="any" min="0" data-proc="insulationMm" value="${esc(valOf(display('insulationMm')))}" placeholder="50"></label>
       <label data-sec="fluid" ${sec !== 'fluid' ? 'hidden' : ''}>Insul kg/m³<input type="number" step="any" min="0" data-proc="insulationDensityKgM3" value="${esc(valOf(display('insulationDensityKgM3')))}" placeholder="120"></label>

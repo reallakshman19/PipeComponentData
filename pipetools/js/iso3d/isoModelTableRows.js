@@ -5,6 +5,7 @@ import { supportClearanceLabels } from '../../../src/iso3d/isoSupportClearances.
 import { resolveSupportSpec } from '../../../src/iso3d/isoSupportExchange.js';
 import { isoCertainHost } from '../../../src/iso3d/isoUxmlAxes.js';
 import { isoNodeName, isoPieceRating } from '../../../src/iso3d/isoDesignations.js';
+import { resolveIsoSc } from '../../../src/iso3d/isoCaseAllowables.js';
 
 export const tableText = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const numeric = new Intl.NumberFormat('en',{ maximumFractionDigits:3,useGrouping:false });
@@ -44,7 +45,8 @@ export function isoModelTableRows(iso) {
     const cases=Object.keys(raw).filter(key=>/^(TEMPERATURE|PRESSURE)-[2-9]$/.test(key) && raw[key]!=null)
       .sort().map(key=>key.replace('TEMPERATURE-','T').replace('PRESSURE-','P')+' '+raw[key]+' '+(key.startsWith('T')?units.temperature ?? '':units.pressure ?? ''));
     const count=pieceCounts.get(m.sourceComponentId) ?? 0;
-    return { ...m,id:seg.id,source:label(component) || m.sourceComponentId,sourceId:m.sourceComponentId,shared:count>1?count:null,
+    const sc=resolveIsoSc(seg,doc.caseInputs?.registry);
+    return { ...m,id:seg.id,scEffective:sc.value??null,source:label(component) || m.sourceComponentId,sourceId:m.sourceComponentId,shared:count>1?count:null,
       line:isoTableLine(seg),lineNo:isoTableLine(seg),rating:isoPieceRating(seg),from:seg.startNodeId,to:seg.endNodeId,type:seg.type,length,
       odMm:seg.diameter,wallMm:seg.thickness,material:m.materialBasis==='user'?seg.material:m.rawMaterial ?? seg.material,
       branchSize:m.branchNps ?? m.catalogFittingBasis?.branchNps ?? m.branchOdMm ?? component?.derived?.engineeringGeometry?.branchOdMm,

@@ -18,7 +18,7 @@ export function renderIsoOverlayReadouts(iso) {
   const stress = button(isoPeakResult(iso,'stress'));
   const disp = button(isoPeakResult(iso,'disp'));
   return `<div class="iso-map-readouts">
-    <div class="iso-map-key" data-iso-legend="${esc(mode)}" aria-label="${esc(legend.title)} legend"><strong>${esc(legend.title)}</strong>${swatches}</div>
+    <div class="iso-map-key" data-iso-legend="${esc(mode)}" aria-label="${esc(legend.title)} legend">${res?.caseId && engineeringMap?`<strong data-iso-overlay-case>${esc(res.caseId)}</strong>`:''}<strong>${esc(legend.title)}</strong>${swatches}</div>
     ${stress || disp ? `<div class="iso-map-peaks">${stress}${disp}</div>` : ''}
     ${disp ? '<small data-iso-deflection-scale></small>' : ''}
   </div>`;

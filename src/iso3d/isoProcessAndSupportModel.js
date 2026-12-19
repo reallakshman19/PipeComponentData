@@ -25,6 +25,8 @@ export const pressureToMPa = (val, unit = 'MPa') => {
   return val;
 };
 
+import { ISO_CASE_ALLOWABLE_FIELDS } from './isoCaseAllowables.js';
+
 /** Validate and apply Long-Press Process Properties onto segmentId (+ optional downstream cascade). */
 export function applySegmentProcessProperties(
   doc,
@@ -50,6 +52,7 @@ export function applySegmentProcessProperties(
     qualityFactor: numOrBlank(rawInput.qualityFactor),
     weldStrengthFactor: numOrBlank(rawInput.weldStrengthFactor),
     coefficientY: numOrBlank(rawInput.coefficientY),
+    ...Object.fromEntries(ISO_CASE_ALLOWABLE_FIELDS.map(key=>[key,numOrBlank(rawInput[key])])),
   };
 
   for (const [k, v] of Object.entries(fields)) {
@@ -68,6 +71,7 @@ export function applySegmentProcessProperties(
   }
   if (fields.densityKgM3 != null && fields.densityKgM3 <= 0) return { ok: false, error: 'Steel density must be > 0 kg/m³.' };
   if (fields.allowableMPa != null && fields.allowableMPa <= 0) return { ok: false, error: 'Allowable stress must be > 0 MPa.' };
+  if (ISO_CASE_ALLOWABLE_FIELDS.some(key=>fields[key]!=null && !(fields[key]>0))) return {ok:false,error:'Sc and Sh must be positive MPa values.'};
   for (const [k, label] of [['qualityFactor', 'Quality Ej'], ['weldStrengthFactor', 'Weld factor W'], ['coefficientY', 'Coeff Y']]) {
     if (fields[k] != null && (fields[k] <= 0 || fields[k] > 1)) return { ok: false, error: `${label} must satisfy 0 < value <= 1.` };
   }
@@ -83,6 +87,9 @@ export function applySegmentProcessProperties(
     ? rawInput.axialBasis
     : rawInput.axialBasis === null ? null : undefined;
   const processPatch = {
+    ...Object.fromEntries(ISO_CASE_ALLOWABLE_FIELDS.filter(key=>Object.hasOwn(rawInput,key)).map(key=>[key,fields[key]])),
+    ...(Object.hasOwn(rawInput,'caseAllowableSource')?{caseAllowableSource:String(rawInput.caseAllowableSource??'').trim()||null}:{}),
+    ...(Object.hasOwn(rawInput,'scMaterialId')?{scMaterialId:String(rawInput.scMaterialId??'').trim()||null,scMaterialBasis:rawInput.material||seg.material||null}:{}),
     ...(Object.hasOwn(rawInput, 'tOperate') ? { tOperate: tempToDegF(fields.tOperate, units.temp) } : {}),
     ...(Object.hasOwn(rawInput, 'tInstall') ? { tInstall: tempToDegF(fields.tInstall, units.temp) } : {}),
     ...(Object.hasOwn(rawInput, 'internalMPa') ? { internalMPa } : {}),

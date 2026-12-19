@@ -176,20 +176,19 @@ export function renderIso3dMain(state, actions) {
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
   const prevDrawerScroll = drawerHost.scrollTop;
   const openedMatches = drawerHost.querySelector('[data-iso-catalog-more][open]')?.dataset.isoCatalogMore;
-  const openStresses = Boolean(drawerHost.querySelector('[data-iso-stress-list][open]'));
+  const openDetails = new Set([...drawerHost.querySelectorAll('details[open]')].map(el=>el.dataset.isoCaseDetail??(el.hasAttribute('data-iso-stress-list')?'legacy-stress':null)));
   drawerHost.hidden = !drawer;
   drawerHost.innerHTML = drawerHtml(viewIso);
   const matches = drawerHost.querySelector('[data-iso-catalog-more]');
   if (matches && matches.dataset.isoCatalogMore===openedMatches) matches.open = true;
-  const stressList = drawerHost.querySelector('[data-iso-stress-list]');
-  if (stressList) stressList.open = openStresses;
+  for (const detail of drawerHost.querySelectorAll('[data-iso-case-detail],[data-iso-stress-list]')) detail.open=openDetails.has(detail.dataset.isoCaseDetail??'legacy-stress');
 
   bindIsoStageControls(host, state, rerender);
   if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => isoCatalogTarget(state.iso3d), onMutate, rerender);
   if (drawer === 'edit') bindIsoEditDrawer(host, state, onMutate, rerender);
   if (drawer === 'process' || drawer === 'support') bindIsoSheets(drawerHost, state, onMutate, rerender);
   if (drawer === 'settings') bindIsoGestureSettings(host,state,rerender);
-  if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender);
+  if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender, onMutate);
   drawerHost.scrollTop = prevDrawerScroll;
   bindIsoInspectorLayout(workbench,drawer);
   renderIsoModelTable(host,state,onMutate,rerender);

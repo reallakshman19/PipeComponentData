@@ -4,12 +4,14 @@ import { renderIsoSolveInputBasis } from './isoInputBasisView.js';
 import { summarizeIsoInputBasis } from '../../../src/iso3d/isoInputBasis.js';
 import { ISO3D_UI_SOLVER_MODES } from './isoUiModes.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
-import { downloadIsoExchange } from './isoExchangeDownload.js';
+import { downloadIsoCaseProject, downloadIsoExchange, hasIsoCaseInputs } from './isoExchangeDownload.js';
 import { cancelIsoSolveJob, startIsoSolveJob, invalidateIsoResults } from './isoSolveJob.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { pressurePillHtml } from './isoPressureCheckView.js';
 import { closeIsoDrawer, openIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
+import { bindIsoCaseControls, renderIsoCaseInputViews } from './isoCaseInputViews.js';
+import { renderIsoCaseResultTables, renderIsoCaseSelector, renderLegacyIsoResultTables } from './isoCaseResultViews.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,8 +26,6 @@ export function renderIsoSolverPanelHtml(iso) {
   const running = iso.job?.status === 'RUNNING';
   const modeAvail = ready.modeAvailability?.[iso.solverMode];
   const canSolve = ready.ready && (modeAvail?.enabled !== false);
-  const reactions = Object.entries(res?.nodeReactions ?? {});
-  const segRows = Object.entries(res?.elementStresses ?? {}).filter(([id])=>iso.doc.segments.some(s=>s.id===id));
   const blockers = modeAvail && !modeAvail.enabled
     ? [...ready.blockers, `Mode "${iso.solverMode}" inapplicable (${modeAvail.tag}). Select Auto (Combined Check).`]
     : ready.blockers;
@@ -63,6 +63,7 @@ export function renderIsoSolverPanelHtml(iso) {
       <button type="button" class="iso-mini-btn ${iso.overlay.reactions ? 'is-on' : ''}" data-iso-overlay="reactions">React</button>
       <button type="button" class="iso-mini-btn" data-iso-cycle-scale title="Cycle deflection scale">${(iso.overlay.dispScaleMode ?? 'auto') === 'auto' ? '×Auto' : `×${iso.overlay.dispScaleMode}`}</button>
     </div>
+    ${renderIsoCaseSelector(iso.job)}${renderIsoCaseInputViews(iso)}
     ${res ? `<div class="iso-result-summary">
       <div role="status">${fresh ? `Current · ${esc(res.solverId??iso.job.solverId)} · ${esc(iso.job.identity?.inputFingerprint??'')}` : `STALE / ${esc(iso.job.status)} · prior result, not valid for current inputs`}</div>
       <div>${esc(caseBasis(iso.job))} ${res.governingSegmentId ? `· ${esc(res.governingSegmentId)}` : ''}</div>
@@ -82,17 +83,14 @@ export function renderIsoSolverPanelHtml(iso) {
         ${res.modalFrequenciesHz?.length ? `<span class="iso-req-pill is-ok">Modes (Hz): ${res.modalFrequenciesHz.slice(0, 5).map((f) => f.toFixed(2)).join(', ')}</span>` : ''}
         ${pressurePillHtml(res.pressureDesign)}
       </div>` : ''}
-      ${reactions.length ? `<div class="iso-reactions">
-        <table><caption>Support on pipe · signed global axes</caption><thead><tr><th>Node</th><th>Fx (N)</th><th>Fy (N)</th><th>Fz (N)</th><th>Mx (N·m)</th><th>My (N·m)</th><th>Mz (N·m)</th></tr></thead><tbody>
-        ${reactions.map(([nid, r]) => `<tr><td>${esc(nid)}</td><td>${r[0].toFixed(0)}</td><td>${r[1].toFixed(0)}</td><td>${r[2].toFixed(0)}</td><td>${(r[3] / 1000).toFixed(1)}</td><td>${(r[4] / 1000).toFixed(1)}</td><td>${(r[5] / 1000).toFixed(1)}</td></tr>`).join('')}
-        </tbody></table></div>` : ''}
-      ${segRows.length ? `<details class="iso-warns-details" data-iso-stress-list><summary>Segment Stresses (${segRows.length})</summary><div class="iso-reactions"><table><thead><tr><th>Seg</th><th>Stress (MPa)</th><th>Ratio</th></tr></thead><tbody>${segRows.map(([sid, st]) => `<tr ${fresh?`data-iso-pick-seg="${esc(sid)}" tabindex="0"`:''} class="${res.governingSegmentId === sid ? 'is-gov' : ''}${iso.doc.selectedSegmentId === sid ? ' is-picked' : ''}"><td>${esc(sid)}${st.peakStressMemberId||st.peakRatioMemberId?' (arc peaks)':''}</td><td>${st.stressMPa?.toFixed(2) ?? '—'}</td><td>${st.ratio != null ? st.ratio.toFixed(3) : '—'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      ${res.caseId?renderIsoCaseResultTables(iso,res,fresh):renderLegacyIsoResultTables(iso,res,fresh)}
       ${res.warnings?.length ? `<details class="iso-warns-details"><summary>Solver Notes (${res.warnings.length})</summary>${res.warnings.map((w) => `<p>${esc(w)}</p>`).join('')}</details>` : ''}
     </div>` : ''}
 
     <div class="iso-sheet-foot">
       <button type="button" class="iso-mini-btn" data-iso-export-svg>Export ISO SVG</button>
       <button type="button" class="iso-mini-btn" data-iso-export-uxml>Export UXML</button>
+      ${hasIsoCaseInputs(iso.doc)?'<button type="button" class="iso-mini-btn" data-iso-export-case-project>Export ISO project UXML</button>':''}
       <button type="button" class="iso-mini-btn" data-iso-export-json>Export Model JSON</button>
       <button type="button" class="iso-mini-btn" data-iso-export-results ${res?'':'disabled'}>Results JSON</button>
       <button type="button" class="iso-mini-btn" data-iso-export-csv ${res?'':'disabled'}>Results CSV</button>
@@ -110,7 +108,8 @@ export function downloadText(filename, content, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-export function bindIsoSolverPanel(host, state, rerender) {
+export function bindIsoSolverPanel(host, state, rerender, onMutate) {
+  bindIsoCaseControls(host,state,onMutate,rerender);
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
     invalidateIsoResults(state);
     state.iso3d = { ...state.iso3d, solverMode: e.target.value };
@@ -187,9 +186,10 @@ export function bindIsoSolverPanel(host, state, rerender) {
   host.querySelector('[data-iso-export-svg]')?.addEventListener('click', () =>
     downloadText('pipetools-3d-iso.svg', serializeIsoCanvasSvg(host.querySelector('#iso3d-svg')), 'image/svg+xml'));
   host.querySelector('[data-iso-export-uxml]')?.addEventListener('click', () => downloadIsoExchange(state,downloadText,rerender));
+  host.querySelector('[data-iso-export-case-project]')?.addEventListener('click',()=>downloadIsoCaseProject(state,downloadText));
   host.querySelector('[data-iso-export-results]')?.addEventListener('click',()=>{
     const job=state.iso3d.job;
-    downloadText('pipetools-iso-results.json',JSON.stringify({status:job.status,identity:job.identity,solverConfig:job.solverConfig,caseBasis:caseBasis(job),inputSources:summarizeIsoInputBasis(job.raw?.readiness?.geometry),units:{stress:'MPa',force:'N',moment:'N·mm',displacement:'mm'},result:job.result,raw:job.raw},null,2),'application/json');
+    downloadText('pipetools-iso-results.json',JSON.stringify({status:job.status,identity:job.identity,solverConfig:job.solverConfig,caseBasis:caseBasis(job),inputSources:summarizeIsoInputBasis(job.raw?.readiness?.geometry),units:{stress:'MPa',force:'N',moment:'N·mm',displacement:'mm'},result:job.result,cases:job.cases,raw:job.raw},null,2),'application/json');
   });
   host.querySelector('[data-iso-export-csv]')?.addEventListener('click',()=>downloadText('pipetools-iso-results.csv',buildIsoResultCsv(state.iso3d.job),'text/csv'));
   host.querySelector('[data-iso-export-json]')?.addEventListener('click', () => {

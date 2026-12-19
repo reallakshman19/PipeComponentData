@@ -7,11 +7,11 @@ const runtime = state => {
 const solveConfig=iso=>{const {tempUnit,pressureUnit,...physical}=iso.solverConfig??{};return physical;};
 const rowsFor = iso => [...(iso.catalog?.pipeRows??[]),...(iso.catalog?.rows??[])];
 const input = iso => ({
-  nodes:iso.doc.nodes, segments:iso.doc.segments, mode:iso.solverMode,
+  nodes:iso.doc.nodes, segments:iso.doc.segments, cases:iso.doc.caseInputs, mode:iso.solverMode,
   config:JSON.stringify(solveConfig(iso)), rows:JSON.stringify(rowsFor(iso)),
 });
 const current = (iso, snapshot) => iso.doc.nodes===snapshot.nodes && iso.doc.segments===snapshot.segments &&
-  iso.solverMode===snapshot.mode && JSON.stringify(solveConfig(iso))===snapshot.config &&
+  iso.doc.caseInputs===snapshot.cases && iso.solverMode===snapshot.mode && JSON.stringify(solveConfig(iso))===snapshot.config &&
   JSON.stringify(rowsFor(iso))===snapshot.rows;
 function stop(state, kind) {
   const channel=runtime(state).channels[kind];
@@ -35,7 +35,7 @@ export function invalidateIsoResults(state) {
 function fingerprint(snapshot) {
   // Deterministic local identity, not a cryptographic evidence digest.
   let h=2166136261;
-  const str=JSON.stringify([snapshot.nodes,snapshot.segments,snapshot.mode,snapshot.config,snapshot.rows]);
+  const str=JSON.stringify([snapshot.nodes,snapshot.segments,snapshot.cases,snapshot.mode,snapshot.config,snapshot.rows]);
   for (let i=0;i<str.length;i++) h=Math.imul(h^str.charCodeAt(i),16777619);
   return (h>>>0).toString(16).padStart(8,'0');
 }
@@ -70,7 +70,7 @@ function run(state, kind, rerender) {
       return;
     }
     const job={status:msg.ok&&msg.out?.ok?'DONE':'ERROR',requestId:id,
-      solverId:msg.projected?.solverId??iso.solverMode,result:msg.ok?msg.projected:null,
+      solverId:msg.projected?.solverId??iso.solverMode,result:msg.ok?msg.projected:null,cases:msg.cases,
       error:msg.ok?(msg.out?.ok?null:msg.out?.warnings?.[0]??'Check missing inputs'):msg.error,
       raw:msg.out,elapsedMs:msg.elapsedMs,identity,solverConfig:payload.solverConfig};
     state.iso3d={...state.iso3d,job};rerender();

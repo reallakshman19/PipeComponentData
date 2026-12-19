@@ -2,6 +2,7 @@
 
 import { createIso3dEngine } from './solvers/isoSolverRegistry.js';
 import { compileIsoToGeometry, evaluateIsoReadiness } from './isoSolverReadiness.js';
+import { runIsoCaseSuite } from './isoCaseSolver.js';
 
 export { compileIsoToGeometry, evaluateIsoReadiness };
 
@@ -110,7 +111,8 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
     : Number.isFinite(metaAllow) && metaAllow > 0 ? metaAllow : undefined;
   const pipe0 = geometry.segments.find((s) => s.type === 'PIPE') ?? geometry.segments[0];
 
-  const out = runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
+  const out = mode==='ISO_CASES' ? runIsoCaseSuite(engine,doc,geometry,baseSettings,componentRows)
+    : runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
   const companionChecks = {};
   if (mode === 'AUTO') {
     if (sid !== 'straight-pipe-pressure-design' && (checklist.pressureOk || Number(solverConfig.pressureMPa) > 0)) {

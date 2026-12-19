@@ -1457,3 +1457,31 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
   background: repeating-linear-gradient(135deg,transparent 0 2px,currentColor 2px 3px,transparent 3px 5px);
   clip-path: polygon(100% 0,100% 100%,0 100%);
 }
+
+.iso-case-inputs { display: grid; gap: 6px; margin-block: 8px; }
+.iso-case-inputs p { margin-block: 2px 4px; color: var(--muted); }
+.iso-case-inputs details { border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+.iso-case-inputs fieldset {
+  display: grid;
+  gap: 6px;
+  padding: 5px 0 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.iso-case-inputs :is(input[type="file"],textarea) { box-sizing: border-box; width: 100%; }
+.iso-case-inputs textarea { resize: vertical; font: inherit; color: inherit; background: var(--canvas-bg); }
+.iso-case-check { display: flex; gap: 6px; align-items: center; }
+.iso-case-select {
+  position: sticky;
+  z-index: 4;
+  inset-block-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-block-end: 1px solid var(--line);
+  background: var(--canvas-bg);
+}
+.iso-case-select select { flex: 1; min-width: 0; }
+.iso-case-inputs output { color: var(--iso-warn,#f59e0b); }

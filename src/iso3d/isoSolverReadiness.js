@@ -94,7 +94,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     || Boolean(solverConfig.equipmentLoads?.length);
   const unrestrainedOnly = geomDiags.some((d) => d.code === 'UNRESTRAINED_MECHANISM');
 
-  let resolvedSolverId = requestedMode;
+  let resolvedSolverId = requestedMode === 'ISO_CASES' ? 'piping-load-cases' : requestedMode;
   if (requestedMode === 'AUTO') {
     if (unrestrainedOnly && missingSpecs.length === 0) {
       resolvedSolverId = topo.hasBranches ? 'branch-screening' : 'gc3d-cantilever';
@@ -169,7 +169,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     warnings.push(`Preliminary allowable stress (${values.join(', ')} MPa) on ${assumedAllowable.length} member(s). Verify the allowable before using any calculated ratio.`);
   }
   if (missingThermal.length) warnings.push(`Operating Temp unset on ${missingThermal.length} element(s); thermal load uses default/zero.`);
-  if (hasPressure && !hasAllowable) warnings.push('Pressure set without allowableMPa; stress ratio unassessed.');
+  if (hasPressure && !hasAllowable && requestedMode!=='ISO_CASES') warnings.push('Pressure set without allowableMPa; stress ratio unassessed.');
   const distinctTemps = new Set(geometry.segments.map((s) => s.meta?.tOperate).filter((v) => v != null));
   if (distinctTemps.size > 1) warnings.push(`Multiple operating temperatures across route (${[...distinctTemps].join(', ')}°).`);
 
@@ -186,7 +186,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
       supportsOk: !unrestrainedOnly,
       thermalOk: missingThermal.length === 0,
       pressureOk: hasPressure,
-      allowableOk: hasAllowable,
+      allowableOk: requestedMode==='ISO_CASES'?geometry.segments.some(s=>s.meta?.hotAllowableMPa>0||s.meta?.coldAllowableMPa>0)||Boolean(doc.caseInputs?.registry):hasAllowable,
       massOk: hasMass,
       contactsCount: baseSettings.contacts?.length ?? 0,
     },

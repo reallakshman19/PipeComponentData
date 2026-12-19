@@ -1,10 +1,19 @@
 /** Common File and Check exchange route; expose semantic loss before user reopens. */
-import {isoDocToPipingAdapterGraph,serializeIsoUxmlGraph} from '../../../src/iso3d/isoUxmlCodec.js';
+import {isoDocToPipingAdapterGraph,serializeIsoUxmlGraph,toIsoUxmlXml} from '../../../src/iso3d/isoUxmlCodec.js';
+import {ISO_CASE_ALLOWABLE_FIELDS} from '../../../src/iso3d/isoCaseAllowables.js';
+export const hasIsoCaseInputs = doc=>Boolean(doc.caseInputs||doc.segments.some(seg=>
+ ISO_CASE_ALLOWABLE_FIELDS.some(key=>seg.meta?.[key]!=null)||seg.meta?.scMaterialId));
 export function buildIsoExchange(doc) {
  const graph=isoDocToPipingAdapterGraph(doc);
  const loss=(graph.lossContract??[]).filter(r=>r.code==='SOURCE_RECONSTRUCTION_LIMITED');
- return {xml:serializeIsoUxmlGraph(graph),warning:loss.length?
-  'Exported editable geometry; some source physical identities were regenerated. See UXML LossContract ('+loss[0].affectedIds.length+' affected IDs).':null};
+ const warnings=[];
+ if (loss.length) warnings.push('Exported editable geometry; some source physical identities were regenerated. See UXML LossContract ('+loss[0].affectedIds.length+' affected IDs).');
+ if (hasIsoCaseInputs(doc)) warnings.push('Use ISO project UXML to retain case profiles, registry mappings and Sc / Sh inputs.');
+ return {xml:serializeIsoUxmlGraph(graph),warning:warnings.join(' ')||null};
+}
+
+export function downloadIsoCaseProject(state,downloadText) {
+  downloadText('pipetools-iso-case-project.uxml.xml',toIsoUxmlXml(state.iso3d.doc),'application/xml');
 }
 
 export function downloadIsoExchange(state,downloadText,rerender) {
