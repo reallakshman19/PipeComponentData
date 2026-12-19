@@ -12,7 +12,10 @@ export function renderIsoCatalogFilters(rows, filters) {
   if (!['classRating','pressureRating'].includes(specs.filterKey)) models.push(specs);
   if (size.activeRun && size.branches.length > 1) models.push(buildHorizontalDialModel(rows,filters,size,true));
   const ratings = [['classRating','Class'],['pressureRating','Rating']].map(([filterKey,label]) => {
-    const values = catalogFacet(rows,filters,filterKey).sort((a,b) => a.value.localeCompare(b.value,undefined,{numeric:true}));
+    const values = catalogFacet(rows,filters,filterKey);
+    const active = filters[filterKey];
+    if (filterKey==='classRating' && active && !values.some(item=>item.value===active)) values.push({value:active});
+    values.sort((a,b) => a.value.localeCompare(b.value,undefined,{numeric:true}));
     return { filterKey, label, activeValue:filters[filterKey] ?? '', items:[
       { value:'' }, ...values.map(({value}) => ({ value, label:filterKey==='classRating'?`CL ${value}`:value })),
     ] };

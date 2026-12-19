@@ -4,6 +4,9 @@ import { isoValveFace, isoValveFlangeCatalogError } from '../../../src/iso3d/iso
 import { isoCatalogInlineLength, isoCatalogComponentMass } from '../../../src/iso3d/isoCatalogDimensions.js';
 import { selectedIsoSegment } from './isoSelection.js';
 
+const usesLineClass = type => type === 'FLANGE' || type === 'VALVE';
+const classOf = value => /^(?:CL(?:ASS)?\s*)?#?\s*(\d+)#?$/i.exec(String(value ?? '').trim())?.[1];
+
 export function currentIsoPlacement(iso) {
   const draft = iso.placementDraft, doc = iso.doc;
   return draft && iso.editMode && draft.nodes === doc.nodes && draft.segments === doc.segments
@@ -33,8 +36,10 @@ export function isoCatalogContext(iso, seg) {
   const sizeSource = tee?.ok ? (type === 'OLET' ? tee.branch : tee.main[0])
     : draft?.nodeId ? preceding ?? adjacent.find(s => s.type === 'PIPE') ?? seg : seg;
   const outlet = draft?.kind === 'extend' && sizeSource?.endNodeId === nodeId && sizeSource.type === 'REDUCER' ? sizeSource.meta?.outletOdMm : null;
-  return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, own: !draft || draft.kind === 'inline' && seg?.type === type ? seg : null,
-    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, preceding?.id, preceding?.meta?.classRating ?? preceding?.meta?.rating]) };
+  const defaultPipeClass = usesLineClass(type) ? iso.defaultPipeClass : null;
+  return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, defaultPipeClass,
+    own: !draft || draft.kind === 'inline' && seg?.type === type ? seg : null,
+    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, preceding?.id, preceding?.meta?.classRating ?? preceding?.meta?.rating, defaultPipeClass]) };
 }
 
 export function isoRowsForContext(rows, context) {
@@ -66,8 +71,15 @@ export function defaultIsoCatalogFilters(context, preferences, family, rows, pip
     }
   };
   if (nps) filters.nps = nps;
-  useAvailable('classRating', own?.meta?.classRating, sizeSource?.meta?.classRating, sizeSource?.meta?.rating,
-    preceding?.meta?.classRating, preceding?.meta?.rating, saved?.classRating);
+  const localClasses = [own?.meta?.classRating, sizeSource?.meta?.classRating, sizeSource?.meta?.rating,
+    preceding?.meta?.classRating, preceding?.meta?.rating];
+  if (usesLineClass(type)) {
+    const rating = [context.valveFace?.rating, ...localClasses, context.defaultPipeClass].map(classOf).find(Boolean);
+    if (rating) filters.classRating = rating;
+    else useAvailable('classRating', saved?.classRating);
+  } else {
+    useAvailable('classRating', ...localClasses, saved?.classRating);
+  }
   if (!filters.classRating) useAvailable('pressureRating', saved?.pressureRating);
   useAvailable('subtype', own?.meta?.subtype, saved?.subtype, type === 'ELBOW' ? 'ELBOW_90' : null);
   return filters;

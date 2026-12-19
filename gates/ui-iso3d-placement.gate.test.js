@@ -103,7 +103,9 @@ test('valve defaults use connected size and declared class, then remember compat
   const pipeRows = [{ odMm:21.3, nps:'0+1/2' }];
   assert.deepEqual(defaultIsoCatalogFilters(context, saved.fittingPreferences, 'VALVE', rows, pipeRows), { component:'VALVE', nps:'0+1/2', classRating:'150', subtype:'BALL' });
   assert.equal(defaultIsoCatalogFilters({ ...context, preceding:null }, saved.fittingPreferences, 'VALVE', rows, pipeRows).classRating, '300');
-  assert.deepEqual(defaultIsoCatalogFilters({ ...context, sizeSource:{ diameter:10.3 } }, saved.fittingPreferences, 'VALVE', rows, [{ odMm:10.3, nps:'0+1/8' }]), { component:'VALVE', nps:'0+1/8' });
+  const unavailable = defaultIsoCatalogFilters({ ...context, sizeSource:{ diameter:10.3 } }, saved.fittingPreferences, 'VALVE', rows, [{ odMm:10.3, nps:'0+1/8' }]);
+  assert.deepEqual(unavailable, { component:'VALVE', nps:'0+1/8', classRating:'150' });
+  assert.equal(rows.some(row => row.nps === unavailable.nps && row.classRating === unavailable.classRating), false);
   const doc = extricateRouteFromNode(createEmptyIsoDoc(), { axis:'+X', lengthMm:1000 });
   const draft = { kind:'inline', type:'VALVE', segmentId:'S1', snap:'centre', length:'500', nodes:doc.nodes, segments:doc.segments, selectedSegmentId:'S1', selectedNodeId:null };
   const iso = { doc, editMode:true, placementDraft:draft };

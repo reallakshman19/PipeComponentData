@@ -4,6 +4,9 @@ import test from 'node:test';
 import { normalizeRows } from '../pipetools/js/loaders/rowNormalizer.js';
 import { filterPipeSpecRows } from '../pipetools/js/pipespecFilters.js';
 import { bindIsoCatalogFilters, renderIsoCatalogFilters } from '../pipetools/js/iso3d/isoCatalogFilters.js';
+import { defaultIsoCatalogFilters, isoCatalogContext } from '../pipetools/js/iso3d/isoCatalogContext.js';
+import { bindIsoGestureSettings, renderIsoGestureSettings } from '../pipetools/js/iso3d/isoGestureSettings.js';
+import { createInitialIso3dState, restoreIso3dSession, serializeIso3dSession } from '../pipetools/js/iso3d/state.js';
 
 const read = family => normalizeRows(JSON.parse(readFileSync(
   new URL(`../data/normalized/${family}.json`,import.meta.url),'utf8',
@@ -46,4 +49,46 @@ test('Iso Draw distinguishes source-backed flange class from reducers with no ca
   assert.match(reducers,/data-iso-catalog-filter="npsBranch"/);
   assert.match(reducers,/<label>Rating<select disabled><option>Not listed/);
   assert.doesNotMatch(reducers,/data-iso-catalog-filter="(?:classRating|pressureRating)"/);
+});
+
+test('the drawing default pipe rating persists and leaves the model and solver inputs untouched', () => {
+  const iso = createInitialIso3dState();
+  const state = { iso3d:iso };
+  let change;
+  const select = { addEventListener:(_,listener) => { change=listener; },focus() {} };
+  bindIsoGestureSettings({ querySelector:key=>key==='[data-iso-default-pipe-class]'?select:null },state,()=>{});
+  change({ target:{ value:'600' } });
+  assert.equal(state.iso3d.doc,iso.doc);
+  assert.equal(state.iso3d.solverConfig,iso.solverConfig);
+  const saved = JSON.parse(JSON.stringify(serializeIso3dSession(state.iso3d)));
+  assert.equal(restoreIso3dSession(saved).defaultPipeClass,'600');
+  assert.match(renderIsoGestureSettings(state.iso3d),/<option value="600" selected>Class 600/);
+  assert.equal(restoreIso3dSession({ ...saved,defaultPipeClass:'Sch 80' }).defaultPipeClass,'');
+  assert.equal(restoreIso3dSession({ ...saved,defaultPipeClass:undefined }).defaultPipeClass,'');
+  const flange = { id:'S1',type:'FLANGE',diameter:273.05 };
+  assert.notEqual(isoCatalogContext(iso,flange).key,isoCatalogContext(state.iso3d,flange).key);
+});
+
+test('flange and valve picks inherit the drawing Class without falling through to a different rating', () => {
+  const sizeSource = { diameter:273.05 };
+  const pipeRows = [{ odMm:273.05,nps:'10' }];
+  const preferences = { FLANGE:{ classRating:'300' },VALVE:{ classRating:'150' } };
+  const rows = { FLANGE:read('flanges'),VALVE:read('valves') };
+  for (const family of ['FLANGE','VALVE']) {
+    const context = { type:family,sizeSource,defaultPipeClass:'600' };
+    const select = ctx => defaultIsoCatalogFilters(ctx,preferences,family,rows[family],pipeRows);
+    const filters = select(context);
+    assert.deepEqual(filters,{ component:family,nps:'10',classRating:'600' });
+    const matches = filterPipeSpecRows(rows[family],filters);
+    assert.ok(matches.length);
+    assert.ok(matches.every(row=>row.classRating==='600'));
+    assert.equal(select({ ...context,sizeSource:{ ...sizeSource,meta:{ rating:'Class 300' } } }).classRating,'300');
+    assert.equal(select({ ...context,valveFace:{ rating:'900' } }).classRating,'900');
+  }
+  const noMatch = defaultIsoCatalogFilters({ type:'VALVE',sizeSource,defaultPipeClass:'400' },preferences,'VALVE',rows.VALVE,pipeRows);
+  assert.equal(noMatch.classRating,'400');
+  assert.deepEqual(filterPipeSpecRows(rows.VALVE,noMatch),[]);
+  assert.match(renderIsoCatalogFilters(rows.VALVE,noMatch),/<option value="400" selected>CL 400/);
+  const pipe = defaultIsoCatalogFilters({ type:'PIPE',sizeSource,defaultPipeClass:'600' },preferences,'PIPE',[],pipeRows);
+  assert.deepEqual(pipe,{ component:'PIPE',nps:'10' });
 });

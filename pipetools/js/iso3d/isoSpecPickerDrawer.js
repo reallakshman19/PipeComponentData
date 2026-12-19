@@ -51,6 +51,7 @@ export function renderIsoSpecDrawerHtml(iso) {
   const od = m.pipe?.od_mm ?? basis.diameter ?? '';
   const wt = m.pipe?.wall_mm ?? basis.thickness ?? '';
   const sch = m.schedule ?? '';
+  const pipeRating = context.type==='PIPE' && (m.classRating || m.rating || iso.defaultPipeClass);
   const downIds = countDownstreamTargets(iso.doc, seg.id);
   const expectedFamily = dbFamilyForIsoType(context.type);
   const familyMismatch = iso.catalog.family !== expectedFamily || iso.catalog.contextKey !== context.key;
@@ -80,6 +81,7 @@ export function renderIsoSpecDrawerHtml(iso) {
       <div><strong>${draft ? `${esc(draft.type)} for ${esc(draft.segmentId ?? draft.nodeId)}` : `${esc(seg.id)} · ${esc(seg.type)}`}</strong>
         ${attachment && !draft ? `<span class="iso-pill">${esc(attachment.meta.branchFitting.subtype ?? 'Olet')} at ${esc(attachment.id)}</span>` : ''}
         <span class="iso-pill">${od && wt ? `${od} × ${wt} mm${sch ? ` (Sch ${sch})` : ''}` : 'Unassigned OD/Wall'}</span>
+        ${pipeRating ? `<span class="iso-pill">${m.classRating || m.rating ? 'Rating' : 'Default CL'} ${esc(pipeRating)}</span>` : ''}
         ${wallCheck ? `<span class="iso-pill" title="${esc(wallCheck.readout)}">Code wall · ${esc(wallCheck.readout.includes('Set ') ? 'Inputs needed' : wallCheck.readout)}</span>` : ''}
       </div>
       <div class="iso-head-actions">
@@ -107,7 +109,7 @@ export function renderIsoSpecDrawerHtml(iso) {
         ${previewRows.slice(0,4).map(renderRow).join('')}
         ${previewRows.length>4 ? `<details data-iso-catalog-more="${esc(context.key)}"><summary>More matches</summary>${previewRows.slice(4).map(renderRow).join('')}
           ${filtered.length>previewRows.length?'<small>Choose a size or specification to narrow the results.</small>':''}</details>` : ''}
-        ${!loading && !previewRows.length ? '<span class="iso-muted">No matching catalogue rows.</span>' : ''}
+        ${!loading && !previewRows.length ? `<span class="iso-muted">No matching catalogue rows${iso.catalog.filters.classRating ? ` for Class ${esc(iso.catalog.filters.classRating)}` : ''}.</span>` : ''}
       </div>
     </div>
   </div>`;

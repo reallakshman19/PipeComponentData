@@ -5,7 +5,7 @@ import {
   createEmptyIsoDoc,
   extricateRouteFromNode,
 } from '../../../src/iso3d/isoRouteModel.js';
-import {defaultIsoGestureSettings,normalizeIsoGestureSettings} from './isoGestureSettings.js';
+import {defaultIsoGestureSettings,normalizeIsoGestureSettings,normalizeIsoDefaultPipeClass} from './isoGestureSettings.js';
 import { createDefaultCamera, fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { applyAutoFittingsAtNode } from '../../../src/iso3d/isoAutoFitting.js';
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
@@ -17,6 +17,7 @@ export function createInitialIso3dState() {
     doc: createEmptyIsoDoc(),
     camera: createDefaultCamera(),
     drawingUpAxis: 'Z',
+    defaultPipeClass: '',
     editMode: false,
     toolMode: 'PICK',
     gestureSettings:defaultIsoGestureSettings(),
@@ -134,6 +135,7 @@ export function serializeIso3dSession(isoState) {
     doc: { ...isoState.doc, history: { past: [], future: [] } },
     camera: isoState.camera,
     drawingUpAxis: isoState.drawingUpAxis,
+    defaultPipeClass: normalizeIsoDefaultPipeClass(isoState.defaultPipeClass),
     gestureSettings:normalizeIsoGestureSettings(isoState.gestureSettings),
     rangeLengthInput: isoState.rangeLengthInput,
     rangeUnit: isoState.rangeUnit,
@@ -161,6 +163,7 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
     doc: normalizeIsoSelection({ ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } }),
     camera: { ...createDefaultCamera(), ...(saved.camera ?? {}) },
     drawingUpAxis: saved.drawingUpAxis === 'Y' ? 'Y' : 'Z',
+    defaultPipeClass: normalizeIsoDefaultPipeClass(saved.defaultPipeClass),
     gestureSettings:normalizeIsoGestureSettings(saved.gestureSettings),
     rangeLengthInput: saved.rangeLengthInput ?? baseState.rangeLengthInput,
     rangeUnit: saved.rangeUnit ?? baseState.rangeUnit,
