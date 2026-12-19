@@ -2,7 +2,7 @@
 
 import { buildPrimaryReadout } from '../mobileDialModel.js';
 import { renderIsoCatalogFilters, bindIsoCatalogFilters } from './isoCatalogFilters.js';
-import { filterPipeSpecRows, getRowSubtype } from '../pipespecFilters.js';
+import { filterPipeSpecRows, filterValue, getRowSubtype } from '../pipespecFilters.js';
 import { assignCatalogRowToSegment, applyManualSectionToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
 import { renderIsoMemberInputBasis } from './isoInputBasisView.js';
@@ -67,8 +67,10 @@ export function renderIsoSpecDrawerHtml(iso) {
   const renderRow = r => {
     const facts = context.type==='FLANGE' ? isoFlangeCatalogFacts(r) : buildPrimaryReadout(r).slice(0, 2).map((p) => `${p.label}:${p.value}`).join(' · ');
     const active = (draft?.row?.id ?? m.catalogRowId) === r.id;
+    const schedule = filterValue(r,'schedule'), rating = filterValue(r,'pressureRating');
+    const spec = [schedule && `Sch ${schedule}`, r.classRating && `CL ${r.classRating}`, rating && `Rating ${rating}`].filter(Boolean).join(' · ');
     return `<div class="iso-catalog-row-wrap"><button type="button" class="iso-catalog-chip ${active ? 'is-active' : ''}" data-iso-pick-row="${esc(r.id)}" ${dis}>
-      <span>${esc(r.subtype || r.componentType)} · ${esc(r.nps || (r.largeNps ? `${r.largeNps}×${r.smallNps}` : ''))}" ${r.schedule ? `Sch ${esc(r.schedule)}` : r.classRating ? `CL ${esc(r.classRating)}` : ''}</span>
+      <span>${esc(r.subtype || r.componentType)} · ${esc(r.nps || (r.largeNps ? `${r.largeNps}×${r.smallNps}` : ''))}" ${esc(spec)}</span>
       <small>${esc(facts)}</small>
     </button>${/ELBOW|TEE|CAP|BLIND/.test(String(r.subtype || r.componentType).toUpperCase()) && iso.doc.selectedNodeId ? `<button type="button" class="iso-mini-btn iso-carve-chip" data-iso-fit-node-row="${esc(r.id)}" ${dis}>Fit @ ${esc(iso.doc.selectedNodeId)}</button>` : ''}</div>`;
   };

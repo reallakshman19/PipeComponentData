@@ -43,11 +43,16 @@ try {
     };
     const pick=async (selector,fraction=.5)=>{
       const target=loc(selector);
+      if (selector.includes('circle[data-iso-hit="node"]')) {
+        if (touch) await target.tap();
+        else await target.click();
+        return;
+      }
       const point=await target.evaluate((el,t)=>{
-        const pair=el.tagName.toLowerCase()==='line' ? [
+        const pair=[
           +el.getAttribute('x1')+(+el.getAttribute('x2')-+el.getAttribute('x1'))*t,
           +el.getAttribute('y1')+(+el.getAttribute('y2')-+el.getAttribute('y1'))*t,
-        ] : [+el.getAttribute('cx'),+el.getAttribute('cy')];
+        ];
         const p=new DOMPoint(...pair).matrixTransform(el.getScreenCTM());
         return {x:p.x,y:p.y};
       },fraction);
