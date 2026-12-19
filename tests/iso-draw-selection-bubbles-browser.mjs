@@ -104,7 +104,8 @@ try {
       if (!await loc(split).isVisible()) await press('[data-iso-hud-more]');
       await press(split);
       assert.ok(Math.abs(+await field('station').inputValue()-390)<28);
-      await cancelGesture();
+      await press('[data-iso-gesture-editor="split"] [data-iso-gesture-close]');
+      await editor('split').waitFor({state:'hidden'});
       await pick(port('N2'));
       await loc(bubble('TEE')).waitFor();
       assert.equal(await loc(bubble('length')).count(),0);

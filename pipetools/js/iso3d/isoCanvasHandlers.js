@@ -13,6 +13,7 @@ import { isoBottomTarget } from './isoRangeEditHelper.js';
 import { clearIsoCanvasAction, deleteIsoAction, isoCanvasSelection, primaryIsoAction, secondaryIsoAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { updateIsoHudDrag } from './isoBottomHud.js';
 import { bindIsoKeyboardViewport } from './isoKeyboardViewport.js';
+import { bindIsoSplitHud } from './isoSplitHud.js';
 
 export function scheduleIsoCanvasRedraw(canvasHost, getIso) {
   if (!canvasHost || canvasHost.dataset.isoRafQueued === 'true') return;
@@ -54,6 +55,7 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   canvasHost._isoDisposeKeyboardViewport = bindIsoKeyboardViewport(canvasHost.closest('[data-iso3d-workbench]'));
   const dispatch = (hit, action) => dispatchIsoCanvasCommand(state,hit,action,getIsoCanvasViewport(canvasHost),rerender);
   bindIsoBubbleActions(canvasHost,state,onMutate,rerender,()=>getIsoCanvasViewport(canvasHost));
+  bindIsoSplitHud(canvasHost,state,onMutate,rerender,()=>scheduleIsoCanvasRedraw(canvasHost,()=>state.iso3d));
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
     onDragPreview: (preview) => {
       if (preview?.kind === 'move') {

@@ -6,16 +6,10 @@ const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const line = (a,b) => `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
 
 function geometrySvg(iso, nodeProj, realMap, project) {
+  const draft = iso.gestureDraft;
+  if (draft?.kind==='split') return '';
   const drag = iso.dragPreview?.kind === 'move' ? iso.dragPreview : null;
   const plan = drag?.result ?? isoGestureGeometryPlan(iso);
-  const draft = iso.gestureDraft;
-  if (draft?.kind === 'split' && plan?.ok) {
-    const { span,station } = plan;
-    const a = nodeProj.get(span.a.id), b = nodeProj.get(span.b.id), t = station / span.lengthMm;
-    if (!a || !b) return '';
-    const x = a.x+(b.x-a.x)*t, y = a.y+(b.y-a.y)*t;
-    return `<g pointer-events="none" data-iso-gesture-split-mark><circle cx="${x}" cy="${y}" r="8" fill="#0f172a" stroke="#facc15" stroke-width="2.5"/><path d="M${x-4} ${y}h8m-4-4v8" stroke="#facc15" stroke-width="1.6"/></g>`;
-  }
   if (drag?.error) {
     const p = nodeProj.get(drag.fromNodeId);
     if (!p) return '';

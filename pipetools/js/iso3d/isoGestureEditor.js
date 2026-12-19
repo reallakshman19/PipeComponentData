@@ -13,7 +13,7 @@ import { bindIsoLengthInputs, isoResizeDescription, readIsoLengthDraft, renderIs
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const round = value => Math.round(value*1000)/1000;
 const supportKinds = ['editSupport','addSupport','removeSupport'];
-const titles = { node:'Move node', jog:'5-leg jog', length:'Edit length', split:'Split pipe', hardware:'Installed dimensions', catalog:'Change component', elbow:'Elbow geometry', branch:'Branch geometry',
+const titles = { node:'Move node', jog:'5-leg jog', length:'Edit length', hardware:'Installed dimensions', catalog:'Change component', elbow:'Elbow geometry', branch:'Branch geometry',
   editSupport:'Edit restraint', addSupport:'Add restraint', removeSupport:'Remove restraint', remove:'Delete from route' };
 
 export function openIsoCatalogGesture(state, seg, row, rerender) {
@@ -32,7 +32,6 @@ function geometrySummary(d, plan) {
   if (!plan?.ok) return plan?.error ?? 'Select a valid target.';
   if (d.kind==='node') return plan.unchanged ? 'No changes' : `${plan.movedCount} node(s) move`;
   if (d.kind==='jog') return `${round(plan.originalLengthMm)} → ${round(plan.newLengthMm)} mm · 4 bends`;
-  if (d.kind==='split') return `${round(plan.station)} mm + ${round(plan.after)} mm · one new node`;
   if (d.kind==='elbow') return `${round(plan.old)} → ${round(plan.radius)} mm radius · ${plan.shiftedNodes ?? 0} tangent ports move`;
   if (d.kind==='branch') return `${plan.shiftedNodes} branch node(s) move · run stays fixed`;
   if (d.kind==='remove') {
@@ -53,11 +52,6 @@ export function renderIsoGestureEditor(iso, moreButton) {
   const summary = `<output data-iso-gesture-summary aria-live="polite">${esc(geometrySummary(d,plan))}</output>`;
   const apply = `<button type="submit" class="iso-apply-btn" data-iso-gesture-apply ${!plan?.ok || plan.unchanged?'disabled':''}>${d.kind==='remove'?'Apply route change':'Apply'}</button>`;
   const controls = `<div class="iso-hud-actions"><button type="button" class="iso-mini-btn" data-iso-gesture-close>Cancel</button>${moreButton}</div>`;
-  if (d.kind==='split') return `<form class="iso-gesture-editor iso-hud-split" novalidate data-iso-gesture-editor="split">
-    <strong>Split pipe · ${esc(d.id)}</strong>
-    ${numeric(`Station from ${esc(span?.seg.startNodeId ?? 'start')} (mm)`,'station',d.station)}
-    ${summary}${apply}${controls}
-  </form>`;
   return `<form class="iso-sheet iso-gesture-editor" novalidate data-iso-gesture-editor="${d.kind}" ${support ? `data-iso-support-sheet="${esc(d.id)}"` : ''}>
     <div class="iso-drawer-head"><strong>${d.inspection?'Fitting properties':titles[d.kind]} · ${esc(d.id)}</strong>${controls}</div>
     ${support ? renderIsoSupportGesture(iso,d,esc) : `<div class="iso-form-grid">
@@ -143,6 +137,6 @@ export function bindIsoGestureEditor(slot, state, commit, rerender, redraw) {
     if (!committed.ok) { form.querySelector('[data-iso-gesture-error]').textContent=committed.error; return; }
     if (d.row) state.iso3d = rememberIsoCatalogChoice(iso,result.span.seg.type,{ subtype:getRowSubtype(d.row), placedSubtype:getRowSubtype(d.row), classRating:d.row.classRating, pressureRating:d.row.pressureRating });
     commit(committed.doc, d.kind==='length' ? `Resized ${d.id} to ${result.newLen} mm`
-      : `${titles[d.kind]} · ${d.id}${result.splitNodeId ? ` · created ${result.splitNodeId}` : ''}`);
+      : `${titles[d.kind]} · ${d.id}`);
   });
 }

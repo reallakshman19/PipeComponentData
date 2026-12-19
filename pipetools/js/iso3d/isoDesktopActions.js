@@ -82,7 +82,7 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
   });
 
   canvasHost.addEventListener('wheel', (e) => {
-    if (e.target?.closest?.('.iso-hud-select')) return;
+    if (e.target?.closest?.('.iso-hud-select, .iso-split-hud')) return;
     e.preventDefault();
     const { iso } = getCtx();
     const factor = e.deltaY < 0 ? 1.12 : 0.89;

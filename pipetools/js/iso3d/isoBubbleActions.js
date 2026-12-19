@@ -82,7 +82,7 @@ export function bindIsoBubbleActions(canvas,state,onMutate,rerender,view) {
   // Touch activation stays reliable immediately after a captured canvas drag.
   let touchStart;
   layer.addEventListener('touchstart',event=>{
-    const button=event.target.closest('button:not([data-iso-bubble="pipe"])');
+    const button=event.target.closest('button:not([data-iso-bubble="pipe"], [data-iso-split-handle])');
     if (event.touches.length!==1 || !button) { touchStart=null; return; }
     const {identifier,clientX,clientY}=event.changedTouches[0];
     touchStart={button,identifier,clientX,clientY};
@@ -96,7 +96,8 @@ export function bindIsoBubbleActions(canvas,state,onMutate,rerender,view) {
         Math.hypot(touch.clientX-start.clientX,touch.clientY-start.clientY)>8 ||
         !start.button.contains(layer.ownerDocument.elementFromPoint(touch.clientX,touch.clientY))) return;
     event.preventDefault();
-    activate(start.button,false);
+    if (start.button.closest('.iso-split-hud')) start.button.click();
+    else activate(start.button,false);
   },{passive:false});
   canvas.addEventListener('pointerdown',event=>{
     if (canvas._isoBubbleMenu && !event.target.closest('[data-iso-node-bubbles]')) {

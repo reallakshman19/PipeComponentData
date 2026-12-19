@@ -26,12 +26,19 @@ export function planIsoNodeMove(doc, nodeId, to) {
   return moveIsoNodeRigid(doc, nodeId, to, { moveClosure:closure });
 }
 
+export const isoSplitClearanceMm = length => Math.max(1,.02 * length);
+
+export function isoSplitStationError(span,station) {
+  if (!span || isRigidIsoSegment(span.seg) || span.seg.meta?.arc) return 'Only straight pipe can be split.';
+  const clearance=isoSplitClearanceMm(span.lengthMm);
+  return Number.isFinite(station) && station>clearance && span.lengthMm-station>clearance
+    ? null : 'Choose a station clear of both pipe ends.';
+}
+
 export function planIsoSplit(doc, id, station) {
   const span = isoStraightSpan(doc, id);
-  if (!span || isRigidIsoSegment(span.seg) || span.seg.meta?.arc) return blocked('Only straight pipe can be split.');
-  if (!Number.isFinite(station) || station <= Math.max(1, .02 * span.lengthMm) || span.lengthMm - station <= Math.max(1, .02 * span.lengthMm)) {
-    return blocked('Choose a station clear of both pipe ends.');
-  }
+  const error=isoSplitStationError(span,station);
+  if (error) return blocked(error);
   return { ok:true, ...splitSegmentAtFraction(doc, id, station / span.lengthMm), station, after:span.lengthMm - station };
 }
 

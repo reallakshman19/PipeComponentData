@@ -11,6 +11,7 @@ import { renderIsoRangeBarHtml } from '../pipetools/js/iso3d/isoThumbControls.js
 import { isoBottomHudContext, renderIsoBottomHud } from '../pipetools/js/iso3d/isoBottomHud.js';
 import { renderIsoStepperBarHtml } from '../pipetools/js/iso3d/isoStepperBar.js';
 import { isoGestureGeometryPlan } from '../pipetools/js/iso3d/isoGestureGeometryPlan.js';
+import { isoSplitPreview, readIsoSplitDistance, splitStationAtPoint } from '../pipetools/js/iso3d/isoSplitPreview.js';
 import { renderIsoEditDrawerHtml } from '../pipetools/js/iso3d/isoEditDrawer.js';
 import { renderProcessSheetHtml } from '../pipetools/js/iso3d/isoSheets.js';
 import { segmentBodyAndGlyphSvg } from '../pipetools/js/iso3d/isoSymbols.js';
@@ -210,10 +211,9 @@ test('the HUD gives a gesture draft one panel and keeps route actions bound to t
   const double=applyIsoCanvasAction(state,pipe,secondaryIsoAction(state,pipe));
   assert.equal(isoBottomHudContext(single).mode,'selection');
   assert.match(renderIsoBottomHud(ruler),/Edit length · S1[\s\S]+value="20726"/);
-  assert.match(renderIsoBottomHud(double),/Split pipe · S1[\s\S]+value="5181.5"/);
-  assert.match(renderIsoBottomHud(double),/iso-hud-split/);
-  assert.doesNotMatch(renderIsoBottomHud(double),/iso-form-grid/);
-  assert.doesNotMatch(renderIsoBottomHud(double),/data-iso-add-leg|data-iso-stepper-bar|Edit length/);
+  assert.equal(isoBottomHudContext(double).mode,'canvas-picker');
+  assert.equal(renderIsoBottomHud(double),'');
+  assert.equal(isoSplitPreview(double).input,'5181.5');
   const stale={...double,doc:{...double.doc,segments:[...double.doc.segments]}};
   assert.equal(isoBottomHudContext(stale).mode,'selection');
   assert.doesNotMatch(renderIsoBottomHud(stale),/data-iso-gesture-editor/);
@@ -231,6 +231,34 @@ test('the HUD gives a gesture draft one panel and keeps route actions bound to t
   assert.match(renderIsoBottomHud(route),/data-iso-hud-undo/);
   assert.doesNotMatch(renderIsoBottomHud(route),/data-iso-len-slider|data-iso-gesture-editor/);
   assert.match(renderIsoBottomHud({...route,hudMoreKey:isoBottomHudContext(route).key}),/data-iso-len-slider/);
+});
+
+test('split preview projects along the pipe, reverses the distance datum and commits only valid stations',()=>{
+  const doc=layIsoPipe(1000);
+  doc.segments[0].meta={...doc.segments[0].meta,rating:'600',lineNo:'L-100'};
+  const original={...createInitialIso3dState(),editMode:true,doc};
+  const picked=applyIsoCanvasAction(original,{kind:'segment',seg:original.doc.segments[0],t:.3},'split');
+  const initial=isoSplitPreview(picked);
+  const fromEnd={...initial.draft,splitFromEnd:true};
+  assert.deepEqual([initial.input,isoSplitPreview({...picked,gestureDraft:fromEnd}).input],['300','700']);
+  const precise=readIsoSplitDistance(fromEnd,1000,'456.125');
+  assert.equal(isoSplitPreview({...picked,gestureDraft:precise}).station,543.875);
+  const a={x:0,y:0}, b={x:80,y:60};
+  assert.equal(splitStationAtPoint(a,b,{x:55,y:10},1000),500);
+  assert.equal(splitStationAtPoint(a,b,{x:140,y:130},1000),979.999);
+  assert.equal(splitStationAtPoint(a,{x:1,y:1},{x:140,y:130},1000),null);
+  for (const text of ['','0','1001','abc']) {
+    const invalid=isoSplitPreview({...picked,gestureDraft:readIsoSplitDistance(fromEnd,1000,text)});
+    assert.ok(invalid.error);
+    assert.equal(planIsoSplit(picked.doc,'S1',invalid.station).ok,false);
+  }
+  const split=planIsoSplit(picked.doc,'S1',Number(precise.station));
+  assert.ok(split.ok);
+  assert.equal(split.doc.nodes.at(-1).x,543.875);
+  assert.equal(split.doc.history.past.length,picked.doc.history.past.length+1);
+  assert.deepEqual(split.doc.segments.map(seg=>seg.meta),[picked.doc.segments[0].meta,picked.doc.segments[0].meta]);
+  assert.deepEqual(undoIsoDoc(split.doc).segments,picked.doc.segments);
+  assert.equal(isoSplitPreview({...picked,editMode:false}),null);
 });
 
 test('automatic axis extends the most recent leg with its sign and respects explicit directions',()=>{

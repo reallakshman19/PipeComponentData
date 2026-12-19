@@ -19,7 +19,7 @@ export function isoBottomHudContext(iso) {
   const hit = iso.gestureContext ?? isoCanvasSelection(iso);
   const id = hit.node?.id ?? hit.seg?.id;
   const placement = currentIsoPlacement(iso);
-  if (placement?.compact || gestureDraftIsCurrent(iso) && iso.gestureDraft.compact) {
+  if (placement?.compact || gestureDraftIsCurrent(iso) && (iso.gestureDraft.compact || iso.gestureDraft.kind==='split')) {
     return { mode:'canvas-picker',hit,key:`canvas-picker:${id}` };
   }
   if (placement) return { mode:'placement',hit,key:`placement:${placement.segmentId ?? placement.nodeId}:${placement.type}` };
@@ -64,7 +64,7 @@ function renderMore(iso,{mode,hit},primary) {
   const target = isoBottomTarget(iso);
   const direction = mode==='tool' && !target.segment && !(target.tool==='FLANGE' && isoValveFace(iso.doc,target.node?.id))
     ? `<div class="iso-range-inputs">${renderIsoRouteDirection(iso)}</div>` : '';
-  const stepper = iso.gestureDraft?.kind==='split' ? '' : renderIsoStepperBarHtml(iso);
+  const stepper = renderIsoStepperBarHtml(iso);
   return `<div class="iso-hud-more-panel" data-iso-detail-kind="${mode}" id="iso-hud-more-panel" aria-label="${mode==='actions'?'Context actions':'Tool details'}">
     ${commands.length || extra ? `<div class="iso-hud-actions">${commands.map(([action,label])=>command(action,label)).join('')}${extra}</div>`:''}
     ${route}${direction}${stepper}</div>`;

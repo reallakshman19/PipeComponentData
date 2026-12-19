@@ -201,7 +201,28 @@ export async function assertDocked(page, selector) {
   assert.deepEqual(layout,{scrollY:0,overflow:0,clipped:[]});
 }
 
-async function exerciseSplitHud(page,out,width,touch) {
+async function dragSplitPoint(page,point,touch) {
+  const marker=page.locator('[data-iso-split-handle]');
+  await marker.waitFor();
+  const box=await marker.boundingBox(), start={x:box.x+box.width/2,y:box.y+box.height/2};
+  assert.equal(await marker.evaluate((handle,{x,y})=>handle.contains(document.elementFromPoint(x,y)),start),true,
+    'The split handle must stay exposed during the preview');
+  if (!touch) {
+    await page.mouse.move(start.x,start.y);
+    await page.mouse.down();
+    await page.mouse.move(point.x,point.y,{steps:6});
+    await page.mouse.up();
+    return;
+  }
+  const cdp=await page.context().newCDPSession(page);
+  const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  await send('touchStart',[start]);
+  for (let i=1;i<=6;i++) await send('touchMove',[{x:start.x+(point.x-start.x)*i/6,y:start.y+(point.y-start.y)*i/6}]);
+  await send('touchEnd',[]);
+  await cdp.detach();
+}
+
+export async function exerciseSplitHud(page,out,width,touch) {
   const press = selector=>pressIsoControl(page,selector,touch);
   const form = page.locator('[data-iso-gesture-editor="split"]');
   const field = form.locator('[data-iso-gesture-field="station"]');
@@ -217,12 +238,30 @@ async function exerciseSplitHud(page,out,width,touch) {
   await form.getByText('Split pipe · S1').waitFor();
   const splitControls = '[data-iso-gesture-editor="split"] :is(input,output,button)';
   await assertDocked(page,splitControls);
-  await press('[data-iso-hud-more]');
-  assert.equal(await page.locator('.iso-hud-more-panel [data-iso-canvas-command="spec"]').count(),1);
-  assert.equal(await page.locator('.iso-hud-more-panel .iso-stepper-bar').count(),0);
-  await assertDocked(page,`${splitControls}, .iso-hud-more-panel button`);
+  assert.equal(await page.locator('[data-iso-bottom-hud] [data-iso-gesture-editor="split"]').count(),0);
   const canvas = await page.locator(drawing).boundingBox();
-  assert.ok(canvas.height >= (width===844 ? 50 : 96),`Split More left only ${canvas.height}px for the drawing at ${width}px`);
+  const card=await form.boundingBox();
+  assert.ok(card.x>=canvas.x && card.y>=canvas.y && card.x+card.width<=canvas.x+canvas.width+.5 && card.y+card.height<=canvas.y+canvas.height+.5);
+  const start=Number(await field.inputValue());
+  const fraction=.7;
+  const point=await page.locator('#iso3d-svg [data-seg-id="S1"] line').first().evaluate((line,t)=>{
+    const p=line.getPointAtLength(line.getTotalLength()*t).matrixTransform(line.getScreenCTM());
+    return {x:p.x,y:p.y};
+  },fraction);
+  await dragSplitPoint(page,point,touch);
+  const moved=Number(await field.inputValue());
+  assert.ok(Math.abs(moved-2695.2*fraction)<35,`Split dragged from ${start} to ${moved} mm`);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const marker=await page.locator('[data-iso-split-handle]').boundingBox();
+  await press('[data-iso-split-flip]');
+  const endId=before.segments.find(seg=>seg.id==='S1').endNodeId;
+  await form.getByText(`From ${endId} (mm)`,{exact:true}).waitFor();
+  assert.ok(Math.abs(Number(await field.inputValue())+moved-2695.2)<.002);
+  const flipped=await page.locator('[data-iso-split-handle]').boundingBox();
+  assert.ok(Math.hypot(flipped.x-marker.x,flipped.y-marker.y)<1,'Flip end must keep the split point fixed');
+  await press('[data-iso-split-midpoint]');
+  assert.equal(await field.inputValue(),'1347.6');
+  await press('[data-iso-split-flip]');
   await page.screenshot({path:path.join(out,`iso-hud-split-${width}.png`)});
   if (touch) await field.tap();
   else await field.click();
@@ -230,8 +269,8 @@ async function exerciseSplitHud(page,out,width,touch) {
   await field.fill('0');
   assert.equal(await apply.isDisabled(),true);
   await field.press('ControlOrMeta+a');
-  await page.keyboard.type('1000');
-  assert.match(await form.locator('output').textContent(),/1000 mm.*1695.2 mm.*one new node/);
+  await page.keyboard.type('1000.125');
+  assert.match(await form.locator('output').textContent(),/1000.125 mm.*1695.075 mm.*one new node/);
   assert.deepEqual((await savedSketch(page)).nodes,before.nodes);
   if (width===390) {
     const viewport = page.viewportSize();
@@ -245,8 +284,16 @@ async function exerciseSplitHud(page,out,width,touch) {
     await press('[data-iso-gesture-apply]');
   }
   await form.waitFor({state:'detached'});
-  assert.equal((await savedSketch(page)).nodes.length,before.nodes.length+1);
+  const after=await savedSketch(page);
+  assert.equal(after.nodes.length,before.nodes.length+1);
+  const original=before.segments.find(seg=>seg.id==='S1');
+  const a=before.nodes.find(node=>node.id===original.startNodeId), b=before.nodes.find(node=>node.id===original.endNodeId);
+  const added=after.nodes.find(node=>!before.nodes.some(old=>old.id===node.id));
+  const expected=['x','y','z'].map(axis=>a[axis]+(b[axis]-a[axis])*1000.125/2695.2);
+  assert.ok(Math.hypot(...['x','y','z'].map((axis,i)=>added[axis]-expected[i]))<.001);
+  assert.equal(after.segments.length,before.segments.length+1);
   await press('[data-iso-action="undo"]');
   await banner(page,'Undone last edit');
   assert.deepEqual((await savedSketch(page)).nodes,before.nodes);
+  assert.deepEqual((await savedSketch(page)).segments,before.segments);
 }
