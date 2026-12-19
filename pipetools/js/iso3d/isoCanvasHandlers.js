@@ -103,9 +103,9 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
       scheduleIsoCanvasRedraw(canvasHost, () => state.iso3d);
     },
     onSelect: hit => {
-      if (!hit.node && !hit.seg) return;
+      if (['result','nodeResult'].includes(hit.kind) || !hit.node && !hit.seg) return;
       const current = isoCanvasSelection(state.iso3d);
-      if (hit.seg?.id === current.seg?.id && hit.node?.id === current.node?.id) return;
+      if (!state.iso3d.gestureReadout?.mode && hit.seg?.id === current.seg?.id && hit.node?.id === current.node?.id) return;
       state.iso3d = selectIsoCanvasTarget(state.iso3d,hit);
       rerender();
     },

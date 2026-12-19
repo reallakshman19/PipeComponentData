@@ -7,7 +7,7 @@ import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoCanvasStage, scheduleIsoCanvasRedraw } from './isoCanvasHandlers.js';
 import { scheduleIsoLivePreview, disposeIso3dWorker, invalidateIsoResults } from './isoSolveJob.js';
-import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { mountAndBindIsoSpecDrawer, renderIsoSpecDrawerHtml } from './isoSpecPickerDrawer.js';
 import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
 import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from './isoSheets.js';
@@ -21,6 +21,7 @@ import { normalizeIsoSelection, selectedIsoSegment } from './isoSelection.js';
 import { isoCatalogTarget } from './isoCatalogContext.js';
 import { isIsoModelTableOpen, renderIsoModelTable } from './isoModelTable.js';
 import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
+import { bindIsoInspectorLayout, isoInspectorShellHtml } from './isoInspectorLayout.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function disposeIso3d(state) {
@@ -85,7 +86,10 @@ function shellSkeletonHtml() {
       <div class="iso-drawing-stage">
         <div data-iso-hud-slot></div>
         <div data-iso-readouts></div>
-        <div class="iso-canvas-host" id="iso3d-canvas-host" tabindex="0"><div class="iso-hover-tip" data-iso-hover-tip hidden></div><div class="iso-canvas-hud iso-node-bubbles" data-iso-node-bubbles hidden></div></div>
+        <div class="iso-canvas-host" id="iso3d-canvas-host" tabindex="0">
+          <div class="iso-view-note" data-iso-view-note><span><strong>View mode</strong> · Properties are read-only</span><button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enter Edit</button></div>
+          <div class="iso-hover-tip" data-iso-hover-tip hidden></div><div class="iso-canvas-hud iso-node-bubbles" data-iso-node-bubbles hidden></div>
+        </div>
         <section class="iso-bottom-hud" data-iso-bottom-hud aria-label="Drawing actions">
           <div class="iso-hud-body" data-iso-hud-body></div>
           <output class="iso-hud-drag" data-iso-hud-drag hidden></output>
@@ -93,12 +97,7 @@ function shellSkeletonHtml() {
         </section>
       </div>
     </div>
-    <aside class="iso-side-col" aria-label="Drawing inspector">
-      <div class="iso-panel-controls" data-iso-panel-controls></div>
-      <div class="iso-drawer-tabs" role="tablist" aria-label="3D Iso Draw drawers" data-iso-drawer-tabs></div>
-      <div class="iso-drawer-host" id="iso-inspector-panel" data-iso-drawer-host hidden></div>
-      <section class="iso-drawer-host iso-desktop-details" data-iso-detail-panel aria-label="Tool details" hidden></section>
-    </aside>
+    ${isoInspectorShellHtml()}
     <aside id="iso-model-table" class="iso-model-table" data-iso-model-table aria-label="Model and inputs table" hidden></aside>
   </div>`;
 }
@@ -136,11 +135,12 @@ export function renderIso3dMain(state, actions) {
   workbench.dataset.isoDrawerOpen=String(Boolean(drawer));
   const seg = selectedIsoSegment(iso.doc);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
+  host.querySelector('[data-iso-view-note]').hidden=iso.editMode===true;
   const hudSlot = host.querySelector('[data-iso-hud-slot]');
   hudSlot.innerHTML = renderIsoCanvasHudHtml(iso,isIsoModelTableOpen(host));
   const readouts = host.querySelector('[data-iso-readouts]');
   readouts.innerHTML = renderIsoOverlayReadouts(iso);
-  bindIsoOverlayReadouts(readouts,state,rerender,()=>getIsoCanvasViewport(canvasHost));
+  bindIsoOverlayReadouts(readouts,state,rerender,canvasHost);
   canvasHost._isoProj = renderIsoCanvasSvg(canvasHost, iso);
 
   const hud=host.querySelector('[data-iso-bottom-hud]'), body=hud.querySelector('[data-iso-hud-body]');
@@ -176,10 +176,13 @@ export function renderIso3dMain(state, actions) {
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
   const prevDrawerScroll = drawerHost.scrollTop;
   const openedMatches = drawerHost.querySelector('[data-iso-catalog-more][open]')?.dataset.isoCatalogMore;
+  const openStresses = Boolean(drawerHost.querySelector('[data-iso-stress-list][open]'));
   drawerHost.hidden = !drawer;
   drawerHost.innerHTML = drawerHtml(viewIso);
   const matches = drawerHost.querySelector('[data-iso-catalog-more]');
   if (matches && matches.dataset.isoCatalogMore===openedMatches) matches.open = true;
+  const stressList = drawerHost.querySelector('[data-iso-stress-list]');
+  if (stressList) stressList.open = openStresses;
 
   bindIsoStageControls(host, state, rerender);
   if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => isoCatalogTarget(state.iso3d), onMutate, rerender);
@@ -188,6 +191,7 @@ export function renderIso3dMain(state, actions) {
   if (drawer === 'settings') bindIsoGestureSettings(host,state,rerender);
   if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender);
   drawerHost.scrollTop = prevDrawerScroll;
+  bindIsoInspectorLayout(workbench,drawer);
   renderIsoModelTable(host,state,onMutate,rerender);
   restoreIsoInput(host, focus);
 }

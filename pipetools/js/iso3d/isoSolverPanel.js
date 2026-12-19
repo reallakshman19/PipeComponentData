@@ -6,10 +6,10 @@ import { ISO3D_UI_SOLVER_MODES } from './isoUiModes.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
 import { downloadIsoExchange } from './isoExchangeDownload.js';
 import { cancelIsoSolveJob, startIsoSolveJob, invalidateIsoResults } from './isoSolveJob.js';
-import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
 import { pressurePillHtml } from './isoPressureCheckView.js';
 import { closeIsoDrawer, openIsoDrawer } from './isoPresentation.js';
-import { selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
+import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,7 +86,7 @@ export function renderIsoSolverPanelHtml(iso) {
         <table><caption>Support on pipe · signed global axes</caption><thead><tr><th>Node</th><th>Fx (N)</th><th>Fy (N)</th><th>Fz (N)</th><th>Mx (N·m)</th><th>My (N·m)</th><th>Mz (N·m)</th></tr></thead><tbody>
         ${reactions.map(([nid, r]) => `<tr><td>${esc(nid)}</td><td>${r[0].toFixed(0)}</td><td>${r[1].toFixed(0)}</td><td>${r[2].toFixed(0)}</td><td>${(r[3] / 1000).toFixed(1)}</td><td>${(r[4] / 1000).toFixed(1)}</td><td>${(r[5] / 1000).toFixed(1)}</td></tr>`).join('')}
         </tbody></table></div>` : ''}
-      ${segRows.length ? `<details class="iso-warns-details"><summary>Segment Stresses (${segRows.length})</summary><div class="iso-reactions"><table><thead><tr><th>Seg</th><th>Stress (MPa)</th><th>Ratio</th></tr></thead><tbody>${segRows.map(([sid, st]) => `<tr data-iso-pick-seg="${esc(sid)}" tabindex="0" class="${res.governingSegmentId === sid ? 'is-gov' : ''}${iso.doc.selectedSegmentId === sid ? ' is-picked' : ''}"><td>${esc(sid)}${st.peakStressMemberId||st.peakRatioMemberId?' (arc peaks)':''}</td><td>${st.stressMPa?.toFixed(2) ?? '—'}</td><td>${st.ratio != null ? st.ratio.toFixed(3) : '—'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+      ${segRows.length ? `<details class="iso-warns-details" data-iso-stress-list><summary>Segment Stresses (${segRows.length})</summary><div class="iso-reactions"><table><thead><tr><th>Seg</th><th>Stress (MPa)</th><th>Ratio</th></tr></thead><tbody>${segRows.map(([sid, st]) => `<tr ${fresh?`data-iso-pick-seg="${esc(sid)}" tabindex="0"`:''} class="${res.governingSegmentId === sid ? 'is-gov' : ''}${iso.doc.selectedSegmentId === sid ? ' is-picked' : ''}"><td>${esc(sid)}${st.peakStressMemberId||st.peakRatioMemberId?' (arc peaks)':''}</td><td>${st.stressMPa?.toFixed(2) ?? '—'}</td><td>${st.ratio != null ? st.ratio.toFixed(3) : '—'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
       ${res.warnings?.length ? `<details class="iso-warns-details"><summary>Solver Notes (${res.warnings.length})</summary>${res.warnings.map((w) => `<p>${esc(w)}</p>`).join('')}</details>` : ''}
     </div>` : ''}
 
@@ -158,10 +158,23 @@ export function bindIsoSolverPanel(host, state, rerender) {
     };
     flexAnimId = requestAnimationFrame(step);
   });
-  host.querySelectorAll('[data-iso-pick-seg]').forEach((row) => row.addEventListener('click', () => {
-    const seg = state.iso3d.doc.segments.find(s=>s.id===row.dataset.isoPickSeg);
-    if (seg) { state.iso3d = selectIsoCanvasTarget(state.iso3d,{kind:'segment',seg}); rerender(); }
-  }));
+  host.querySelectorAll('[data-iso-pick-seg]').forEach(row => {
+    const inspect = () => {
+      const iso=state.iso3d, seg=iso.doc.segments.find(s=>s.id===row.dataset.isoPickSeg);
+      if (!seg || iso.job?.status!=='DONE' || !iso.job.result?.ok) return;
+      const canvas=host.querySelector('#iso3d-canvas-host');
+      canvas?._isoCancelPointer?.();
+      state.iso3d=applyIsoCanvasAction(iso,{kind:'result',seg,mode:'stress'},'result',getIsoCanvasViewport(canvas));
+      rerender();
+      [...host.querySelectorAll('[data-iso-pick-seg]')].find(item=>item.dataset.isoPickSeg===seg.id)?.focus({preventScroll:true});
+    };
+    row.addEventListener('click',inspect);
+    row.addEventListener('keydown',event=>{
+      if (!['Enter',' '].includes(event.key)) return;
+      event.preventDefault();
+      inspect();
+    });
+  });
   host.querySelectorAll('[data-iso-fix]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.isoFix;

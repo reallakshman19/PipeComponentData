@@ -3,7 +3,7 @@ import { isoRouteCommandDraft } from './isoRouteCommandHud.js';
 import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { isRigidIsoSegment } from '../../../src/iso3d/isoGeometryActions.js';
 import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
-import { resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
+import { isoResultReadout, readoutMode } from './isoResultReadout.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { openIsoDrawer } from './isoPresentation.js';
@@ -13,7 +13,6 @@ import { previewRangeInput } from './isoRangeEditHelper.js';
 const hardware = seg => ['VALVE','FLANGE','REDUCER'].includes(seg?.type) && !seg.meta?.terminalKind;
 const editablePipe = seg => seg && !isRigidIsoSegment(seg) && !seg.meta?.arc;
 const round = value => Math.round(value * 1000) / 1000;
-const readoutMode = mode => ['temp','pressure'].includes(mode) ? 'process' : 'solver';
 
 export function isoCtrlDragNode(iso,hit,{ctrlKey,pointerType,button}) {
   if (!iso.editMode || !ctrlKey || pointerType!=='mouse' || button!==0) return null;
@@ -33,7 +32,7 @@ export function isoCanvasSelection(iso) {
 
 export function clearIsoCanvasAction(iso) {
   return { ...iso, gestureDraft:null, gestureContext:null, gestureSupport:null, extendNodeId:null, bubbleHandleHidden:false,
-    gestureReadout:null, gestureDimensions:null, gestureJunction:null, gestureStation:null, supportGapDraft:null, dragPreview:null, reroutePreview:null,
+    gestureReadout:null, peakFocus:null, gestureDimensions:null, gestureJunction:null, gestureStation:null, supportGapDraft:null, dragPreview:null, reroutePreview:null,
     supportProposal:null, placementDraft:null, designationDraft:null, processPick:null, drawToolArmed:false, hudMoreKey:null, endpointPicker:null };
 }
 
@@ -90,15 +89,9 @@ export function applyIsoCanvasAction(iso, hit, action, view) {
     const detail = iso.editMode && editablePipe(seg) ? 'length' : iso.editMode && hardware(seg) ? 'hardware' : 'spec';
     return { ...next, gestureReadout:{ id,readout,action:detail,label:detail==='length'?'Length':detail==='hardware'?'Installed dimensions':'Properties' } };
   }
-  if (action === 'result') {
-    const solve = iso.job?.status === 'DONE' && iso.job.result?.ok ? iso.job.result : null;
-    const mode = hit.mode ?? iso.overlay?.colorMode ?? 'stress';
-    const value = hit.seg ? resolveSegmentOverlayInfo(hit.seg,iso.doc,solve,mode,null,iso.solverConfig).readout : '';
-    const disp = hit.node && solve?.nodeDisplacements?.[id];
-    const force = hit.node && solve?.nodeReactions?.[id];
-    const readout = value || (mode === 'reaction' && Array.isArray(force) ? `Force ${force.slice(0,3).map(round).join(', ')} N` : disp ? `Displacement ${disp.map(round).join(', ')} mm` : 'No calculated result');
-    const loadCase = solve?.governingCaseId ?? solve?.caseId;
-    return { ...next, gestureReadout:{ id, mode, readout, loadCase, action:readoutMode(mode) } };
+  if (action === 'result') return { ...next, gestureReadout:isoResultReadout(iso,hit) };
+  if (['solver','process'].includes(action) && ['result','nodeResult'].includes(hit.kind)) {
+    return openIsoDrawer({ ...next, gestureReadout:isoResultReadout(iso,hit) },action);
   }
   if (action === 'context') return { ...next, gestureContext:contextTarget(iso,hit) };
   if (action === 'inspect') return next;
@@ -138,12 +131,12 @@ function isArmedPlacementTarget(iso, hit) {
 export function primaryIsoAction(iso, hit) {
   if (hit.kind==='overlap') return 'context';
   if (hit.kind==='canvas') return 'clear';
+  if (['result','nodeResult'].includes(hit.kind)) return 'result';
   if (iso.editMode && hit.node && iso.toolMode === 'DRAW') return 'extend';
   if (iso.editMode && iso.toolMode === 'SUPPORT') {
     if (!hit.node) return 'inspect';
     return isoSupportPresentation(hit.node).kind === 'FREE' ? 'addSupport' : 'editSupport';
   }
-  if (['result','nodeResult'].includes(hit.kind)) return 'result';
   if (hit.kind==='length') return 'dimension';
   if (isArmedPlacementTarget(iso,hit)) return 'place';
   if (!iso.editMode) return hit.kind==='support' ? 'inspectSupport' : 'inspect';
@@ -158,9 +151,9 @@ export function primaryIsoAction(iso, hit) {
 export function secondaryIsoAction(iso, hit) {
   if (hit.kind==='overlap') return 'context';
   if (hit.kind==='canvas') return 'fit';
+  if (['result','nodeResult'].includes(hit.kind)) return readoutMode(hit.mode ?? iso.overlay?.colorMode);
   if (iso.editMode && hit.node && iso.toolMode === 'DRAW') return 'extend';
   if (iso.editMode && hit.node && iso.toolMode === 'SUPPORT') return 'addSupport';
-  if (['result','nodeResult'].includes(hit.kind)) return readoutMode(hit.mode ?? iso.overlay?.colorMode);
   if (isArmedPlacementTarget(iso,hit)) return 'place';
   if (!iso.editMode) return hit.node ? 'inspectSupport' : 'inspect';
   if (hit.kind==='junction') return 'branch';
@@ -172,7 +165,7 @@ export function secondaryIsoAction(iso, hit) {
 
 export function deleteIsoAction(iso) {
   const hit = isoCanvasSelection(iso);
-  if (!iso.editMode || hit.kind === 'canvas') return iso;
+  if (!iso.editMode || hit.kind === 'canvas' || iso.gestureReadout?.mode) return iso;
   if (hit.kind === 'overlap') return applyIsoCanvasAction(iso,hit,'context');
   if (hit.kind === 'support') return applyIsoCanvasAction(iso,hit,'removeSupport');
   if (hit.node && iso.doc.segments.some(s=>s.startNodeId===hit.node.id||s.endNodeId===hit.node.id)) {

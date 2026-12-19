@@ -12,6 +12,7 @@ import { junctionSymbolSvg, segmentBodyAndGlyphSvg, renderIsoNodeSupportGlyph } 
 import { renderIsoCanvasLabels } from './isoCanvasLabels.js';
 import { renderIsoPlacementSvg } from './isoPlacementSvg.js';
 import { renderIsoNodeBubbles } from './isoNodeBubbles.js';
+import { renderIsoPeakMarker } from './isoPeakMarker.js';
 import { renderIsoGestureMarks } from './isoGestureMarks.js';
 import { drawingAxis, drawingDirection, drawingSide } from '../../../src/iso3d/isoDrawingAxes.js';
 
@@ -24,17 +25,6 @@ export function getIsoCanvasViewport(svgHost) {
   const rect = svgHost?.getBoundingClientRect?.();
   if (!rect || rect.width < 40 || rect.height < 40) return DEFAULT_VIEW;
   return { width: Math.round(rect.width), height: Math.round(rect.height) };
-}
-
-function stressColor(ratio, stressMPa, hasSpecs, heatmapOn) {
-  if (!hasSpecs) return 'var(--iso-warn, #f59e0b)';
-  if (!heatmapOn || (ratio == null && stressMPa == null)) return 'var(--iso-pipe, #38bdf8)';
-  if (ratio == null) return 'var(--iso-warn, #f59e0b)';
-  const r = ratio;
-  if (r > 1) return '#f43f5e';
-  if (r > 0.75) return 'var(--iso-warn, #f59e0b)';
-  if (r > 0.4) return '#10b981';
-  return '#0ea5e9';
 }
 
 function renderGrid(camera, basis, view, nodes) {
@@ -193,6 +183,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   }
   svg.setAttribute('viewBox', `0 0 ${view.width} ${view.height}`);
   svg.setAttribute('data-iso-up-axis', up);
-  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${placementSvg}<g class="iso-scene-labels" pointer-events="none">${renderIsoCanvasLabels(labels, view, [...nodeProj.values()])}</g>${rubberSvg}${renderTriad(basis, view, up)}`;
-  return { nodeProj, segProj, view };
+  const projection = { nodeProj, segProj, view, renderNodes };
+  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${placementSvg}${renderIsoPeakMarker(isoState,projection)}<g class="iso-scene-labels" pointer-events="none">${renderIsoCanvasLabels(labels, view, [...nodeProj.values()])}</g>${rubberSvg}${renderTriad(basis, view, up)}`;
+  return projection;
 }

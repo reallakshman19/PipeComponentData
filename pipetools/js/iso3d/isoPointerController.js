@@ -48,7 +48,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
 
   host.addEventListener('pointerdown', event => {
     const pipeButton=event.target?.closest?.('[data-iso-bubble="pipe"]');
-    if (!pipeButton && event.target?.closest?.('.iso-canvas-hud') || event.button > 2) return;
+    if (!pipeButton && event.target?.closest?.('.iso-canvas-hud, [data-iso-view-note]') || event.button > 2) return;
     const h = hitAtCanvasEvent(host, getCtx, event);
     if (!h) return;
     const { hit, ctx:{ iso } } = h;
@@ -70,7 +70,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     const pointPick=handlers.isPointPickActive?.();
     const routeNode = pointPick ? null : isoCtrlDragNode(iso,hit,event);
     if (routeNode) { event.preventDefault(); clearTap(); }
-    const drawing = iso.editMode && iso.toolMode === 'DRAW';
+    const drawing = iso.editMode && iso.toolMode === 'DRAW' && !['result','nodeResult'].includes(hit.kind);
     const mode = event.button === 1 ? 'pan'
       : pointPick ? 'orbit' : routeNode || !nav && (canDragDrawNode(iso,hit) || drawing && hit.node) ? 'extend'
         : !nav && iso.editMode && iso.toolMode !== 'SUPPORT' && hit.kind === 'node' ? 'move' : 'orbit';
