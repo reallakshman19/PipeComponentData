@@ -21,11 +21,11 @@ const icons={
 const button=(key,content,label,pressed,disabled=false)=>`<button type="button" class="iso-mini-btn" ${key} aria-label="${esc(label)}" title="${esc(label)}"${pressed==null?'':` aria-pressed="${pressed}"`}${disabled?' disabled':''}>${content}</button>`;
 const choice=(attr,label,entries,caption=label)=>`<select ${attr} aria-label="${label}"><option value="">${caption}</option>${entries.map(([value,text])=>`<option value="${esc(value)}">${esc(text)}</option>`).join('')}</select>`;
 
-function fittingMarkup(model,short) {
+function fittingMarkup(model,short,narrow) {
   const {draft,types,subtype,variants,row,action,trim,nps,classRating,problem}=model;
   const part=draft.type==='FLANGE'?'flange':'valve';
   const typeName=type=>draft.type==='FLANGE' ? type.replace(/(?:^|_)BLIND$/,' BL').replaceAll('_',' ').trim() : humanizeIsoFitting(type);
-  const typeLimit=short?2:4, variantLimit=short?1:2;
+  const typeLimit=short || narrow ? 2 : 4, variantLimit=short?1:2;
   const firstTypes=types.slice(0,typeLimit);
   const visibleTypes=subtype && !firstTypes.includes(subtype) ? [...firstTypes.slice(0,-1),subtype] : firstTypes;
   const typesHtml=visibleTypes.map(type=>{
@@ -47,7 +47,7 @@ function fittingMarkup(model,short) {
     trim && facts.length ? `Trim ${trim} · ${facts.length} mm` : ''].filter(Boolean).join(' · ');
   const summary=problem || readout || 'Choose a row to preview.';
   return `<div class="iso-compact-row"><strong>${esc(draft.nodeId)} · ${humanizeIsoFitting(part)}${nps ? ` · ${esc(nps.replace(/^0\+/,'').replace('+',' '))}″` : ''}${classRating ? ` CL ${esc(classRating)}` : ''}</strong>${button('data-iso-compact-cancel',icon(icons.Close),'Close fitting picker')}</div>
-    ${typesHtml ? `<div class="iso-compact-options iso-compact-types" role="group" aria-label="Fitting types">${typesHtml}${types.length>visibleTypes.length ? choice('data-iso-compact-type','More types',types.filter(type=>!visibleTypes.includes(type)).map(type=>[type,typeName(type)]),short?'Types':'More types') : ''}</div>` : ''}
+    ${typesHtml ? `<div class="iso-compact-options iso-compact-types" role="group" aria-label="Fitting types">${typesHtml}${types.length>visibleTypes.length ? choice('data-iso-compact-type','More types',types.filter(type=>!visibleTypes.includes(type)).map(type=>[type,typeName(type)]),short || narrow?'Types':'More types') : ''}</div>` : ''}
     ${variantHtml ? `<div class="iso-compact-options iso-compact-variants" role="group" aria-label="PipeSpec rows">${variantHtml}${variants.length>variantLimit ? choice('data-iso-compact-row','More variants',variants.filter(variant=>!visibleRows.includes(variant)).map(variant=>[variant.id,labelFor(variant)]),short?'Variants':'More variants') : ''}</div>` : ''}
     <div class="iso-compact-row"><small role="status">${esc(summary)}</small><div class="iso-compact-actions">${button('data-iso-compact-details','Details','Open PipeSpec details')}
     ${button('data-iso-compact-apply',icon(icons[action]),`${action} ${part}`,null,!row || !draft.result?.ok)}</div></div>`;
@@ -85,7 +85,7 @@ export function renderIsoCompactHud(layer,iso,nodeProj,view,fittingPoints) {
   const fitting=compactIsoFitting(iso), support=compactIsoSupport(iso);
   if (!fitting && !support) return false;
   const short=Boolean(fitting && view.height<250 && view.width>=480);
-  const markup=fitting ? fittingMarkup(fitting,short) : supportMarkup(support,iso.drawingUpAxis);
+  const markup=fitting ? fittingMarkup(fitting,short,view.width<480) : supportMarkup(support,iso.drawingUpAxis);
   const id=fitting?.draft.nodeId ?? support?.node.id;
   const body=`<section class="iso-compact-hud ${fitting?'iso-compact-fitting':'iso-compact-support'}${short?' iso-compact-short':''}" data-iso-compact-hud role="group" aria-label="${fitting?'Fitting':'Support'} at ${esc(id)}">${markup}</section>`;
   layer.hidden=false;
@@ -94,7 +94,7 @@ export function renderIsoCompactHud(layer,iso,nodeProj,view,fittingPoints) {
     layer._isoBubbleKey=body;
   }
   const card=layer.firstElementChild, anchor=nodeProj.get(id);
-  const width=Math.min(short?470:320,view.width-12);
+  const width=Math.min(short?350:320,view.width-12);
   card.style.width=`${width}px`;
   card.style.maxHeight=`${view.height-12}px`;
   const [x,y]=planIsoCompactHudPosition(view,anchor,width,card.offsetHeight,fittingPoints);

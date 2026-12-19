@@ -77,6 +77,13 @@ try {
       assert.ok(box.y>=canvas.y && box.y+box.height<=canvas.y+canvas.height+.5);
       const confirm=await loc(action).boundingBox();
       assert.ok(confirm.y>=box.y && confirm.y+confirm.height<=box.y+box.height+.5,'Confirmation must stay visible in the picker');
+      const endpoints=await page.locator(svg+' [data-iso-placement-preview] circle').evaluateAll(items=>items.map(el=>{
+        const point=new DOMPoint(el.cx.baseVal.value,el.cy.baseVal.value).matrixTransform(el.getScreenCTM());
+        return {x:point.x,y:point.y};
+      }));
+      assert.ok(endpoints.some(point=>point.x>=canvas.x && point.x<=canvas.x+canvas.width &&
+        point.y>=canvas.y && point.y<=canvas.y+canvas.height && (point.x<box.x || point.x>box.x+box.width ||
+        point.y<box.y || point.y>box.y+box.height)),'The fitting preview must remain visible beside the picker');
     };
     const commitPart=async (type,label,rowId)=>{
       await chooseRow(rowId,label);
