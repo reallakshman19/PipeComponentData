@@ -1,6 +1,6 @@
 const root='docs/Pipedata/Database/';
 // Committed sources outside the Pipedata tree: their rows are traced, not unresolved.
-export const EXTERNAL_SOURCES=Object.freeze(['docs/LoadCalc/ball-valve-weights.csv']);
+export const EXTERNAL_SOURCES=Object.freeze(['docs/LoadCalc/valve-weights.csv']);
 const canonical=s=>String(s??'').replaceAll('\\','/').replace(/^\.\//,'');
 export function auditSourceCoverage(paths,refs,folderMap){
  const folderFamilies=new Map((folderMap.folders??[]).map(x=>[x.folder.toLowerCase(),x]));

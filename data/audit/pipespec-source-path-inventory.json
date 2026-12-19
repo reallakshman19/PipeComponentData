@@ -3,9 +3,9 @@
   "policy": "Direct canonical runtime row provenance; case-only and legacy Database/ aliases resolved; a referenced file is not evidence of complete cell coverage; unit name hints are not proof of equivalence.",
   "summary": {
     "csvFiles": 914,
-    "runtimeRows": 13979,
+    "runtimeRows": 14327,
     "linkedRows": 13510,
-    "externalRows": 467,
+    "externalRows": 815,
     "unresolvedRows": 2,
     "projectDefaultRows": 2,
     "referencedFiles": 348,
@@ -322,10 +322,10 @@
     }
   },
   "external": {
-    "docs/LoadCalc/ball-valve-weights.csv": {
-      "rows": 467,
+    "docs/LoadCalc/valve-weights.csv": {
+      "rows": 815,
       "families": {
-        "VALVE": 467
+        "VALVE": 815
       }
     }
   },

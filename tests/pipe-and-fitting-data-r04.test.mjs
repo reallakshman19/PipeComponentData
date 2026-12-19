@@ -29,7 +29,7 @@ test('F05: all eight reference symbols retain drawing ownership and reasons',()=
  for(const s of entries)for(const d of s.sourceDrawings)assert.ok(read(d.path).length>0);
 });
 test('G01: branch references cannot override normalized identities',()=>{
- const index=json('pipetools/data/db-index.json');assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),13979);assert.ok(index.families.every(f=>f.repositoryPaths.every(p=>!p.includes('source-reference'))));
+ const index=json('pipetools/data/db-index.json');assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),14327);assert.ok(index.families.every(f=>f.repositoryPaths.every(p=>!p.includes('source-reference'))));
  assert.match(sourceReferenceMarkup('OLET'),/Branch fitting source references/);
 });
 test('G02: raw source exclusion and original FLOM access preserved',()=>{

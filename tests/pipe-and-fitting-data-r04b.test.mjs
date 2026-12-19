@@ -48,5 +48,5 @@ test('G01: actual branch witness sets unchanged',()=>{
 test('G02: reference geometry not promoted and existing index unchanged',()=>{
  const manifest=json('pipetools/symbols/dxf/dxf-symbol-manifest.json');
  assert.equal(manifest.symbols.filter(s=>s.referenceOnly&&!s.sourceAlternatives).length,8);
- assert.equal(json('pipetools/data/db-index.json').families.reduce((n,f)=>n+f.rowCount,0),13979);
+ assert.equal(json('pipetools/data/db-index.json').families.reduce((n,f)=>n+f.rowCount,0),14327);
 });

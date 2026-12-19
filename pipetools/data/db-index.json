@@ -83,15 +83,18 @@
         "WAFER_CHECK",
         "BUTTERFLY_WAFER",
         "BUTTERFLY_LUG",
+        "BUTTERFLY_TRIPLE_OFFSET",
+        "ESDV",
+        "XCV",
         "PRESSURE_SAFETY"
       ],
       "standard": "ASME B16.10",
       "repositoryPaths": [
         "data/normalized/valves-ball-expanded.json",
-        "data/normalized/valves-ball-variants-expanded.json",
         "data/normalized/valves-control-expanded.json",
         "data/normalized/valves-expanded.json",
         "data/normalized/valves-globe-expanded.json",
+        "data/normalized/valves-loadcalc-expanded.json",
         "data/normalized/valves-psv-expanded.json",
         "data/normalized/valves-specialty-expanded.json",
         "data/normalized/valves-swingcheck-expanded.json",
@@ -100,10 +103,10 @@
       ],
       "runtimeUrls": [
         "../data/normalized/valves-ball-expanded.json",
-        "../data/normalized/valves-ball-variants-expanded.json",
         "../data/normalized/valves-control-expanded.json",
         "../data/normalized/valves-expanded.json",
         "../data/normalized/valves-globe-expanded.json",
+        "../data/normalized/valves-loadcalc-expanded.json",
         "../data/normalized/valves-psv-expanded.json",
         "../data/normalized/valves-specialty-expanded.json",
         "../data/normalized/valves-swingcheck-expanded.json",
@@ -112,8 +115,8 @@
       ],
       "repositoryPath": "data/normalized/valves-ball-expanded.json",
       "runtimeUrl": "../data/normalized/valves-ball-expanded.json",
-      "rowCount": 1441,
-      "sourceRowCount": 1441,
+      "rowCount": 1789,
+      "sourceRowCount": 1789,
       "sourceFileCount": 44,
       "sourcePackCount": 10,
       "keyFields": [
@@ -147,7 +150,7 @@
         "dataStatus"
       ],
       "svgSupported": true,
-      "nativeDrawingRows": 1403,
+      "nativeDrawingRows": 1457,
       "referenceDrawingRows": 106,
       "notes": [
         "Generated from 10 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."

@@ -27,7 +27,7 @@ test('CF1: all 302 real ball valves preserve separate long/short alternatives; e
 test('CF2: source issue markers and original zero-mass alternatives remain traceable, no invented recovery',()=>{
  const issueCounts={};
  for(const family of index.families)for(const r of rows(family.family).filter(r=>!r.sourceSeries))for(const f of Object.values({...r.dimensions,...r.weights,...r.dimensionValues,...r.bolting}))if(f?.sourceIssue)issueCounts[f.sourceIssue]=(issueCounts[f.sourceIssue]??0)+1;
- assert.equal(Object.values(issueCounts).reduce((a,b)=>a+b,0),1309);
+ assert.equal(Object.values(issueCounts).reduce((a,b)=>a+b,0),1311);assert.equal(issueCounts.LIGHTER_THAN_BUTT_WELD,2);
  const M=csv('docs/Pipedata/Database/Fswa/Fswa1_Metric.csv'),A=csv('docs/Pipedata/Database/Fswa/Fswa1_USCust.csv'),map=new Map(A.slice(2).map(r=>[r.slice(0,4).join('|'),r]));
  const swage=rows('FITTING').filter(r=>r.subtype==='SWAGE_NIPPLE');let missing=0,candidates=0,paired=0,unmatched=0;
  for(const r of swage){
@@ -57,7 +57,7 @@ test('CF3: 26 formerly READY reducer records with projected source issues now di
  assert.equal(changed,26);console.log('R05F_REDUCER_READINESS',JSON.stringify({changed}));
 });
 test('GF1: review all real valves using the runtime applicability logic, no alternate promotion',()=>{
- const valves=rows('VALVE');assert.equal(valves.length,1441);const counts={};
+ const valves=rows('VALVE');assert.equal(valves.length,1789);const counts={};
  for(const r of valves){const before=JSON.stringify(r),review=reviewEngineeringData(normalizePipeSpecRow(r));for(const f of review.findings)counts[f.code]=(counts[f.code]??0)+1;assert.equal(JSON.stringify(r),before);}
  console.log('R05F_VALVE_REVIEW',JSON.stringify(counts));
 });
