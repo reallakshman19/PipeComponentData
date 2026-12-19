@@ -7,10 +7,59 @@ import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc } from '../src/is
 import { isoLineNo, isoPieceRating, planIsoDesignations } from '../src/iso3d/isoDesignations.js';
 import { isoModelTableRows } from '../pipetools/js/iso3d/isoModelTableRows.js';
 import { bindIsoDesignationControls, renderIsoLineProperties } from '../pipetools/js/iso3d/isoDesignationControls.js';
+import { beginTablePropertyEdit } from '../pipetools/js/iso3d/isoModelTableDraft.js';
+import { currentIsoProcessPick, pickIsoProcessInputs } from '../pipetools/js/iso3d/isoProcessPainter.js';
+import { editIsoProcessDraft, getIsoProcessDraft, processDraftForApply } from '../pipetools/js/iso3d/isoProcessDraft.js';
+import { applySegmentProcessProperties } from '../src/iso3d/isoProcessAndSupportModel.js';
 
 const wt = fs.readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8');
 const source = parseIsoUxmlGraph(wt);
 const bySeg = (doc,id)=>doc.segments.find(s=>s.id===id);
+
+test('process pickup stages committed donor inputs in the display units and leaves source and geometry unchanged',()=>{
+  let doc=createEmptyIsoDoc();
+  for (let i=0;i<3;i++) doc=extricateRouteFromNode(doc,{axis:'+X',lengthMm:800});
+  const initial={tOperate:180.125123456789,internalMPa:0,source:'Approved design inputs'};
+  doc={...doc,selectedSegmentId:'S2',segments:doc.segments.map(seg=>({...seg,diameter:88.9,thickness:5.49,
+    meta:seg.id==='S1'?{...initial,lineNo:'DONOR',rating:'600',massKg:34}:seg.id==='S2'?{externalMPa:0.1,corrosionMm:2}:{} }))};
+  const state={iso3d:{doc,editMode:true,activeDrawer:'process',solverConfig:{tempUnit:'C',pressureUnit:'bar'},processPick:{target:'S2',segments:doc.segments}}};
+  assert.ok(currentIsoProcessPick(state.iso3d));
+  assert.equal(pickIsoProcessInputs(state,{seg:bySeg(doc,'S2')},()=>{}),true);
+  assert.equal(pickIsoProcessInputs(state,{seg:bySeg(doc,'S3')},()=>{}),true);
+  assert.deepEqual(getIsoProcessDraft(state.iso3d,'S2'),{});
+  assert.ok(currentIsoProcessPick(state.iso3d));
+  assert.equal(pickIsoProcessInputs(state,{seg:bySeg(doc,'S1')},()=>{}),true);
+  assert.equal(state.iso3d.doc,doc);
+  assert.equal(currentIsoProcessPick(state.iso3d),null);
+  assert.ok(Math.abs(Number(getIsoProcessDraft(state.iso3d,'S2').tOperate)-(initial.tOperate-32)*5/9)<1e-9);
+  assert.deepEqual(processDraftForApply(state.iso3d,'S2').values,initial);
+  editIsoProcessDraft(state,'S2','internalMPa','2');
+  const draft=processDraftForApply(state.iso3d,'S2');
+  assert.equal(draft.values.internalMPa,0.2);
+  const result=applySegmentProcessProperties(doc,'S2',draft.values,{cascade:false,units:draft.units});
+  assert.ok(result.ok,result.error);
+  assert.equal(bySeg(result.doc,'S2').meta.externalMPa,0.1);
+  assert.equal(bySeg(result.doc,'S2').meta.massKg,undefined);
+  assert.equal(bySeg(result.doc,'S2').meta.rating,undefined);
+  assert.deepEqual(bySeg(result.doc,'S1'),bySeg(doc,'S1'));
+  assert.deepEqual(undoIsoDoc(result.doc).segments,doc.segments);
+  assert.equal(pickIsoProcessInputs({iso3d:{...state.iso3d,editMode:false}},{seg:bySeg(doc,'S1')},()=>{}),false);
+});
+
+test('Edit in Table opens the selected piece and the active process group despite prior filters',()=>{
+  let doc=extricateRouteFromNode(createEmptyIsoDoc(),{axis:'+X',lengthMm:500});
+  const state={doc,editMode:true,procSection:'wall'};
+  const ui={open:false,type:'VALVE',line:'OTHER',query:'excluded',marked:new Set(['S9'])};
+  assert.equal(beginTablePropertyEdit(state,ui,'process-sheet'),true);
+  assert.deepEqual([ui.open,ui.view,ui.group,ui.draft.field,ui.type,ui.line,ui.query],[true,'pieces','wall','corrosionMm','','','']);
+  assert.deepEqual(ui.draft.ids,['S1']);
+  assert.equal(ui.marked.size,0);
+  assert.equal(beginTablePropertyEdit({...state,procSection:'fluid'},ui,'process-sheet'),true);
+  assert.equal(ui.draft.field,'fluidDensityKgM3');
+  assert.equal(beginTablePropertyEdit(state,ui,'section'),true);
+  assert.equal(ui.draft.field,'lineNo');
+  assert.equal(beginTablePropertyEdit({...state,editMode:false},ui,'section'),false);
+});
 
 test('unsaved Rating and Line No survive a catalogue re-render without editing the model',()=>{
   const doc=extricateRouteFromNode(createEmptyIsoDoc(),{axis:'+X',lengthMm:500});

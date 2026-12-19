@@ -14,6 +14,7 @@ import { clearIsoCanvasAction, deleteIsoAction, isoCanvasSelection, primaryIsoAc
 import { updateIsoHudDrag } from './isoBottomHud.js';
 import { bindIsoKeyboardViewport } from './isoKeyboardViewport.js';
 import { bindIsoSplitHud } from './isoSplitHud.js';
+import { currentIsoProcessPick, pickIsoProcessInputs } from './isoProcessPainter.js';
 
 export function scheduleIsoCanvasRedraw(canvasHost, getIso) {
   if (!canvasHost || canvasHost.dataset.isoRafQueued === 'true') return;
@@ -57,6 +58,8 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
   bindIsoBubbleActions(canvasHost,state,onMutate,rerender,()=>getIsoCanvasViewport(canvasHost));
   bindIsoSplitHud(canvasHost,state,onMutate,rerender,()=>scheduleIsoCanvasRedraw(canvasHost,()=>state.iso3d));
   bindIsoPointerController(canvasHost, () => ({ iso: state.iso3d, proj: canvasHost._isoProj }), {
+    isPointPickActive:()=>Boolean(currentIsoProcessPick(state.iso3d)),
+    onPointPick:hit=>pickIsoProcessInputs(state,hit,rerender),
     onDragPreview: (preview) => {
       if (preview?.kind === 'move') {
         const result = planIsoNodeMove(state.iso3d.doc,preview.fromNodeId,preview.to);
@@ -108,10 +111,15 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
     },
     onSingle: hit => dispatch(hit,primaryIsoAction(state.iso3d,hit)),
     onDouble: hit => dispatch(hit,secondaryIsoAction(state.iso3d,hit)),
-    onContext: hit => dispatch(hit,'context'),
+    onContext: hit => { if (!currentIsoProcessPick(state.iso3d)) dispatch(hit,'context'); },
   });
 
   bindIsoKeyboardShortcuts(canvasHost, () => state.iso3d, onMutate, () => {
+    if (currentIsoProcessPick(state.iso3d)) {
+      state.iso3d={...state.iso3d,processPick:null,infoBanner:null};
+      rerender();
+      return;
+    }
     const close=hud.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]');
     if (close) { close.click(); return; }
     state.iso3d = { ...clearIsoCanvasAction(state.iso3d), toolMode:'PICK', doc: { ...state.iso3d.doc, selectedSegmentId: null, selectedNodeId: null } };

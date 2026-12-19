@@ -1,6 +1,7 @@
 /** Long-press Process Properties sheet & Support Assignment sheet for 3D Iso Draw. */
 import { PRESSURE_AXIAL_BASIS_OPTIONS, applySegmentProcessProperties, resolveNodeDominantAxis } from '../../../src/iso3d/isoProcessAndSupportModel.js';
-import {isoProcessDisplay,convertIsoProcessDraft,getIsoProcessDraft,setIsoProcessDraft} from './isoProcessDraft.js';
+import {isoProcessDisplay,convertIsoProcessDraft,getIsoProcessDraft,setIsoProcessDraft,getIsoProcessCopy,editIsoProcessDraft,processDraftForApply} from './isoProcessDraft.js';
+import { bindIsoProcessPainter, renderIsoProcessPainter } from './isoProcessPainter.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { renderIsoSupportPresets } from './isoSupportIcons.js';
@@ -36,6 +37,7 @@ export function renderProcessSheetHtml(iso) {
       <button type="button" class="iso-mini-btn" data-iso-unit="pressure">${esc(pUnit)}</button>
     </div>
     ${renderIsoProcessMaps(iso.overlay?.colorMode)}
+    ${renderIsoProcessPainter(iso,seg.id)}
     <div class="iso-form-grid">
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Operate (°${esc(tUnit)})<input type="number" step="any" data-proc="tOperate" value="${esc(valOf(display('tOperate')))}" placeholder="350"></label>
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Install (°${esc(tUnit)})<input type="number" step="any" data-proc="tInstall" value="${esc(valOf(display('tInstall')))}" placeholder="70"></label>
@@ -111,19 +113,23 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
   if (procEl) {
     const segId = procEl.dataset.isoProcessSheet;
     bindIsoProcessMaps(procEl, state, rerender);
+    bindIsoProcessPainter(procEl,state,rerender);
     procEl.querySelectorAll('[data-iso-proc-sec]').forEach((b) => b.addEventListener('click', () => {
       const nextSec = b.dataset.isoProcSec;
       state.iso3d = { ...state.iso3d, procSection: nextSec };
       procEl.querySelectorAll('[data-iso-proc-sec]').forEach((t) => t.classList.toggle('active', t.dataset.isoProcSec === nextSec));
       procEl.querySelectorAll('.iso-form-grid label[data-sec]').forEach((lbl) => { lbl.hidden = lbl.dataset.sec !== nextSec; });
     }));
-    procEl.querySelectorAll('[data-proc]').forEach(el=>el.addEventListener('input',()=>setIsoProcessDraft(state,segId,{...getIsoProcessDraft(state.iso3d,segId),[el.dataset.proc]:el.value})));
+    procEl.querySelectorAll('[data-proc]').forEach(el=>el.addEventListener('input',()=>editIsoProcessDraft(state,segId,el.dataset.proc,el.value)));
     procEl.querySelectorAll('[data-iso-unit]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.isoUnit, sc = state.iso3d.solverConfig ?? {};
       const next = k === 'temp' ? { tempUnit: sc.tempUnit === 'C' ? 'F' : 'C' }
         : { pressureUnit: sc.pressureUnit === 'MPa' ? 'bar' : sc.pressureUnit === 'bar' ? 'psi' : 'MPa' };
       const newUnits={...sc,...next};
-      setIsoProcessDraft(state,segId,convertIsoProcessDraft(getIsoProcessDraft(state.iso3d,segId),sc,newUnits));
+      const copy=getIsoProcessCopy(state.iso3d,segId);
+      const values=convertIsoProcessDraft(getIsoProcessDraft(state.iso3d,segId),sc,newUnits);
+      for (const [key,value] of Object.entries(copy?.fields ?? {})) values[key]=isoProcessDisplay(key,value,newUnits);
+      setIsoProcessDraft(state,segId,values,copy);
       state.iso3d = { ...state.iso3d, solverConfig:newUnits };
       rerender();
     }));
@@ -131,11 +137,11 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
     procEl.querySelector('[data-iso-apply-process]')?.addEventListener('click', () => {
       const g = assertIsoEditMode(state.iso3d, 'update process properties');
       if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
-      const payload=getIsoProcessDraft(state.iso3d,segId);
+      const {values:payload,units}=processDraftForApply(state.iso3d,segId);
       if(!Object.keys(payload).length)return;
       const res = applySegmentProcessProperties(state.iso3d.doc, segId, payload, {
         cascade: state.iso3d.cascadeDownstream,
-        units: { temp: state.iso3d.solverConfig?.tempUnit ?? 'F', pressure: state.iso3d.solverConfig?.pressureUnit ?? 'MPa' },
+        units,
       });
       if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
       state.iso3d={...state.iso3d,processDraft:null};

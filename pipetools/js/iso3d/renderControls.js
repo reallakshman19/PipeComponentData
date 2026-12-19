@@ -78,7 +78,8 @@ export function bindIsoStageControls(host, state, rerender) {
     const target = b.dataset.isoOpen;
     const iso=state.iso3d;
     const nextDrawer = !hasIsoDesktopPanel() && iso.activeDrawer === target ? null : target;
-    state.iso3d = { ...(nextDrawer ? openIsoDrawer(iso, nextDrawer) : closeIsoDrawer(iso)), hudMoreKey:null };
+    state.iso3d = { ...(nextDrawer ? openIsoDrawer(iso, nextDrawer) : closeIsoDrawer(iso)), hudMoreKey:null,
+      ...(iso.processPick && nextDrawer!=='process' ? {processPick:null,infoBanner:null} : {}) };
     if (nextDrawer === 'support') void ensureIsoCatalogForSegment(state, 'SUPPORT', rerender);
     rerender();
   }; });
@@ -87,11 +88,14 @@ export function bindIsoStageControls(host, state, rerender) {
     rerender();
   }; });
   host.querySelector('[data-iso-close-drawer]')?.addEventListener('click', () => {
-    state.iso3d = closeIsoDrawer(state.iso3d);
+    const iso=state.iso3d;
+    state.iso3d = {...closeIsoDrawer(iso),...(iso.processPick ? {processPick:null,infoBanner:null} : {})};
     rerender();
   });
   host.querySelector('[data-iso-side-toggle]')?.addEventListener('click', () => {
-    state.iso3d = { ...state.iso3d, sidePanelHidden: host.querySelector('[data-iso3d-workbench]').dataset.isoDetails==='true' || !state.iso3d.sidePanelHidden, hudMoreKey:null };
+    const iso=state.iso3d;
+    state.iso3d = { ...iso, sidePanelHidden: host.querySelector('[data-iso3d-workbench]').dataset.isoDetails==='true' || !iso.sidePanelHidden, hudMoreKey:null,
+      ...(iso.processPick ? {processPick:null,infoBanner:null} : {}) };
     rerender();
     host.querySelector('[data-iso-side-toggle]')?.focus({ preventScroll: true });
   });

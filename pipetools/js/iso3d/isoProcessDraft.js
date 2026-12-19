@@ -18,10 +18,31 @@ export function convertIsoProcessDraft(values,oldUnits,newUnits){
  }
  return out;
 }
-export function getIsoProcessDraft(iso,segId){
+function currentDraft(iso,segId){
  const d=iso.processDraft;
- return d?.segId===segId&&d.segments===iso.doc.segments?d.values:{};
+ return d?.segId===segId&&d.segments===iso.doc.segments?d:null;
 }
-export function setIsoProcessDraft(state,segId,values){
- state.iso3d={...state.iso3d,processDraft:{segId,segments:state.iso3d.doc.segments,values}};
+export const getIsoProcessDraft=(iso,segId)=>currentDraft(iso,segId)?.values ?? {};
+export const getIsoProcessCopy=(iso,segId)=>currentDraft(iso,segId)?.copy;
+export function setIsoProcessDraft(state,segId,values,copy){
+ state.iso3d={...state.iso3d,processDraft:{segId,segments:state.iso3d.doc.segments,values,copy}};
+}
+export function editIsoProcessDraft(state,segId,key,value){
+ const iso=state.iso3d, copy=getIsoProcessCopy(iso,segId);
+ const fields={...copy?.fields};
+ delete fields[key];
+ setIsoProcessDraft(state,segId,{...getIsoProcessDraft(iso,segId),[key]:value},
+  copy && Object.keys(fields).length ? {...copy,fields} : undefined);
+}
+export function processDraftForApply(iso,segId){
+ const values=getIsoProcessDraft(iso,segId), copy=getIsoProcessCopy(iso,segId);
+ const units={temp:iso.solverConfig?.tempUnit ?? 'F',pressure:iso.solverConfig?.pressureUnit ?? 'MPa'};
+ if(!copy)return {values,units};
+ const converted={...values};
+ for(const [key,raw] of Object.entries(values)){
+  if(!finite(raw))continue;
+  if(temps.has(key))converted[key]=tempToDegF(Number(raw),units.temp);
+  if(pressures.has(key))converted[key]=pressureToMPa(Number(raw),units.pressure);
+ }
+ return {values:{...converted,...copy.fields},units:{temp:'F',pressure:'MPa'}};
 }

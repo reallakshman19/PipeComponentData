@@ -100,6 +100,7 @@ export function renderIsoSpecDrawerHtml(iso) {
       <button type="button" class="iso-apply-btn" data-iso-apply-manual-spec ${dis}>Set section</button>
     </div>
     ${renderIsoLineProperties(iso,seg)}
+    <button type="button" class="iso-mini-btn" data-iso-edit-in-table="section" ${dis}>Edit in Table</button>
     ${renderQuickOdSchDialsHtml()}`}
     ${showConvertBar ? `<div class="iso-convert-bar"><button type="button" class="iso-mini-btn" data-iso-convert-seg="inline" ${dis}>${inline ? 'Place' : 'Fit at node'} ${esc(iso.drawType)}</button>${inline ? ` <button type="button" class="iso-mini-btn" data-iso-convert-seg="replace" ${dis}>Resize &amp; replace ${esc(seg.id)}</button>` : ''}</div>` : ''}
 

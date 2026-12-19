@@ -1,4 +1,4 @@
-import { isoTableEditTargets, isoTableFillDraft, planIsoTableEdit } from '../../../src/iso3d/isoModelTableEdit.js';
+import { canEditIsoTableSection, isoTableEditTargets, isoTableFillDraft, planIsoTableEdit } from '../../../src/iso3d/isoModelTableEdit.js';
 
 export const currentSelection = iso => iso.doc.selectedNodeId ?? iso.doc.selectedSegmentId ?? null;
 
@@ -26,6 +26,24 @@ export function beginDraft(iso,ui,ids,kind,field) {
   ui.draft={ kind,ids,field,values:{},targets,nodes:doc.nodes,segments:doc.segments,
     selection:currentSelection(iso) };
   ui.focus='[data-iso-table-input]';
+}
+
+export function beginTablePropertyEdit(iso,ui,request) {
+  const seg=iso.doc.segments.find(piece=>piece.id===iso.doc.selectedSegmentId);
+  if (!iso.editMode || !seg) return false;
+  const fromSheet=request==='process-sheet';
+  const group=fromSheet ? (iso.procSection==='wall'?'wall':'process') : ['process','wall'].includes(request) ? request : 'section';
+  let kind='process', field='tOperate';
+  if (group==='wall') field='corrosionMm';
+  if (fromSheet && iso.procSection==='fluid') field='fluidDensityKgM3';
+  if (group==='section') {
+    kind=canEditIsoTableSection(seg) && seg.diameter>0 && seg.thickness>0 ? 'section' : 'designation';
+    field=kind==='section'?'odMm':'lineNo';
+  }
+  Object.assign(ui,{open:true,view:'pieces',group,query:'',line:'',type:'',reveal:true});
+  ui.marked.clear();
+  beginDraft(iso,ui,[seg.id],kind,field);
+  return true;
 }
 
 export function beginFillDown(iso,ui,rows,id,kind,field) {

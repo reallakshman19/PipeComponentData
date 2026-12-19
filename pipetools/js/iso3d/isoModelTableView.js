@@ -112,7 +112,7 @@ function formHtml(draft) {
   const ids=draft.targets.map(seg=>seg.id);
   const input=key==='axialBasis'?
     '<select data-iso-table-input aria-label="'+label+'">'+options(['',...PRESSURE_AXIAL_BASIS_OPTIONS],value)+'</select>':
-    '<input type="text" '+(['service','material','schedule','rating','lineNo','nodeName'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
+    '<input type="text" '+(['service','source','material','schedule','rating','lineNo','nodeName'].includes(key)?'':'inputmode="decimal"')+' autocomplete="off" data-iso-table-input aria-label="'+esc(label)+'" value="'+esc(value)+'" placeholder="'+esc(before)+'">';
   return '<form class="iso-table-edit" data-iso-table-form>'+
     '<div class="iso-table-edit-target" title="'+esc(ids.join(', '))+'"><strong>'+ (ids.length===1?esc(ids[0]):ids.length+' pieces')+
     '</strong>'+(ids.length>1?'<span>'+esc(ids.join(', '))+'</span>':'')+'</div>'+
@@ -156,6 +156,7 @@ export function tableViewHtml(ui,iso,projected,selection) {
     formHtml(ui.draft)+'<footer class="iso-table-footer"><output>'+rows.length+' of '+all.length+' '+VIEWS[ui.view].toLowerCase()+
     (selected?' · '+esc(selection)+(shown?' selected':' outside filter'):'')+'</output>'+
     (selected?toggle('action','show','Show on 3D',false)+edit+props:'')+
+    (iso.editMode && selected?.seg ? toggle('action','properties','Edit properties',false) : '')+
     (bulk && ui.marked.size?toggle('bulk','', 'Edit '+ui.marked.size+' selected',false)+toggle('clear-marked','','Clear selection',false):'')+
     '</footer>';
 }

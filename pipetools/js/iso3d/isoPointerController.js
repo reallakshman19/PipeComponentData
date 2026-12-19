@@ -67,11 +67,12 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     if (waitForAllUp) return;
     if (nav) clearTap();
     const settings = normalizeIsoGestureSettings(iso.gestureSettings);
-    const routeNode = isoCtrlDragNode(iso,hit,event);
+    const pointPick=handlers.isPointPickActive?.();
+    const routeNode = pointPick ? null : isoCtrlDragNode(iso,hit,event);
     if (routeNode) { event.preventDefault(); clearTap(); }
     const drawing = iso.editMode && iso.toolMode === 'DRAW';
     const mode = event.button === 1 ? 'pan'
-      : routeNode || !nav && (canDragDrawNode(iso,hit) || drawing && hit.node) ? 'extend'
+      : pointPick ? 'orbit' : routeNode || !nav && (canDragDrawNode(iso,hit) || drawing && hit.node) ? 'extend'
         : !nav && iso.editMode && iso.toolMode !== 'SUPPORT' && hit.kind === 'node' ? 'move' : 'orbit';
     const capture = pointer = {
       id:event.pointerId, type:event.pointerType, button:event.button, nav, settings, mode, hit, routeNode,
@@ -79,7 +80,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
       editMode:iso.editMode, toolMode:iso.toolMode,
       moved:false, held:false, preview:null, hold:null,
     };
-    if (!pipeButton && !nav && event.pointerType !== 'mouse') capture.hold = setTimeout(() => {
+    if (!pointPick && !pipeButton && !nav && event.pointerType !== 'mouse') capture.hold = setTimeout(() => {
       if (pointer !== capture || capture.moved) return;
       clearTap();
       capture.held = true;
@@ -151,6 +152,7 @@ export function bindIsoPointerController(host, getCtx, handlers) {
     const key = hitKey(current.hit), x = event.clientX, y = event.clientY;
     const second = pending?.key === key && pending.type === current.type && Math.hypot(x-pending.x,y-pending.y) <= DOUBLE_TAP_PX;
     clearTap();
+    if (handlers.onPointPick?.(current.hit)) return;
     if (current.hit.kind==='extend' || iso.editMode && iso.toolMode === 'DRAW' && current.hit.node) {
       handlers.onSingle(current.hit);
       return;

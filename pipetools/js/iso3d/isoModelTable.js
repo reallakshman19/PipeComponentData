@@ -1,4 +1,4 @@
-import { beginDraft, beginFillDown, bindTableSubmit, currentSelection, draftIsCurrent, syncEditor } from './isoModelTableDraft.js';
+import { beginDraft, beginFillDown, beginTablePropertyEdit, bindTableSubmit, currentSelection, draftIsCurrent, syncEditor } from './isoModelTableDraft.js';
 import { computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
 import { isRigidIsoSegment } from '../../../src/iso3d/isoGeometryActions.js';
 import { hasDesktopHud } from './isoDesktopHud.js';
@@ -82,10 +82,17 @@ export function renderIsoModelTable(host,state,commit,rerender) {
   ui.selection=selection;
   const workbench=panel.parentElement;
   const tableButton=host.querySelector('[data-iso-table-toggle]');
+  const editInTable=request=>{
+    const current=state.iso3d;
+    if (!beginTablePropertyEdit(current,ui,request)) return;
+    if (current.processPick) state.iso3d={...current,processPick:null,infoBanner:null};
+    rerender();
+  };
+  host.querySelectorAll('[data-iso-edit-in-table]').forEach(button=>button.onclick=()=>editInTable(button.dataset.isoEditInTable));
   tableButton.onclick=()=>{
     ui.open=!ui.open;
     if (!ui.open) ui.draft=null;
-    else { ui.selection=undefined; ui.reveal=true; }
+    else { ui.selection=undefined; ui.reveal=true; if (state.iso3d.processPick) state.iso3d={...state.iso3d,processPick:null,infoBanner:null}; }
     rerender();
   };
   const mode=ui.open?(hasDesktopHud() && !ui.full?'split':'full'):'closed';
@@ -138,6 +145,7 @@ export function renderIsoModelTable(host,state,commit,rerender) {
     if (Object.hasOwn(d,'isoTableCancel')) { ui.draft=null; ui.focus='[data-iso-table-row].is-selected [data-iso-table-select]'; }
     if (Object.hasOwn(d,'isoTableBulk')) beginDraft(state.iso3d,ui,[...ui.marked],'process',ui.group==='wall'?'corrosionMm':'tOperate');
     if (Object.hasOwn(d,'isoTableClearMarked')) { ui.marked.clear(); ui.draft=null; }
+    if (d.isoTableAction==='properties') return editInTable(ui.group);
     if (d.isoTableAction) tableAction(host,state,ui,selected(),d.isoTableAction);
     const hit=rowHit(row,ui.view);
     if (hit && (d.isoTableSelect || d.isoTableCell || d.isoTableFill || !button && !event.target.closest('input'))) {

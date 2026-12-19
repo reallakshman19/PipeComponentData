@@ -13,6 +13,7 @@ export const ISO_TABLE_WALL_FIELDS = [
   ['allowableMPa','Allowable stress','MPa'], ['qualityFactor','Joint quality factor'], ['weldStrengthFactor','Weld strength factor'],
   ['coefficientY','Coefficient Y'], ['insulationMm','Insulation thickness','mm'],
   ['insulationDensityKgM3','Insulation density','kg/m³'], ['densityKgM3','Material density','kg/m³'],
+  ['source','Pressure basis / code edition'],
 ];
 export const ISO_TABLE_SECTION_FIELDS = [
   ['odMm','Outside diameter','mm'], ['wallMm','Nominal wall','mm'], ['schedule','Schedule'], ['material','Material'],
@@ -21,7 +22,7 @@ export const ISO_TABLE_DESIGNATION_FIELDS = [['rating','Rating'],['lineNo','Line
 export const ISO_TABLE_NODE_FIELDS = [['nodeName','Node Name']];
 const processKeys = new Set([...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELDS].map(([key])=>key));
 const sectionKeys = new Set(ISO_TABLE_SECTION_FIELDS.map(([key])=>key));
-const textFields = new Set(['service','schedule','material','axialBasis']);
+const textFields = new Set(['service','schedule','material','axialBasis','source']);
 const reject = error => ({ ok:false,error });
 export const canEditIsoTableSection = seg => seg?.type==='PIPE' && !seg.meta?.rigid && !seg.meta?.arc;
 export const isoTableLine = isoLineNo;

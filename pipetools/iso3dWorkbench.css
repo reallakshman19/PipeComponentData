@@ -225,6 +225,9 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
   .iso-compact-hud button:has(svg) { min-width:44px; }
 }
 .iso-support-quick { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+.iso-process-actions { align-items:center; }
+.iso-process-actions small { color:var(--muted); }
+.iso-workbench:has([data-iso-process-pick][aria-pressed="true"]) :is(#iso3d-canvas-host, #iso3d-svg [data-iso-hit]) { cursor:crosshair; }
 .iso-placement-custom-fields { display:flex; flex-wrap:wrap; gap:8px; }
 .iso-placement-custom-fields input { width:112px; max-width:35vw; }
 .iso-gesture-editor { display: grid; gap: 10px; padding: 12px; }
