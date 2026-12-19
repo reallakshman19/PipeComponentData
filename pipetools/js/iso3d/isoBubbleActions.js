@@ -1,14 +1,12 @@
-import { isRigidIsoSegment } from '../../../src/iso3d/isoGeometryActions.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
-import { isoBubbleOrigin } from './isoNodeBubbles.js';
+import { isoBubbleSelection } from './isoBubbleSelection.js';
 import { beginIsoPlacement, beginIsoRouteComponent } from './isoPlacementControls.js';
 import { resolveIsoRouteAxis } from './isoRangeEditHelper.js';
 
 export function bindIsoBubbleActions(canvas,state,rerender,view) {
   const layer=canvas.querySelector('[data-iso-node-bubbles]');
-  const toggle=()=>layer.querySelector('[data-iso-bubble="rigids"]');
   const close=()=>{canvas._isoBubbleMenu=null;};
   const show=(menu,focus)=>{
     canvas._isoBubbleMenu=menu;
@@ -18,42 +16,55 @@ export function bindIsoBubbleActions(canvas,state,rerender,view) {
   function activate(button,keyboard) {
     const data=button?.dataset;
     if (!data || layer.hidden) return;
-    const iso=state.iso3d, doc=iso.doc, nodeId=isoBubbleOrigin(iso);
-    const node=doc.nodes.find(item=>item.id===nodeId);
-    if (!node) return;
-    const hit={kind:'node',node}, menu=canvas._isoBubbleMenu;
-    const menuBase={nodeId,nodes:doc.nodes,segments:doc.segments};
-    if (data.isoBubble==='pipe') {
-      if (!keyboard) return;
+    const iso=state.iso3d, {doc}=iso, selected=isoBubbleSelection(iso);
+    if (!selected) return;
+    canvas._isoCancelPendingTap?.();
+    const {node,seg,station,fit,id}=selected, menu=canvas._isoBubbleMenu;
+    const nodeHit=node && {kind:'node',node};
+    const segHit=piece=>({kind:'segment',seg:piece,t:station});
+    const menuBase={targetId:id,nodes:doc.nodes,segments:doc.segments};
+    const send=(action,hit=seg?segHit(seg):nodeHit,patch)=>{
       close();
-      state.iso3d=applyIsoCanvasAction(iso,hit,'extend',view());
-      return rerender();
-    }
-    if (data.isoBubble==='support') {
-      close();
-      const action=isoSupportPresentation(node,iso.drawingUpAxis).kind==='FREE'?'addSupport':'editSupport';
       const next=applyIsoCanvasAction(iso,hit,action,view());
-      state.iso3d={...next,gestureDraft:{...next.gestureDraft,bubble:true}};
-      return rerender();
-    }
-    if (data.isoBubble==='rigids') {
-      show(menu?null:menuBase,!menu && keyboard);
-      if (menu) toggle()?.focus({preventScroll:true});
-      return;
-    }
-    if (!menu || menu.nodeId!==nodeId || menu.nodes!==doc.nodes || menu.segments!==doc.segments) return;
+      if (patch && next.gestureDraft) next.gestureDraft={...next.gestureDraft,...patch};
+      state.iso3d=next;
+      rerender();
+    };
+    const place=(type,target)=>{
+      close();
+      state.iso3d=selectIsoCanvasTarget(iso,nodeHit ?? segHit(seg));
+      beginIsoPlacement(state,{type,bubble:true,...target},rerender);
+    };
+    const toggle=(trigger,extra={})=>{
+      if (menu?.trigger!==trigger) return show({...menuBase,trigger,...extra},keyboard);
+      show(null,false);
+      layer.querySelector('[data-iso-bubble="'+trigger+'"]')?.focus({preventScroll:true});
+    };
+    const action=data.isoBubble;
+    if (action && !selected.actions.includes(action)) return;
+    if (action==='pipe') { if (keyboard) send('extend'); return; }
+    if (action==='support') return send(isoSupportPresentation(node,iso.drawingUpAxis).kind==='FREE'?'addSupport':'editSupport',nodeHit,{bubble:true});
+    if (action==='rigids') return toggle(action);
+    if (action==='ELBOW') return place(action,{kind:'node',nodeId:id});
+    if (action==='TEE') return place(action,{kind:'node',nodeId:id,
+      ...(fit.branchAxes.length?{branchAxis:fit.branchAxes[0],branchLength:'1000'}:{})});
+    if (action==='branch') return send(action,{kind:'junction',node});
+    if (action) return send(action);
+
+    if (!menu || menu.targetId!==id || menu.nodes!==doc.nodes || menu.segments!==doc.segments) return;
+    const span=menu.spans?.find(piece=>piece.id===data.isoBubbleSpan);
     const type=data.isoBubbleType ?? menu.type;
-    const incident=doc.segments.filter(s=>s.startNodeId===nodeId || s.endNodeId===nodeId);
-    if (data.isoBubbleType && incident.length>1 && !(type==='FLANGE' && isoValveFace(doc,nodeId))) {
-      const spans=incident.filter(s=>!isRigidIsoSegment(s) && !s.meta?.arc && !s.meta?.rigid);
-      return show({...menuBase,type,spans},keyboard);
+    const trim=piece=>place(type,{kind:'inline',segmentId:piece.id,
+      ...(fit.straight?{trimNodeId:id}:{cornerNodeId:id})});
+    if (span) return trim(span);
+    if (!data.isoBubbleType) return;
+    if (fit.incident.length>1 && !(type==='FLANGE' && isoValveFace(doc,id))) {
+      if (fit.pipes.length===1) return trim(fit.pipes[0]);
+      return show({...menuBase,trigger:'rigids',type,spans:fit.pipes},keyboard);
     }
-    const span=data.isoBubbleSpan && menu.spans?.find(s=>s.id===data.isoBubbleSpan);
-    if (!data.isoBubbleType && !span) return;
     close();
-    state.iso3d=selectIsoCanvasTarget(iso,hit);
-    if (span) return beginIsoPlacement(state,{kind:'inline',type,segmentId:span.id,bubble:true},rerender);
-    return beginIsoRouteComponent(state,{nodeId,type,bubble:true,axis:resolveIsoRouteAxis(iso,nodeId)},rerender);
+    state.iso3d=selectIsoCanvasTarget(iso,nodeHit);
+    return beginIsoRouteComponent(state,{nodeId:id,type,bubble:true,axis:resolveIsoRouteAxis(iso,id)},rerender);
   }
   layer.addEventListener('click',event=>activate(event.target.closest('button'),event.detail===0));
   // Touch activation stays reliable immediately after a captured canvas drag.
@@ -80,14 +91,15 @@ export function bindIsoBubbleActions(canvas,state,rerender,view) {
       close();
       const choices=layer.querySelector('#iso-rigid-choices');
       if (choices) choices.hidden=true;
-      toggle()?.setAttribute('aria-expanded','false');
+      layer.querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded','false');
       layer._isoBubbleKey=null;
     }
   },true);
   canvas.addEventListener('keydown',event=>{
     if (event.key!=='Escape' || !canvas._isoBubbleMenu) return;
     event.preventDefault(); event.stopImmediatePropagation();
+    const {trigger}=canvas._isoBubbleMenu;
     show(null,false);
-    toggle()?.focus({preventScroll:true});
+    layer.querySelector('[data-iso-bubble="'+trigger+'"]')?.focus({preventScroll:true});
   });
 }

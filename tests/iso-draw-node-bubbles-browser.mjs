@@ -93,7 +93,7 @@ try {
     await press(node('N2'));
     await loc(pipe).waitFor();
     await press(rigids);
-    for (const [type,label] of [['FLANGE','Flange'],['VALVE','Valve'],['RIGID','Custom rigid']]) {
+    for (const [type,label] of [['FLANGE','Flange'],['VALVE','Valve'],['REDUCER','Reducer'],['RIGID','Custom rigid']]) {
       const icon=loc(leaf(type));
       assert.equal(await icon.getAttribute('aria-label'),label);
       assert.equal((await icon.innerText()).trim(),'');

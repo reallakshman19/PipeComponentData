@@ -28,12 +28,12 @@ export function isoCanvasSelection(iso) {
     return { kind:selected ? 'support' : iso.gestureJunction===node.id ? 'junction' : 'node', node, role:selected?.role };
   }
   const seg = selectedIsoSegment(iso.doc);
-  return seg ? { kind:'segment', seg, t:.5 } : { kind:'canvas' };
+  return seg ? { kind:'segment', seg, t:iso.gestureStation?.id===seg.id?iso.gestureStation.t:.5 } : { kind:'canvas' };
 }
 
 export function clearIsoCanvasAction(iso) {
   return { ...iso, gestureDraft:null, gestureContext:null, gestureSupport:null, extendNodeId:null, bubbleHandleHidden:false,
-    gestureReadout:null, gestureDimensions:null, gestureJunction:null, supportGapDraft:null, dragPreview:null, reroutePreview:null,
+    gestureReadout:null, gestureDimensions:null, gestureJunction:null, gestureStation:null, supportGapDraft:null, dragPreview:null, reroutePreview:null,
     supportProposal:null, placementDraft:null, drawToolArmed:false, hudMoreKey:null, endpointPicker:null };
 }
 
@@ -42,6 +42,7 @@ export function selectIsoCanvasTarget(iso, hit) {
   return { ...clearIsoCanvasAction(iso), errorBanner:null,infoBanner:null,
     drawToolArmed:Boolean(iso.drawToolArmed && (hit.kind==='node' || iso.drawType!=='PIPE' && (hit.kind==='junction' || editablePipe(seg)))),
     doc:{ ...iso.doc, selectedNodeId:node?.id ?? null, selectedSegmentId:seg?.id ?? null, activeNodeId:node?.id ?? iso.doc.activeNodeId },
+    ...(seg && Number.isFinite(hit.t) ? {gestureStation:{id:seg.id,t:hit.t}} : {}),
     ...(hit.kind === 'junction' ? { gestureJunction:node.id } : {}),
     ...(hit.kind === 'support' ? { gestureSupport:{ id:node.id, role:hit.role } } : {}) };
 }
@@ -147,11 +148,11 @@ export function primaryIsoAction(iso, hit) {
   if (isArmedPlacementTarget(iso,hit)) return 'place';
   if (!iso.editMode) return hit.kind==='support' ? 'inspectSupport' : 'inspect';
   if (hit.kind==='support') return 'editSupport';
-  if (hit.kind==='junction') return 'junctionSpec';
+  if (hit.kind==='junction') return iso.toolMode==='PICK'?'inspect':'junctionSpec';
   if (hit.kind==='extend') return 'extend';
   if (hit.node) return 'inspect';
   if (hasDesktopHud() && hardware(hit.seg)) return 'spec';
-  return editablePipe(hit.seg) ? 'length' : 'inspect';
+  return editablePipe(hit.seg) && iso.toolMode!=='PICK' ? 'length' : 'inspect';
 }
 
 export function secondaryIsoAction(iso, hit) {

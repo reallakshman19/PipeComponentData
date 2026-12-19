@@ -28,7 +28,7 @@ export function renderIsoPlacementSvg(iso, rendered, project) {
     const isPart = fittings.has(seg.id);
     if (!isPart && prev && prev.startNodeId === a.id && prev.endNodeId === b.id && samePosition(a, original.get(a.id)) && samePosition(b, original.get(b.id))) return '';
     const from = toCanvas(a), to = toCanvas(b);
-    if (isPart && ['VALVE','FLANGE','RIGID'].includes(seg.type)) {
+    if (isPart && ['VALVE','FLANGE','REDUCER','RIGID'].includes(seg.type)) {
       return isoInlineMarkSvg(seg,from,to,8,'#34d399',undefined,'#34d399') +
         [from,to].map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="#34d399" stroke="#0f172a" stroke-width="2"/>`).join('');
     }

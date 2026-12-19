@@ -71,6 +71,7 @@ export async function exerciseDesktopCommandDock(page,url,out) {
   assert.deepEqual((await saved(page)).nodes,before.nodes);
 
   await pickCanvas(page,'segment','S1',false);
+  await click('[data-iso-bubble="length"]');
   await loc('[data-iso-gesture-editor="length"]').waitFor();
   await loc('[data-iso-gesture-field="length"]').press('Escape');
   await loc(editForm).waitFor({state:'detached'});

@@ -164,6 +164,9 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 .iso-bubble-pipe { --bubble-color:#ffd54a; cursor:grab; }
 .iso-bubble-support { --bubble-color:#57caff; }
 .iso-bubble-rigids { --bubble-color:#58e3a7; }
+.iso-bubble-length,.iso-bubble-hardware { --bubble-color:#ffd54a; }
+.iso-bubble-ELBOW { --bubble-color:#ffae70; }
+.iso-bubble-TEE,.iso-bubble-branch { --bubble-color:#c6aaff; }
 .iso-bubble-choices {
   position:absolute; pointer-events:auto; display:flex; justify-content:center; flex-wrap:wrap; gap:5px;
   padding:6px; border:1px solid #58e3a7; border-radius:10px; background:var(--panel);

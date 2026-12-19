@@ -62,7 +62,7 @@ export async function exerciseWt01FileJourney(page,out) {
   })).jsonValue();
   await page.touchscreen.tap(...point);
   await page.locator('[data-seg-id="S1"].is-selected').waitFor({state:'attached'});
-  await page.locator('[data-iso-gesture-editor="length"]').waitFor();
+  await press(page,'[data-iso-bubble="length"]');
   await openIsoHudLength(page);
   const len = page.locator(field('length'));
   const fixed = page.locator(field('fixedEnd'));

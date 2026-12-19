@@ -146,7 +146,7 @@ export function renderIso3dMain(state, actions) {
   const hud=host.querySelector('[data-iso-bottom-hud]'), body=hud.querySelector('[data-iso-hud-body]');
   const context=isoBottomHudContext(iso), markup=renderIsoBottomHud(iso,context);
   // Gesture and placement edits already update the live form in their input handlers.
-  const typing = focus?.hudKey===context.key && focus.el.matches('[data-iso-gesture-field], [data-iso-placement-length], [data-iso-custom-field], [data-iso-gap-value], [data-iso-gesture-normal], [data-iso-gesture-spring], [data-iso-gesture-friction], [data-iso-gesture-shoe]');
+  const typing = focus?.hudKey===context.key && focus.el.matches('[data-iso-gesture-field], [data-iso-placement-length], [data-iso-custom-field], [data-iso-branch-reach], [data-iso-gap-value], [data-iso-gesture-normal], [data-iso-gesture-spring], [data-iso-gesture-friction], [data-iso-gesture-shoe]');
   hud.dataset.isoHudState=context.mode;
   if (body._isoMarkup!==markup && !typing) {
     restoreIsoHudDetails(host);

@@ -84,6 +84,8 @@ export async function runIsoGestureBrowser(browser, origin, output) {
       await loc('[data-iso-color-mode]').selectOption('length');
       const center = await point(pipePath('S1'));
       await tap(center);
+      await loc(hud+'[data-iso-hud-state="selection"]').waitFor();
+      await press('[data-iso-bubble="length"]');
       await showing('length');
       assert.equal(await loc(geom('length')).inputValue(),'2000');
       await loc(geom('length')).fill('2300');

@@ -72,6 +72,7 @@ export async function exerciseIsoHudReview(page, url, out, width) {
   await loc('#iso3d-svg [data-seg-id="S4"].is-selected').waitFor({state:'attached'});
   assert.match(await loc(tab('spec')).textContent(),/S4/);
   assert.match(await loc('[data-iso-edit-drawer] .iso-edit-title').first().textContent(),/S4/);
+  await press('[data-iso-bubble="length"]');
   await loc(lengthForm).getByText('Edit length · S4').waitFor();
   await overlay.selectOption('thickness');
   await press(tab('process'));

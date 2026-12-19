@@ -1,3 +1,5 @@
+import { isoNodeFittingContext } from '../../../src/iso3d/isoNodeFittingPlan.js';
+import { drawingDirection } from '../../../src/iso3d/isoDrawingAxes.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { createCameraBasis, fitCameraToPoints, projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
 import { computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
@@ -96,6 +98,8 @@ export function pickIsoPlacementRow(state, seg, row, rerender) {
 
 function placementMessage(result) {
   if (!result?.ok) return esc(result?.error);
+  if (result.branchPipeId) return `Trim ${mm(result.runCutMm)} mm from each run pipe · ${mm(result.branchRemainderMm)} mm branch pipe beyond the tee.`;
+  if (result.trimNodeId) return `Trim ${mm(result.lengthMm)} mm from ${esc(result.trimmedPipeId)} at ${esc(result.trimNodeId)} · ${mm(result.beforeMm+result.afterMm)} mm pipe remains.`;
   if (result.fittedNodeId) return `Attach at ${esc(result.fittedNodeId)} and preserve both header spans.`;
   if (!result.lengthMm) return 'Review the take-out at each marked port.';
   if (result.valveId) return `${mm(result.lengthMm)} mm flange at ${esc(result.valveId)}${result.pipeId ? ` · fitted into ${esc(result.pipeId)}` : ''}.`;
@@ -108,15 +112,23 @@ export function renderIsoPlacement(iso) {
   const draft = currentIsoPlacement(iso);
   if (!draft) return '';
   const span = draft.kind === 'inline' ? isoStraightSpan(iso.doc, draft.segmentId) : null;
-  const choices = span ? [['start', `Start · ${span.a.id}`], ['centre', 'Centre'], ['end', `End · ${span.b.id}`], ['replace', 'Resize & replace']] : [];
+  const choices = span && !draft.trimNodeId ? [['start', `Start · ${span.a.id}`], ['centre', 'Centre'], ['end', `End · ${span.b.id}`], ['replace', 'Resize & replace']]
+    .filter(([id])=>!draft.cornerNodeId || id==='centre' || id===(span.a.id===draft.cornerNodeId?'end':'start')) : [];
+  const branchNode=draft.branchAxis && iso.doc.nodes.find(n=>n.id===draft.nodeId);
+  const branchAxes=branchNode ? isoNodeFittingContext(iso.doc,branchNode).branchAxes : [];
+  const reducerFromBubble=draft.type==='REDUCER' && draft.bubble;
   const custom=draft.type==='RIGID';
-  const valveFace = draft.kind==='valveFlange', showLength = draft.kind!=='node' && !draft.row && (!valveFace || draft.manual);
+  const valveFace = draft.kind==='valveFlange', showLength = draft.kind!=='node' && !reducerFromBubble && !draft.row && (!valveFace || draft.manual);
   return `<section class="iso-placement" data-iso-placement aria-label="Component placement preview">
     <div class="iso-drawer-head"><strong>Place ${custom?'custom rigid':esc(draft.type)} · ${esc(draft.segmentId ?? draft.nodeId)}${span ? ` (${mm(span.lengthMm)} mm span)` : ''}</strong>
       <button type="button" class="iso-mini-btn" data-iso-placement-cancel>Cancel</button></div>
     ${custom ? '<div class="iso-placement-custom-fields"><label>Name <input type="text" maxlength="80" data-iso-custom-field="customName" value="'+esc(draft.customName)+'"></label>'+
       '<label>Dry mass (kg) <input type="number" min="0" step="any" inputmode="decimal" data-iso-custom-field="customMass" value="'+esc(draft.customMass)+'"></label></div>' : ''}
-    ${!custom && (draft.row ? `<span>${esc(getRowSubtype(draft.row) ?? draft.type)} · ${esc(draft.row.nps ?? draft.row.largeNps)}${draft.row.classRating ? ` · CL ${esc(draft.row.classRating)}` : ''}${draft.row.facing ? ` · ${esc(draft.row.facing)}` : ''}${draft.row.weightKg > 0 ? ` · ${mm(draft.row.weightKg)} kg` : ''}</span>${draft.kind !== 'node' ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Use manual length</button>' : ''}` : '<button type="button" class="iso-mini-btn" data-iso-placement-spec>Choose from PipeSpec</button>')}
+    ${branchAxes.length ? `<div class="iso-placement-custom-fields">
+      <label>Branch direction <select data-iso-branch-axis>${branchAxes.map(axis=>`<option value="${axis}" ${axis===draft.branchAxis?'selected':''}>${drawingDirection(axis,iso.drawingUpAxis)}</option>`).join('')}</select></label>
+      <label>Branch reach from joint (mm) <input type="number" inputmode="decimal" min="1" step="any" data-iso-branch-reach value="${esc(draft.branchLength)}"></label></div>` : ''}
+    ${draft.trimNodeId ? `<small>Cut back ${esc(draft.segmentId)} from ${esc(draft.trimNodeId)}</small>` : ''}
+    ${!custom && (draft.row ? `<span>${esc(getRowSubtype(draft.row) ?? draft.type)} · ${esc(draft.row.nps ?? draft.row.largeNps)}${draft.row.classRating ? ` · CL ${esc(draft.row.classRating)}` : ''}${draft.row.facing ? ` · ${esc(draft.row.facing)}` : ''}${draft.row.weightKg > 0 ? ` · ${mm(draft.row.weightKg)} kg` : ''}</span>${draft.kind !== 'node' && !reducerFromBubble ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Use manual length</button>' : ''}` : '<button type="button" class="iso-mini-btn" data-iso-placement-spec>Choose from PipeSpec</button>')}
     ${valveFace && !draft.row && !draft.manual ? '<button type="button" class="iso-mini-btn" data-iso-placement-manual>Enter measured length</button>' : ''}
     ${showLength ? `<label>Fitting length (mm) <input type="number" inputmode="decimal" step="any" min="0.001" data-iso-placement-length value="${esc(draft.length)}"></label>` : ''}
     ${choices.length ? `<div class="iso-placement-choices" role="group" aria-label="Snap position">${choices.map(([id,label]) => `<button type="button" class="iso-mini-btn" data-iso-placement-snap="${id}" aria-pressed="${draft.snap === id}">${esc(label)}</button>`).join('')}</div>` : ''}
@@ -138,13 +150,15 @@ export function bindIsoPlacement(host, state, onMutate, rerender) {
     state.iso3d = openIsoDrawer(state.iso3d,'spec');
     rerender();
   });
+  panel.querySelector('[data-iso-branch-axis]')?.addEventListener('change',event=>update({branchAxis:event.target.value}));
   panel.querySelector('[data-iso-placement-fixed]')?.addEventListener('change', event => update({ fixedEnd: event.target.value }));
   panel.querySelector('[data-iso-placement-manual]')?.addEventListener('click', () => {
     const draft = currentIsoPlacement(state.iso3d);
     if (draft) update({ row:null, manual:true, length:draft.row ? isoCatalogInlineLength(draft.row) ?? draft.length : draft.length });
   });
   panel.addEventListener('input',event=>{
-    const key=event.target.dataset.isoCustomField ?? (event.target.matches('[data-iso-placement-length]')?'length':null);
+    const key=event.target.dataset.isoCustomField ?? (event.target.matches('[data-iso-placement-length]')?'length':
+      event.target.matches('[data-iso-branch-reach]')?'branchLength':null);
     if (!key) return;
     const iso = state.iso3d, draft = currentIsoPlacement(iso);
     if (!draft) return;

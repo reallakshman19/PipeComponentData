@@ -5,7 +5,8 @@ import { autoClassifyAndFitBranch } from '../../../src/iso3d/isoAutoFitting.js';
 import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { extricateRouteFromNode, pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
 import { extricateRouteToPoint } from '../../../src/iso3d/isoDraftingCoords.js';
-import { insertInlineComponent, isoComponentSection } from '../../../src/iso3d/isoRouteEdits.js';
+import { planIsoNodeTrim, planIsoTeeBranch } from '../../../src/iso3d/isoNodeFittingPlan.js';
+import { insertInlineComponent, isoComponentSection, isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
 import { isoValveFace, isoValveFlangeBlocker, planIsoValveFlange } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { sameNpsValue } from '../pipespecFilters.js';
 
@@ -55,6 +56,9 @@ function checkReducerOutlet(placement, base, component, patch, sourceId) {
 }
 
 export function evaluateIsoPlacement(iso, draft) {
+  if (draft.kind==='node' && draft.type==='TEE' && draft.branchAxis) {
+    return planIsoTeeBranch(iso.doc,draft,{pipeRows:iso.catalog.pipeRows});
+  }
   if (draft.kind === 'node') return draft.row ? fitJunction(iso, draft) : { error: 'Choose a fitting row in Properties to preview the junction.' };
   if (draft.kind==='valveFlange' && !draft.row && !draft.manual) return {error:isoValveFlangeBlocker(isoValveFace(iso.doc,draft.nodeId)) ?? 'Choose a matching flange in Properties to preview it at the valve face.'};
   const custom=draft.type==='RIGID';
@@ -62,6 +66,9 @@ export function evaluateIsoPlacement(iso, draft) {
   if (custom && (!name || name.length>80)) return {ok:false,error:'Enter a name of up to 80 characters for the custom rigid.'};
   if (custom && (!String(draft.customMass ?? '').trim() || !Number.isFinite(mass) || mass<0)) {
     return {ok:false,error:'Enter a nonnegative dry mass in kg.'};
+  }
+  if (draft.bubble && draft.type==='REDUCER' && !draft.row) {
+    return {ok:false,error:'Choose a reducer with verified inlet, outlet and axial length from PipeSpec.'};
   }
   const lengthMm = draft.row ? isoCatalogInlineLength(draft.row) : Number(draft.length);
   if (!Number.isFinite(lengthMm) || lengthMm <= 1e-3) return { ok:false,error: draft.row ? 'This row has no verified face-to-face or axial length.' : 'Enter the fitting length or choose a catalogue row.' };
@@ -79,7 +86,17 @@ export function evaluateIsoPlacement(iso, draft) {
         : extricateRouteFromNode(base, { fromNodeId:nodeId, axis, lengthMm, type });
       const componentSegmentId = routed.selectedSegmentId;
       placement = { doc: { ...routed, segments: routed.segments.map(s => s.id === componentSegmentId ? isoComponentSection(s, draft.type) : s) }, componentSegmentId };
+    } else if (draft.trimNodeId) {
+      placement=planIsoNodeTrim(base,draft.trimNodeId,draft.segmentId,draft.type,lengthMm);
+      if (!placement.ok) return placement;
     } else {
+      if (draft.cornerNodeId) {
+        const span=isoStraightSpan(base,draft.segmentId);
+        const cornerEnd=span?.a.id===draft.cornerNodeId?'start':'end';
+        if (!span || lengthMm>=span.lengthMm-.0005 || [cornerEnd,'replace'].includes(draft.snap)) {
+          return {ok:false,error:'Leave straight pipe between this fitting and the corner.'};
+        }
+      }
       placement = insertInlineComponent(base, draft.segmentId, { type: draft.type, lengthMm, snap: draft.snap, fixedEnd: draft.fixedEnd });
     }
     if (custom) {
@@ -102,6 +119,15 @@ export function evaluateIsoPlacement(iso, draft) {
         return {...seg,diameter,thickness,meta};
       }) : bind.doc.segments;
       placement.doc = { ...bind.doc, segments, activeDefaults: base.activeDefaults, history: pushIsoHistory(base).history };
+      if (draft.trimNodeId && draft.type!=='RIGID' && (draft.type!=='REDUCER' || old.startNodeId===draft.trimNodeId)) {
+        const adjacent=base.segments.filter(s=>s.id!==draft.segmentId &&
+          (s.startNodeId===draft.trimNodeId || s.endNodeId===draft.trimNodeId));
+        const mismatch=adjacent.find(s=>{
+          const od=s.endNodeId===draft.trimNodeId?s.meta?.outletOdMm ?? s.diameter:s.diameter;
+          return od>0 && Math.abs(od-bind.patch.odMm)>Math.max(1,od*.01);
+        });
+        if (mismatch) return {ok:false,error:'The fitting does not match the pipe size at '+draft.trimNodeId+' on '+mismatch.id+'.'};
+      }
       if (draft.type === 'REDUCER') {
         const checked = checkReducerOutlet(placement, base, old, bind.patch, draft.segmentId);
         if (!checked.ok) return checked;

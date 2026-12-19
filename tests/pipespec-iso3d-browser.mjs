@@ -169,7 +169,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       const s1Line = page.locator('#iso3d-svg [data-seg-id="S1"] line').first();
       const s1Box = await bbox(s1Line);
       await page.mouse.click(s1Box.x + s1Box.width / 2, s1Box.y + s1Box.height / 2);
-      await page.locator('[data-iso-gesture-editor="length"]').waitFor();
+      await page.locator('[data-iso-bubble="length"]').or(page.locator('[data-iso-gesture-editor="length"]')).first().waitFor();
       await more();
       await page.locator('[data-iso-canvas-command="spec"]').click();
       await page.locator('[data-iso-spec-drawer]').waitFor({ state: 'visible' });
@@ -251,7 +251,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
 
       // 5b. Preserve active right tab (Supports) when clicking geometry S1 on canvas
       await clickPipeBody('S1');
-      await page.locator('[data-iso-gesture-editor="length"]').waitFor();
+      await page.locator('[data-iso-bubble="length"]').or(page.locator('[data-iso-gesture-editor="length"]')).first().waitFor();
       assert.equal(await page.locator('#iso-inspector-panel [data-iso-support-sheet]').isVisible(), true, 'Clicking canvas geometry must keep active Supports tab open');
       assert.match(await page.locator('[data-iso-open="spec"]').textContent(), /\(S1\)/);
 
@@ -338,7 +338,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       const displaced = page.locator('[data-iso-overlay="displaced"].is-on');
       if (await displaced.count()) await displaced.click();
       await clickPipeBody('S1');
-      await page.locator('[data-iso-gesture-editor="length"]').waitFor();
+      await page.locator('[data-iso-bubble="length"]').or(page.locator('[data-iso-gesture-editor="length"]')).first().waitFor();
       await page.locator('[data-iso-open="edit"]').click();
       await page.locator('[data-iso-edit-drawer]').waitFor({ state: 'visible' });
       const segBefore = await page.locator('#iso3d-svg [data-seg-id]').count();
