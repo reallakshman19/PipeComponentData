@@ -1,7 +1,7 @@
 import { serializeIsoCanvasSvg } from './isoSvgDownload.js';
 import {buildIsoResultCsv,buildIsoResultJson,caseBasis} from './isoResultReceipt.js';
 import { renderIsoSolveInputBasis } from './isoInputBasisView.js';
-import { ISO3D_UI_SOLVER_MODES } from './isoUiModes.js';
+import { ISO3D_UI_SOLVER_MODES, isIsoUiSolverMode } from './isoUiModes.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
 import { downloadIsoCaseProject, downloadIsoExchange, hasIsoCaseInputs } from './isoExchangeDownload.js';
 import { cancelIsoSolveJob, startIsoSolveJob, invalidateIsoResults } from './isoSolveJob.js';
@@ -23,11 +23,8 @@ export function renderIsoSolverPanelHtml(iso) {
   const res = iso.job?.result;
   const fresh=iso.job?.status==='DONE';
   const running = iso.job?.status === 'RUNNING';
-  const modeAvail = ready.modeAvailability?.[iso.solverMode];
-  const canSolve = ready.ready && (modeAvail?.enabled !== false);
-  const blockers = modeAvail && !modeAvail.enabled
-    ? [...ready.blockers, `Mode "${iso.solverMode}" inapplicable (${modeAvail.tag}). Select Auto (Combined Check).`]
-    : ready.blockers;
+  const canSolve = ready.ready && isIsoUiSolverMode(iso.solverMode);
+  const blockers = ready.blockers;
   return `<div class="iso-solver-panel" data-iso-solver-panel>
     <div class="iso-drawer-head">
       <div><strong>Isolated 3D Solvers</strong> <span class="iso-pill">${esc(ready.resolvedSolverId)}</span></div>
@@ -41,6 +38,7 @@ export function renderIsoSolverPanelHtml(iso) {
       ${readinessPill(ck.pressureOk, 'Pressure', 'process')}
       ${readinessPill(ck.allowableOk, 'Allowable', 'process')}
     </div>
+    ${iso.solverModeNotice ? `<p role="status">${esc(iso.solverModeNotice)}</p>` : ''}
     ${iso.livePreview ? `<div role="status">Screening preview · ${esc(iso.livePreview.solverId)}. Run Check for current reported results.</div>` : ''}
     ${ready.warnings?.length ? `<details class="iso-warn-box"><summary>${ready.warnings.length} input notices</summary><ul>${renderIsoSupportIssueList(ready.warnings,ready.supportLinks)}</ul></details>`:''}
     ${blockers.length ? `<details class="iso-warn-box"><summary>${blockers.length} issues block solving</summary><ul>${renderIsoSupportIssueList(blockers,ready.supportLinks)}</ul></details>` : ''}
@@ -48,10 +46,8 @@ export function renderIsoSolverPanelHtml(iso) {
     <div class="iso-solver-controls">
       <select data-iso-solver-select aria-label="Select 3D Iso Solver">
         ${ISO3D_UI_SOLVER_MODES.map((m) => {
-          const av = ready.modeAvailability?.[m.id];
-          const dis = av && !av.enabled ? 'disabled' : '';
-          const tag = av?.tag ? ` [${av.tag}]` : '';
-          return `<option value="${m.id}" ${iso.solverMode === m.id ? 'selected' : ''} ${dis}>${esc(m.label + tag)}</option>`;
+          const tag = ready.modeAvailability?.[m.id]?.tag;
+          return `<option value="${m.id}" ${iso.solverMode === m.id ? 'selected' : ''}>${esc(tag ? m.label + ' [' + tag + ']' : m.label)}</option>`;
         }).join('')}
       </select>
       ${running
@@ -110,8 +106,9 @@ export function downloadText(filename, content, mime) {
 export function bindIsoSolverPanel(host, state, rerender, onMutate) {
   bindIsoCaseControls(host,state,onMutate,rerender); bindIsoSupportIssueLinks(host,state,rerender);
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
+    if (!isIsoUiSolverMode(e.target.value)) return;
     invalidateIsoResults(state);
-    state.iso3d = { ...state.iso3d, solverMode: e.target.value };
+    state.iso3d = { ...state.iso3d, solverMode: e.target.value, solverModeNotice: null };
     rerender();
   });
   host.querySelector('[data-iso-run-solve]')?.addEventListener('click', () => startIsoSolveJob(state, rerender));

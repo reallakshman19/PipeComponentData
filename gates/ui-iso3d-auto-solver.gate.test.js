@@ -5,6 +5,10 @@ import { projectIsoCaseResults } from '../src/iso3d/isoCaseResultProjection.js';
 import { projectIsoSolveResult } from '../src/iso3d/isoResultProjection.js';
 import { buildIsoResultCsv, buildIsoResultJson } from '../pipetools/js/iso3d/isoResultReceipt.js';
 import { modalCheckHtml, pressurePillHtml } from '../pipetools/js/iso3d/isoPressureCheckView.js';
+import { createInitialIso3dState, restoreIso3dSession, serializeIso3dSession } from '../pipetools/js/iso3d/state.js';
+import { startIsoSolveJob } from '../pipetools/js/iso3d/isoSolveJob.js';
+import { hasIsoModelChanges } from '../pipetools/js/iso3d/isoProjectState.js';
+import { renderIsoSolverPanelHtml } from '../pipetools/js/iso3d/isoSolverPanel.js';
 
 const config = { accelerationMmS2: [0, 0, -9806.65] };
 const node = (id,x,y=0) => ({ id,x,y,z:0,meta:{} });
@@ -128,4 +132,26 @@ test('Auto never uses another member temperature as an undeclared default', () =
   assert.equal(frame(withDefault,'OPE1').elementResults.S2.propertyTrace.operatingF,200);
   const receipt=JSON.parse(buildIsoResultJson({status:'DONE',raw:withDefault}));
   assert.ok(receipt.inputSources.find(group=>group.members.includes('S2')).inputs.some(input=>input.value===200&&input.source==='Project default'));
+});
+
+test('the workbench picker only dispatches the three supported methods and Auto', () => {
+  const initial=createInitialIso3dState(), saved=serializeIso3dSession(initial);
+  const allowed=['AUTO','ISO_CASES','spatial-frame-3d','gc3d-cantilever'];
+  const menu=renderIsoSolverPanelHtml(initial).match(/<select data-iso-solver-select[^>]*>(.*?)<\/select>/s)[1];
+  assert.deepEqual([...menu.matchAll(/<option value="([^"]+)"/g)].map(([,id])=>id),allowed);
+  for (const solverMode of allowed) {
+    const restored=restoreIso3dSession({...saved,solverMode});
+    assert.equal(restored.solverMode,solverMode);
+    assert.equal(restored.solverModeNotice,null);
+  }
+  for (const solverMode of ['contact-history','piping-stress-project','unknown-solver']) {
+    const restored=restoreIso3dSession({...saved,solverMode,recovery:{baseline:{...initial.savedProject,solverMode}}});
+    assert.equal(restored.solverMode,'AUTO');
+    assert.match(renderIsoSolverPanelHtml(restored),/saved solver was retired/);
+    assert.equal(hasIsoModelChanges(restored),false);
+    assert.equal(serializeIso3dSession(restored).solverMode,'AUTO');
+    const live={iso3d:{...initial,solverMode}}, job=live.iso3d.job;
+    startIsoSolveJob(live,()=>assert.fail('Retired mode started a UI solve'));
+    assert.equal(live.iso3d.job,job);
+  }
 });

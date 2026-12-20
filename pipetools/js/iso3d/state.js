@@ -12,6 +12,7 @@ import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.
 import { applySegmentProcessProperties, applyNodeSupport } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { normalizeIsoSelection } from './isoSelection.js';
 import { isoRecoveryRecord, restoreIsoStagedInputs, saveIsoProjectBaseline } from './isoProjectState.js';
+import { restoreIsoSolverMode } from './isoUiModes.js';
 
 export function createInitialIso3dState() {
   return saveIsoProjectBaseline({
@@ -144,7 +145,7 @@ export function serializeIso3dSession(isoState) {
     lockedAxis: isoState.lockedAxis,
     draftPlane: isoState.draftPlane,
     draftElevationMm: isoState.draftElevationMm,
-    solverMode: isoState.solverMode,
+    solverMode: restoreIsoSolverMode(isoState.solverMode),
     solverConfig: isoState.solverConfig,
     cascadeDownstream: isoState.cascadeDownstream,
     editMode: Boolean(isoState.editMode),
@@ -160,6 +161,7 @@ export function serializeIso3dSession(isoState) {
 
 export function restoreIso3dSession(saved, baseState = createInitialIso3dState()) {
   if (!saved || saved.schema !== ISO3D_SKETCH_SCHEMA || !saved.doc) return baseState;
+  const solverMode = restoreIsoSolverMode(saved.solverMode);
   const restored = saveIsoProjectBaseline({
     ...baseState,
     doc: normalizeIsoSelection({ ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } }),
@@ -173,7 +175,8 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
     lockedAxis: saved.lockedAxis ?? 'AUTO',
     draftPlane: saved.draftPlane ?? '3D',
     draftElevationMm: Number.isFinite(saved.draftElevationMm) ? saved.draftElevationMm : 0,
-    solverMode: saved.solverMode ?? 'AUTO',
+    solverMode,
+    solverModeNotice: saved.solverMode && saved.solverMode !== solverMode ? 'Auto is selected because the saved solver was retired.' : null,
     solverConfig: { ...baseState.solverConfig, ...(saved.solverConfig ?? {}) },
     cascadeDownstream: saved.cascadeDownstream !== false,
     editMode: Boolean(saved.editMode),

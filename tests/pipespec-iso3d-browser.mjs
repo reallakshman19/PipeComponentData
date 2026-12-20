@@ -218,6 +218,10 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('[data-proc="tOperate"]').fill('350');
       await page.locator('[data-proc="tInstall"]').fill('70');
       await page.locator('[data-proc="internalMPa"]').fill('1.5');
+      await page.locator('[data-proc="coldAllowableMPa"]').fill('137.9');
+      await page.locator('[data-proc="hotAllowableMPa"]').fill('137.9');
+      await page.locator('[data-proc="caseAllowableSource"]').fill('Browser test fixture');
+      await page.locator('[data-iso-proc-sec="wall"]').click();
       await page.locator('[data-proc="allowableMPa"]').fill('137.9');
       await page.locator('[data-iso-apply-process]').click();
       const infoAfterProc = await page.locator('.iso-banner').textContent();
@@ -258,8 +262,8 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       // 6. Solve isolated -> verify SVG-in-SVG overlay (Hermite path, Legend, Peak callouts, React arrows, Flex scrub, Row-pick) & Desktop Hover/Wheel/Keyboard
       await page.locator('[data-iso-color-mode]').selectOption('stress');
       await page.locator('[data-iso-open="solver"]').click();
-      assert.equal(await page.locator('[data-iso-solver-select] option[value="simplified-2d"]').isDisabled(), true);
-      assert.equal(await page.locator('[data-iso-solver-select] option[value="equipment-loads"]').isDisabled(), true);
+      const modeValues = await page.locator('[data-iso-solver-select] option').evaluateAll(options => options.map(option => option.value));
+      assert.deepEqual(modeValues, ['AUTO','ISO_CASES','spatial-frame-3d','gc3d-cantilever']);
       await page.locator('[data-iso-run-solve]').click();
       await page.locator('.iso-result-summary').waitFor({ state: 'visible', timeout: 10000 });
       await page.locator('.iso-result-summary', { hasText: 'Modes (Hz):' }).waitFor({ state: 'visible', timeout: 10000 });
@@ -329,9 +333,10 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('[data-iso-run-solve]').click();
       await page.waitForFunction(() => !document.querySelector('[data-iso-cancel-solve]'));
       assert.doesNotMatch(await page.locator('.iso-kpi-row').textContent(), /Ratio\s*—/);
-      await page.locator('[data-iso-solver-select]').selectOption('piping-stress-project');
+      await page.locator('[data-iso-solver-select]').selectOption('ISO_CASES');
       await page.locator('[data-iso-run-solve]').click();
       await page.waitForFunction(() => !document.querySelector('[data-iso-cancel-solve]'));
+      await page.locator('[data-iso-result-case]').waitFor({ state:'visible' });
       assert.doesNotMatch(await page.locator('.iso-kpi-row').textContent(), /Ratio\s*—/);
 
       // 7. Tier 1 Adopted Edit Drawer: resize, preview + commit 5-leg expansion jog, topology audit & XYZ route + undo

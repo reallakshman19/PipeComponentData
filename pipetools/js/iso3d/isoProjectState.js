@@ -1,5 +1,6 @@
 import { evaluateIsoPlacement } from './isoPlacementPlan.js';
 import { ISO3D_SKETCH_SCHEMA } from '../../../src/iso3d/isoRouteModel.js';
+import { restoreIsoSolverMode } from './isoUiModes.js';
 
 const PROJECT_SCHEMA = 'pipetools-iso3d-project/v1';
 const projectFields = ['drawingUpAxis','defaultPipeClass','solverMode','solverConfig'];
@@ -24,7 +25,8 @@ export function hasIsoModelChanges(iso) {
   if (!saved || !live) return false;
   const a=modelContents(live), b=modelContents(saved.doc);
   return [...new Set([...Object.keys(a),...Object.keys(b)])].some(key=>!same(a[key],b[key])) ||
-    projectFields.some(key=>!same(iso[key],saved[key]));
+    projectFields.some(key=>key==='solverMode'
+      ? restoreIsoSolverMode(iso[key])!==restoreIsoSolverMode(saved[key]) : !same(iso[key],saved[key]));
 }
 
 export function readIsoProject(raw) {

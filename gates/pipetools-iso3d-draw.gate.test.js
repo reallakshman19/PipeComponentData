@@ -210,7 +210,7 @@ test('GATE NEGATIVE FIXTURES (Tier 1 Adoption): fail closed on invalid XYZ, rigi
   assert.equal(applySegmentProcessProperties(pipe8, 'S1', { weldStrengthFactor: 0 }).ok, false);
 
   // Solver ranking, inapplicable mode disabling & partial AUTO companion fail-closed checks
-  assert.deepEqual(ISO3D_UI_SOLVER_MODES.slice(0, 4).map((m) => m.id), ['AUTO', 'piping-load-cases', 'spatial-frame-3d', 'gc3d-cantilever']);
+  assert.deepEqual(ISO3D_UI_SOLVER_MODES.map((m) => m.id), ['AUTO', 'ISO_CASES', 'spatial-frame-3d', 'gc3d-cantilever']);
   const ready2d = evaluateIsoReadiness(pipe8);
   assert.equal(ready2d.modeAvailability['simplified-2d'].enabled, true);
   let pipe3d = extricateRouteFromNode(pipe8, { axis: '+Z', lengthMm: 1500, type: 'PIPE' });

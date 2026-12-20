@@ -1,4 +1,6 @@
 /** Per-workspace worker ownership and exact input freshness for Iso full solves and previews. */
+import { isIsoUiSolverMode } from './isoUiModes.js';
+
 const jobs = new WeakMap();
 const runtime = state => {
   if (!jobs.has(state)) jobs.set(state,{ sequence:0, channels:{} });
@@ -87,7 +89,9 @@ function run(state, kind, rerender) {
     w.postMessage(payload);
   } catch(e) { accept({ok:false,error:e.message}); }
 }
-export function startIsoSolveJob(state,rerender) { run(state,'solve',rerender); }
+export function startIsoSolveJob(state,rerender) {
+  if (isIsoUiSolverMode(state.iso3d.solverMode)) run(state,'solve',rerender);
+}
 export function scheduleIsoLivePreview(state,nextDoc,rerender) {
   if (!nextDoc?.segments?.length || nextDoc.segments.some(s=>!(s.diameter>0&&s.thickness>0))) return;
   if (state.iso3d.job?.status==='RUNNING') return;
