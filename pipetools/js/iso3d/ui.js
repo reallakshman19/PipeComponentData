@@ -24,7 +24,8 @@ import { normalizeIsoSelection, selectedIsoSegment } from './isoSelection.js';
 import { isoCatalogTarget } from './isoCatalogContext.js';
 import { isIsoModelTableOpen, renderIsoModelTable } from './isoModelTable.js';
 import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
-import { bindIsoInspectorLayout, isoInspectorShellHtml } from './isoInspectorLayout.js';
+import { bindIsoInspectorLayout } from './isoInspectorLayout.js';
+import { shellSkeletonHtml } from './isoWorkbenchShell.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function disposeIso3d(state) {
@@ -93,28 +94,6 @@ function drawerHtml(iso) {
   if (iso.activeDrawer === 'settings') return renderIsoGestureSettings(iso);
   if (iso.activeDrawer === 'solver') return renderIsoSolverPanelHtml(iso);
   return '';
-}
-
-function shellSkeletonHtml() {
-  return `<div class="iso-workbench" data-iso3d-workbench>
-    <div class="iso-main-col">
-      <div class="iso-drawing-stage">
-        <div data-iso-hud-slot></div>
-        <div data-iso-readouts></div>
-        <div class="iso-canvas-host" id="iso3d-canvas-host" tabindex="0">
-          <div class="iso-view-note" data-iso-view-note><span><strong>View mode</strong> · Properties are read-only</span><button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enter Edit</button></div>
-          <div class="iso-hover-tip" data-iso-hover-tip hidden></div><div class="iso-canvas-hud iso-node-bubbles" data-iso-node-bubbles hidden></div>
-        </div>
-        <section class="iso-bottom-hud" data-iso-bottom-hud aria-label="Drawing actions">
-          <div class="iso-hud-body" data-iso-hud-body></div>
-          <output class="iso-hud-drag" data-iso-hud-drag hidden></output>
-          <div class="iso-hud-notices" data-iso-hud-notices></div>
-        </section>
-      </div>
-    </div>
-    ${isoInspectorShellHtml()}
-    <aside id="iso-model-table" class="iso-model-table" data-iso-model-table aria-label="Model and inputs table" hidden></aside>
-  </div>`;
 }
 
 export function renderIso3dMain(state, actions) {

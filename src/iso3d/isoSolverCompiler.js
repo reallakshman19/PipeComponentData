@@ -3,6 +3,9 @@
 import { createIso3dEngine } from './solvers/isoSolverRegistry.js';
 import { compileIsoToGeometry, evaluateIsoReadiness } from './isoSolverReadiness.js';
 import { runIsoCaseSuite } from './isoCaseSolver.js';
+import { runIsoContactHistory } from './isoContactCases.js';
+import { checkIsoWallCoverage } from './isoPressureCoverage.js';
+import { frozenSupportSettings } from './solvers/engine/frame/frameCaseInputs.js';
 
 export { compileIsoToGeometry, evaluateIsoReadiness };
 
@@ -30,41 +33,28 @@ function runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, a
     return engine.runSolver(sid, { geometry, baseSettings, cases, ranges }, { assets: { componentRows } });
   }
   if (sid === 'contact-history') {
-    const steps = [{ id: 'SUS', caseThermalFactor: 0, caseMechanicalFactor: 1 }, { id: 'OPE', caseThermalFactor: 1, caseMechanicalFactor: 1 }];
-    return engine.runSolver(sid, { geometry, baseSettings, steps }, { assets: { componentRows } });
+    return runIsoContactHistory(engine, geometry, baseSettings, componentRows,
+      [{ id: 'SUS', category: 'SUSTAINED' }, { id: 'OPE', category: 'OPERATING' }]);
   }
   if (sid === 'gc3d-cantilever' || sid === 'branch-screening') {
-    const saPsi = solverConfig.Sa_psi ?? (allow != null ? allow / 0.006894757293168361 : undefined);
+    const memberLimit = geometry.segments[0]?.meta?.allowableMPa;
+    const commonLimit = memberLimit > 0 && geometry.segments.every(s => s.meta.rigid || s.meta.allowableMPa === memberLimit)
+      ? memberLimit : null;
+    const limit = baseSettings.allowableMPa ?? commonLimit;
+    const saPsi = solverConfig.Sa_psi ?? (limit > 0 ? limit / 0.006894757293168361 : null);
     return engine.runSolver(sid, {
       geometry,
       params: {
         material: pipe0?.material,
-        tOperate: pickSegMeta(geometry.segments, 'tOperate'),
-        tInstall: pickSegMeta(geometry.segments, 'tInstall'),
-        ...(saPsi != null ? { Sa_psi: saPsi } : {}),
+        canonicalMaterial: true,
+        Sa_psi: saPsi,
         restraintPolicy: 'ASSUME_ENDPOINT_ANCHORS',
       },
       settings: baseSettings,
     }, { assets: { componentRows } });
   }
   if (sid === 'straight-pipe-pressure-design') {
-    const runWallCheck = (s) => engine.runSolver(sid, {
-      pressureMPa: solverConfig.pressureMPa ?? s?.meta?.internalMPa,
-      odMm: s?.diameter,
-      nominalWallMm: s?.thickness,
-      allowableMPa: solverConfig.allowableMPa ?? s?.meta?.allowableMPa,
-      qualityFactor: solverConfig.qualityFactor ?? s?.meta?.qualityFactor,
-      weldStrengthFactor: solverConfig.weldStrengthFactor ?? s?.meta?.weldStrengthFactor,
-      coefficientY: solverConfig.coefficientY ?? s?.meta?.coefficientY,
-      corrosionMm: solverConfig.corrosionMm ?? s?.meta?.corrosionMm,
-      millTolerancePct: solverConfig.millTolerancePct ?? s?.meta?.millTolerance,
-      ...(solverConfig.source ?? s?.meta?.source ? { source: solverConfig.source ?? s?.meta?.source } : {}),
-    }, { assets: { componentRows } });
-    const pipes = geometry.segments.filter((s) => s.type === 'PIPE');
-    const checks = (pipes.length ? pipes : [pipe0]).filter(Boolean).map((s) => ({ id: s.id, out: runWallCheck(s) }));
-    const worst = checks.reduce((a, b) => ((b.out.results?.utilization ?? -1) > (a.out.results?.utilization ?? -1) ? b : a), checks[0]);
-    const missMsg = worst.out.results?.missing?.length ? [`Missing wall-check fields: ${worst.out.results.missing.join(', ')} (set in Process sheet).`] : [];
-    return { ...worst.out, warnings: [...(worst.out.warnings ?? []), ...missMsg], results: { ...worst.out.results, segmentId: worst.id, checkedCount: checks.length } };
+    return checkIsoWallCoverage(engine, geometry, solverConfig, componentRows);
   }
   if (sid === 'piping-stress-project') {
     const cases = [{ id: 'SUS', kind: 'SUSTAINED' }, { id: 'OPE', kind: 'OPERATING' }];
@@ -111,22 +101,33 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
     : Number.isFinite(metaAllow) && metaAllow > 0 ? metaAllow : undefined;
   const pipe0 = geometry.segments.find((s) => s.type === 'PIPE') ?? geometry.segments[0];
 
-  const out = mode==='ISO_CASES' ? runIsoCaseSuite(engine,doc,geometry,baseSettings,componentRows)
+  const useCases = mode === 'ISO_CASES' || mode === 'AUTO' && sid === 'piping-load-cases';
+  const out = useCases ? runIsoCaseSuite(engine,doc,geometry,baseSettings,componentRows,{ contactHistory: mode === 'AUTO' })
     : runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
   const companionChecks = {};
   if (mode === 'AUTO') {
     if (sid !== 'straight-pipe-pressure-design' && (checklist.pressureOk || Number(solverConfig.pressureMPa) > 0)) {
       companionChecks.pressure = runSingleIsoEngine(engine, 'straight-pipe-pressure-design', geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
     }
-    if (!['modal-frame-3d', 'response-spectrum-3d', 'gc3d-cantilever', 'branch-screening'].includes(sid) && checklist.supportsOk && checklist.massOk) {
-      companionChecks.modal = runSingleIsoEngine(engine, 'modal-frame-3d', geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
+    const operating = out.results?.cases?.OPE1;
+    if (operating?.frame?.results?.contactConverged && checklist.massOk) {
+      const operatingSettings = operating.effectiveSettings;
+      const modal = baseSettings.contacts?.length
+        ? frozenSupportSettings(geometry, operatingSettings, operating.frame) : { settings: operatingSettings, usable:true, warnings:[] };
+      companionChecks.modal = modal.usable ? {
+        ...runSingleIsoEngine(engine, 'modal-frame-3d', geometry, modal.settings, solverConfig, allow, pipe0, componentRows),
+        operatingBasis: 'OPE1', checkWarnings: modal.warnings,
+      } : { status: 'UNAVAILABLE', checkWarnings: modal.warnings };
+    } else {
+      companionChecks.modal = { status: 'UNAVAILABLE', checkWarnings: ['Modal check requires a converged operating frame and a mass basis.'] };
     }
   }
 
   return {
     ok: true,
     solverId: sid,
-    allowableMPa: allow ?? null,
+    requestedMode: mode,
+    allowableMPa: mode === 'AUTO' ? baseSettings.allowableMPa ?? null : allow ?? null,
     status: out.status,
     warnings: [...readiness.warnings, ...(out.warnings ?? [])],
     readiness,

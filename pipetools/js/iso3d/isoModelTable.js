@@ -6,7 +6,7 @@ import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureA
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { openIsoDrawer } from './isoPresentation.js';
 import { isoModelTableRows } from './isoModelTableRows.js';
-import { filteredTableRows, tableViewHtml } from './isoModelTableView.js';
+import { filteredTableRows, revealTableSelection, tableViewHtml } from './isoModelTableView.js';
 import { refreshIsoSavedFields } from './isoSavedFields.js';
 
 const byPane = new WeakMap();
@@ -56,21 +56,6 @@ function tableAction(host,state,ui,row,action) {
   if (command==='editSupport' && row.status==='Stiffness unset') next.gestureDraft=null;
   state.iso3d=command==='editSupport' && row.status==='Stiffness unset' ? openIsoDrawer(next,'support') : next;
   if (state.iso3d.activeDrawer==='spec' && command==='geometry') ui.open=false;
-}
-
-function reveal(panel,id,field) {
-  const scroller=panel.querySelector('[data-iso-table-grid]');
-  const row=[...scroller.querySelectorAll('[data-iso-table-row]')].find(r=>r.dataset.isoTableRow===id || r.hasAttribute('aria-current'));
-  if (!row) return;
-  const grid=scroller.getBoundingClientRect(), selected=row.getBoundingClientRect();
-  const header=scroller.querySelector('thead')?.offsetHeight ?? 0;
-  if (selected.top<grid.top+header) scroller.scrollTop+=selected.top-grid.top-header;
-  else if (selected.bottom>grid.bottom) scroller.scrollTop+=selected.bottom-grid.bottom;
-  const cell=field && [...row.cells].find(item=>item.dataset.field===field);
-  if (cell) {
-    const rect=cell.getBoundingClientRect(), stickyEdge=row.cells[0].getBoundingClientRect().right;
-    if (rect.left<stickyEdge || rect.right>grid.left+scroller.clientWidth) scroller.scrollLeft+=rect.left-stickyEdge;
-  }
 }
 
 export function renderIsoModelTable(host,state,commit,refresh) {
@@ -131,7 +116,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
     const updated=panel.querySelector('[data-iso-table-grid]');
     updated.scrollTop=scroll.top;
     updated.scrollLeft=scroll.left;
-    if (movedSelection || ui.reveal) reveal(panel,selection,ui.draft?.fill?ui.draft.field:null);
+    if (movedSelection || ui.reveal) revealTableSelection(panel,selection,ui.draft?.fill?ui.draft.field:null);
     if (queryWasFocused) {
       const query=panel.querySelector('[data-iso-table-query]');
       query.focus({preventScroll:true}); query.setSelectionRange(cursor,cursor);

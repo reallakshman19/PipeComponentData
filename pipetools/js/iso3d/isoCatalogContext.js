@@ -97,3 +97,22 @@ export function rememberIsoCatalogChoice(iso, type, selection) {
   if (!Object.keys(patch).length) return iso;
   return { ...iso, fittingPreferences: { ...iso.fittingPreferences, [type]: { ...iso.fittingPreferences?.[type], ...patch } } };
 }
+
+export function isoDownstreamCatalogTargets(doc, sourceId) {
+  const segs = doc?.segments ?? [];
+  const start = segs.find((s) => s.id === sourceId);
+  if (!start) return [];
+  const out = [];
+  const seen = new Set([sourceId]);
+  const q = [start];
+  while (q.length) {
+    const cur = q.shift();
+    for (const n of segs) {
+      if (seen.has(n.id) || n.startNodeId !== cur.endNodeId) continue;
+      seen.add(n.id);
+      if (n.meta?.manualLock !== true) out.push(n.id);
+      q.push(n);
+    }
+  }
+  return out;
+}

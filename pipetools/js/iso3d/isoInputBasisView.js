@@ -12,7 +12,8 @@ export function renderIsoMemberInputBasis(segment) {
 }
 
 export function renderIsoSolveInputBasis(job) {
-  const groups = summarizeIsoInputBasis(job.raw?.readiness?.geometry);
+  const ready = job.raw?.readiness;
+  const groups = summarizeIsoInputBasis(ready?.geometry, ready?.baseSettings);
   if (!groups.length) return '';
   return `<details class="iso-warns-details"><summary>Calculation input sources</summary>
     ${groups.map(g=>`<div>${detail(g.rackLine, g.rackGeometry, g.sourceRow, g.members.join(', '))}${list(g.inputs)}</div>`).join('')}</details>`;

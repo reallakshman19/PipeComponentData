@@ -15,16 +15,13 @@ export function solveBranchScreeningKernel(payload = {}) {
     }
   }
 
-  const normalizedSegs = segments.map((s) => ({
-    ...s,
-    compType: s.compType || (['TEE', 'OLET'].includes(String(s.type).toUpperCase()) ? s.type : 'TEE'),
-  }));
-  const core = solveGc3dKernel({ ...payload, segments: normalizedSegs, includeSIF: true });
+  const core = solveGc3dKernel({ ...payload, segments, includeSIF: true });
   return {
     methodId: 'BRANCH_TOPOLOGY_SCREENING_V1',
     engineeringLevel: 'SCREENING',
     unitSystem: UNIT_CONTRACTS.US_SCREENING,
     status: core.status,
+    warnings: core.warnings,
     formulaIds: ['BRANCH_HEADER_DISPLACEMENT', 'B31_3_SIF_TEE_OLET', 'GUIDED_CANTILEVER_F_12EID_OVER_L3'],
     results: { ...core.results, junctionNodeIds: [...teeIds] },
   };

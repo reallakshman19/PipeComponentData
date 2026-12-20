@@ -68,7 +68,7 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  return {category,stressMPa:stress,allowableMPa:allow??null,allowableSource:allow==null?null:c.memberAllowablesMPa||source?.meta?.allowablesMPa?.[category]!=null?'MEMBER_CATEGORY_INPUT':'CASE_INPUT',basis:['OPERATING','HYDROTEST'].includes(category)?'REFERENCE_NOMINAL_VM':category==='DISPLACEMENT_RANGE'?'REFERENCE_SIGNED_RANGE_LONGITUDINAL':'REFERENCE_NOMINAL_LONGITUDINAL',ratio,nominalPressureBasis:category==='DISPLACEMENT_RANGE'?null:nominalPressureIdentity({P,externalMPa,axialBasis,ownership},settings),positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,...(member.curveRecord?{physicalStationMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.physicalStationMm:recovered.positionMm*member.curveRecord.lengthMm/member.lengthMm}:{}),membrane,pressureDesign:design,
   status:(ratio!=null&&ratio>1)||design?.status==='FAILED'?'FAILED':!availablePressure||ratio==null||warnings.length||(design&&['PARTIAL','MISSING_DATA','UNDEFINED'].includes(design.status))?'PARTIAL':'CALCULATED',warnings,details:recovered};
 }
-export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){
+export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}, contactCaseFrames={}){
  const solved=Object.create(null),rangeResults=Object.create(null),warnings=[],factorSession=createCaseFactorSession();
  const sources=new Map((geometry?.segments??[]).map(s=>[s.id,s]));
  let priorRecord=null;const multiCase=cases.length>1;
@@ -76,7 +76,9 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
  for(const c of cases){
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
-   const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,multiCase?settings:{...settings,memberRecoveryReuse:false},factorSession);
+   const contactFrame=contactCaseFrames[c.id];
+   if(contactFrame?.reason)throw Error(contactFrame.reason);
+   const settings=settingsFor(baseSettings,c),frame=contactFrame?.frame??executeStaticCase(geometry,multiCase?settings:{...settings,memberRecoveryReuse:false},factorSession);
    const assessAt=settings.profileExecution===true?performance.now():null;
    const members={},assessmentWarnings=[],thermalZero=Object.values(frame.results.elementResults??{}).every(x=>(x.thermalStrain??x.strain)===0);
    // The static equilibrium remains available even when an optional code/allowable
@@ -126,5 +128,6 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
  const frames=Object.fromEntries(Object.entries(solved).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame]));
  const equipment=equipmentSchedule(geometry,frames,baseSettings.nozzleDefinitions??[],Object.keys(solved),baseSettings.auxiliaryData);
  const assessment=summarizeAssessments(solved,rangeResults),status=assessment.status;
- return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,assessment,reactionSchedule:reactionSchedule(geometry,frames),equipment}};
+ const path=Object.keys(contactCaseFrames).length?'Operating cases continue from sustained contact equilibrium.':'Independent equilibrium per load case.';
+ return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,`${path} Ranges use signed member forces. Nominal longitudinal and pressure results are piping screens.`],results:{cases:solved,ranges:rangeResults,assessment,reactionSchedule:reactionSchedule(geometry,frames),equipment}};
 }

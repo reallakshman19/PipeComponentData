@@ -8,9 +8,10 @@ const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 const fmt = value=>Number.isFinite(value)?Number(value.toFixed(3)):'—';
 const numberField=(key,label,value,min='',saved=value)=>`<label>${esc(label)}<input type="number" name="${key}" value="${esc(value)}" step="any" ${min!==''?`min="${min}"`:''}${isoSavedAttr(saved)}></label>`;
 const axialChoices=['MEMBRANE_ONLY','OPEN_END','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','UNSPECIFIED'];
+export const isoUsesCaseInputs = mode => mode === ISO_CASE_MODE || mode === 'AUTO';
 
 export function renderIsoCaseInputViews(iso) {
-  if (iso.solverMode!==ISO_CASE_MODE) return '';
+  if (!isoUsesCaseInputs(iso.solverMode)) return '';
   const inputs=iso.doc.caseInputs??{}, dis=iso.editMode?'':'disabled';
   const form=(id,fields,description)=>{
     const profile=inputs[id]??{},draft=iso.caseProfileDraft?.values??{};
@@ -51,7 +52,7 @@ export function renderIsoCaseInputViews(iso) {
 }
 
 export function renderIsoMemberAllowables(iso,seg,sec,display) {
-  if (iso.solverMode!==ISO_CASE_MODE) return '';
+  if (!isoUsesCaseInputs(iso.solverMode)) return '';
   const registry=iso.doc.caseInputs?.registry, sc=resolveIsoSc(seg,registry);
   const mapped=sc.basis==='MAPPED'? `Mapped ${fmt(sc.value)} MPa · ${sc.grade} · ${sc.source.title} · ${sc.source.locator}` : sc.warning;
   const fields=[['coldAllowableMPa','Sc override (MPa)'],['hotAllowableMPa','Sh · OPE1 (MPa)'],['hot2AllowableMPa','Sh · OPE2 (MPa)']];

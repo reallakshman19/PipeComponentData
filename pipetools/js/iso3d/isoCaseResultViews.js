@@ -24,7 +24,9 @@ export function renderIsoCaseSelector(job) {
 function renderStressRows(iso,res,fresh) {
   const rows=iso.doc.segments.flatMap(seg=>{
     const stress=res.elementStresses?.[seg.id];
-    if (!stress?.caseStress) return [];
+    if (!stress?.caseStress) {
+      return Number.isFinite(stress?.stressMPa) ? [`<tr>${row([seg.id,'Frame screen','—',fmt(stress.stressMPa),'—','Unassessed','Screening'])}</tr>`] : [];
+    }
     const peak=stress.caseStress, use=stress.governingUtilization??peak;
     const design=use.basis, ratio=use.ratio;
     const status=design?.provisional?'Provisional':peak.status??'Unassessed';

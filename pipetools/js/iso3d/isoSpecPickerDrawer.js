@@ -11,7 +11,7 @@ import { pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { dbFamilyForIsoType, ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { mountQuickOdSchDials, renderQuickOdSchDialsHtml } from './isoInputDials.js';
-import { currentIsoPlacement, isoCatalogContext, isoCatalogTarget, isoFlangeCatalogFacts, rememberIsoCatalogChoice } from './isoCatalogContext.js';
+import { currentIsoPlacement, isoCatalogContext, isoDownstreamCatalogTargets, isoCatalogTarget, isoFlangeCatalogFacts, rememberIsoCatalogChoice } from './isoCatalogContext.js';
 import { beginIsoComponentTool, beginIsoPlacement, pickIsoPlacementRow } from './isoPlacementControls.js';
 import { openIsoCatalogGesture } from './isoGestureEditor.js';
 import { formatIsoFittingGeometry } from './isoCanvasGestureActions.js';
@@ -19,25 +19,6 @@ import { ISO_INLINE_COMPONENTS } from '../../../src/iso3d/isoRouteEdits.js';
 import { bindIsoDesignationControls, renderIsoLineProperties, renderIsoNodeProperties } from './isoDesignationControls.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-function countDownstreamTargets(doc, sourceId) {
-  const segs = doc?.segments ?? [];
-  const start = segs.find((s) => s.id === sourceId);
-  if (!start) return [];
-  const out = [];
-  const seen = new Set([sourceId]);
-  const q = [start];
-  while (q.length) {
-    const cur = q.shift();
-    for (const n of segs) {
-      if (seen.has(n.id) || n.startNodeId !== cur.endNodeId) continue;
-      seen.add(n.id);
-      if (n.meta?.manualLock !== true) out.push(n.id);
-      q.push(n);
-    }
-  }
-  return out;
-}
 
 export function renderIsoSpecDrawerHtml(iso) {
   if (currentIsoPlacement(iso)?.compact) return '<div class="iso-drawer-empty">Choose a fitting on the canvas.</div>';
@@ -55,7 +36,7 @@ export function renderIsoSpecDrawerHtml(iso) {
   const wt = m.pipe?.wall_mm ?? basis.thickness ?? '';
   const sch = m.schedule ?? '';
   const section=iso.sectionDraft?.id===seg.id && iso.sectionDraft.segments===iso.doc.segments ? iso.sectionDraft.values : {};
-  const downIds = countDownstreamTargets(iso.doc, seg.id);
+  const downIds = isoDownstreamCatalogTargets(iso.doc, seg.id);
   const expectedFamily = dbFamilyForIsoType(context.type);
   const familyMismatch = iso.catalog.family !== expectedFamily || iso.catalog.contextKey !== context.key;
   const rows = familyMismatch ? [] : (iso.catalog.rows ?? []);

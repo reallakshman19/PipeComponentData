@@ -44,11 +44,11 @@ export function projectIsoSolveResult(solveOut, selectedCase = null) {
     frameRes=selectedCase.frame;
     loadCaseMembers=selectedCase.members;
   } else if (sid === 'piping-load-cases' || sid === 'physical-flexibility-cases') {
-    const c = r.cases?.OPE ?? Object.values(r.cases ?? {})[0];
+    const c = r.cases?.OPE1?.frame ? r.cases.OPE1 : r.cases?.OPE ?? Object.values(r.cases ?? {})[0];
     frameRes = c?.frame?.results ?? {};
     loadCaseMembers = c?.members ?? null;
   } else if (sid === 'contact-history') {
-    frameRes = r.steps?.at(-1)?.frame?.results ?? {};
+    frameRes = r.steps?.find(s => s.id === r.lastConvergedStep)?.frame?.results ?? {};
   } else if (sid === 'gc3d-cantilever' || sid === 'branch-screening') {
     frameRes = r.frame?.results ?? {};
   } else if (sid === 'piping-stress-project') {
@@ -98,14 +98,14 @@ export function projectIsoSolveResult(solveOut, selectedCase = null) {
       const parent=parentId(id),parts=arcParts.get(parent)??[];
       parts.push({id,start:el.startNodeId,end:el.endNodeId,length:el.physicalLengthMm});arcParts.set(parent,parts);
     }
-    const stress = selectedCase ? lc?.stressMPa : lc?.stressMPa
+    const stress = selectedCase?.members ? lc?.stressMPa : lc?.stressMPa
       ?? el.pressureCombinedPeak?.result?.governing?.vonMisesMPa
       ?? el.maxEquivalentStressMPa
       ?? el.sampledNominalVMMPa
       ?? el.nominalMaxEquivalentStressMPa
       ?? el.stressSummary?.maxVonMisesMPa
       ?? null;
-    const ratio = selectedCase ? lc?.ratio : lc?.ratio ?? el.ratio ?? (
+    const ratio = selectedCase?.members ? lc?.ratio : lc?.ratio ?? el.ratio ?? (
       (sid === 'contact-history' || sid === 'spatial-frame-3d') && solveOut.allowableMPa > 0 && Number.isFinite(stress) && stress >= 0
         ? stress / solveOut.allowableMPa
         : null
@@ -151,9 +151,14 @@ export function projectIsoSolveResult(solveOut, selectedCase = null) {
   rollupArcStresses(elementStresses);
   if (governingSegmentId) governingSegmentId=parentId(governingSegmentId);
   const pressureDesign = sid === 'straight-pipe-pressure-design' ? r : (solveOut.companionChecks?.pressure?.results ?? null);
-  const modalFrequenciesHz = frameRes.modal?.modes?.map((m) => m.frequencyHz)
-    ?? solveOut.companionChecks?.modal?.results?.modal?.modes?.map((m) => m.frequencyHz)
-    ?? null;
+  const modalRecord = solveOut.companionChecks?.modal;
+  const modalResult = modalRecord?.results?.modal ?? frameRes.modal;
+  const modalFrequenciesHz = modalResult?.modes?.map(m => m.frequencyHz) ?? null;
+  const modalCheck = modalRecord || modalResult ? {
+    status: modalRecord?.status ?? raw.status, modalStatus: modalResult?.status,
+    basis: modalResult?.basis, operatingBasis: modalRecord?.operatingBasis,
+    warnings: [...(modalResult?.warnings ?? []), ...(modalRecord?.checkWarnings ?? [])],
+  } : null;
 
   if (sid === 'straight-pipe-pressure-design') {
     maxRatio = r.utilization ?? null;
@@ -181,6 +186,7 @@ export function projectIsoSolveResult(solveOut, selectedCase = null) {
     equilibriumBalance: frameRes.globalEquilibrium ?? raw.residualMetrics?.globalEquilibrium ?? null,
     freeResidualMax: frameRes.freeResidualMax ?? raw.residualMetrics?.freeResidualMax ?? null,
     modalFrequenciesHz,
+    modalCheck,
     pressureDesign,
     warnings: solveOut.warnings ?? [],
   };

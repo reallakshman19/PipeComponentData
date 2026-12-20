@@ -1,10 +1,11 @@
 import { isoCaseAllowables } from './isoCaseAllowables.js';
 import { readIsoCaseProfile } from './isoCaseInputs.js';
+import { isoHistoryCaseFrames } from './isoContactCases.js';
 
-const physicalIssue = (segments,settings) => {
+const physicalIssue = (segments, settings, defaults) => {
   const missing = segments.filter(seg=>!seg.meta?.rigid && !['VALVE','FLANGE','RIGID','OLET'].includes(seg.type) &&
-    !(Number.isFinite(settings.memberCaseOverrides?.[seg.id]?.tOperate??seg.meta?.tOperate) &&
-      Number.isFinite(settings.memberCaseOverrides?.[seg.id]?.tInstall??seg.meta?.tInstall)));
+    !(Number.isFinite(settings.memberCaseOverrides?.[seg.id]?.tOperate ?? seg.meta?.tOperate ?? defaults.tOperate) &&
+      Number.isFinite(settings.memberCaseOverrides?.[seg.id]?.tInstall ?? seg.meta?.tInstall ?? defaults.tInstall)));
   return missing.length ? `Set operating and installation temperature on ${missing.map(seg=>seg.id).join(', ')}.` : null;
 };
 function operatingSettings(profile,segments) {
@@ -30,25 +31,24 @@ function operatingProfile(doc) {
     return {profile:readIsoCaseProfile(raw,doc.nodes,doc.segments)};
   } catch(error) { return {reason:error.message}; }
 }
-export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows) {
+export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows,{ contactHistory = false } = {}) {
   const {segments}=geometry, registry=doc.caseInputs?.registry;
-  // The sketch supplies member temperatures. Optional profiles only override their stated inputs.
-  const {tOperate,tInstall,...baseSettings}=settings;
+  const baseSettings = { ...settings, engineeringData: registry, caseResultSharing: false };
   const cases=[], ranges=[], definitions={};
   function add(id,category,options={}) {
     const {reason=null,settings={},from,to,profile}=options;
     const allowables=isoCaseAllowables(segments,registry,id,profile);
     definitions[id]={id,category,reason,allowables,...(from?{from,to}:{})};
     if (reason) return;
-    const definition={id,category,settings,
+    const definition={id,category,settings:category==='SUSTAINED'?{...settings,caseThermalFactor:0}:settings,
       memberAllowablesMPa:Object.fromEntries(Object.entries(allowables).map(([member,basis])=>[member,basis.value]))};
     if (from) ranges.push({...definition,from,to});
     else cases.push(definition);
   }
-  const op1Issue=physicalIssue(segments,{});
+  const op1Issue=physicalIssue(segments,{},baseSettings);
   const operating=operatingProfile(doc);
   const op2Settings=operating.profile?operatingSettings(operating.profile,segments):{};
-  const op2Issue=operating.reason??physicalIssue(segments,op2Settings);
+  const op2Issue=operating.reason??physicalIssue(segments,op2Settings,baseSettings);
   add('SUS','SUSTAINED');
   add('OPE1','OPERATING',{reason:op1Issue});
   add('OPE2','OPERATING',{reason:op2Issue,settings:op2Settings,profile:operating.profile});
@@ -61,7 +61,9 @@ export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows) {
   if (operating.profile) add('EXP2','DISPLACEMENT_RANGE',{reason:op2Issue,from:sus2,to:'OPE2',profile:operating.profile});
   if (doc.caseInputs?.operatingRange) add('EXP12','DISPLACEMENT_RANGE',{reason:op1Issue??op2Issue,from:'OPE1',to:'OPE2',profile:operating.profile});
   add('HYD','SUSTAINED',{settings:{fluidDensityOverrideKgM3:1000}});
-  const out=engine.runSolver('piping-load-cases',{geometry,cases,ranges,
-    baseSettings:{...baseSettings,engineeringData:registry,caseResultSharing:false}}, {assets:{componentRows}});
-  return {...out,isoCaseDefinitions:definitions};
+  const history = contactHistory && baseSettings.contacts?.length
+    ? isoHistoryCaseFrames(engine,geometry,baseSettings,componentRows,cases,sus2) : null;
+  const out=engine.runSolver('piping-load-cases',{geometry,cases,ranges,baseSettings},
+    {assets:{componentRows}, contactCaseFrames: history?.frames});
+  return {...out,isoCaseDefinitions:definitions,...(history ? { contactHistories: history.histories } : {})};
 }

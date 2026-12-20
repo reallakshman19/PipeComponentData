@@ -1,13 +1,12 @@
 import { serializeIsoCanvasSvg } from './isoSvgDownload.js';
-import {buildIsoResultCsv,caseBasis} from './isoResultReceipt.js';
+import {buildIsoResultCsv,buildIsoResultJson,caseBasis} from './isoResultReceipt.js';
 import { renderIsoSolveInputBasis } from './isoInputBasisView.js';
-import { summarizeIsoInputBasis } from '../../../src/iso3d/isoInputBasis.js';
 import { ISO3D_UI_SOLVER_MODES } from './isoUiModes.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
 import { downloadIsoCaseProject, downloadIsoExchange, hasIsoCaseInputs } from './isoExchangeDownload.js';
 import { cancelIsoSolveJob, startIsoSolveJob, invalidateIsoResults } from './isoSolveJob.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
-import { pressurePillHtml } from './isoPressureCheckView.js';
+import { modalCheckHtml, pressurePillHtml } from './isoPressureCheckView.js';
 import { closeIsoDrawer, openIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { bindIsoCaseControls, renderIsoCaseInputViews } from './isoCaseInputViews.js';
@@ -66,10 +65,10 @@ export function renderIsoSolverPanelHtml(iso) {
     ${renderIsoCaseSelector(iso.job)}${renderIsoCaseInputViews(iso)}
     ${res ? `<div class="iso-result-summary">
       <div role="status">${fresh ? `Current · ${esc(res.solverId??iso.job.solverId)} · ${esc(iso.job.identity?.inputFingerprint??'')}` : `STALE / ${esc(iso.job.status)} · prior result, not valid for current inputs`}</div>
-      <div>${esc(caseBasis(iso.job))} ${res.governingSegmentId ? `· ${esc(res.governingSegmentId)}` : ''}</div>
+      <div>${esc([caseBasis(iso.job),res.contactBasis,res.governingSegmentId].filter(Boolean).join(' · '))}</div>
       ${renderIsoSolveInputBasis(iso.job)}
       <div class="iso-kpi-row">
-        <div><span>Status</span><strong>${fresh ? res.status==='PARTIAL' ? 'Partial results' : esc(res.status) : 'STALE'}</strong></div>
+        <div><span>Status</span><strong>${fresh ? res.status==='PARTIAL' ? 'Partial results' : res.status==='SCREENING_ONLY' ? 'Screening only' : esc(res.status) : 'STALE'}</strong></div>
         <div><span>Max Disp</span><strong>${res.maxDispMm != null ? `${res.maxDispMm.toFixed(2)} mm` : '—'}</strong></div>
         <div><span>Max Stress</span><strong>${res.maxStressMPa != null ? `${res.maxStressMPa.toFixed(1)} MPa${res.governingSegmentId ? ` (${esc(res.governingSegmentId)})` : ''}` : '—'}</strong></div>
         <div><span>Ratio</span><strong>${res.maxRatio != null ? res.maxRatio.toFixed(3) : '—'}</strong></div>
@@ -79,8 +78,8 @@ export function renderIsoSolverPanelHtml(iso) {
         <input type="range" min="0" max="100" value="${Math.round((iso.overlay.dispPhase ?? 1) * 100)}" data-iso-flex-slider aria-label="Deflection phase percent">
         <span data-iso-flex-pct>${Math.round((iso.overlay.dispPhase ?? 1) * 100)}%</span>
       </div>` : ''}
-      ${(res.modalFrequenciesHz?.length || res.pressureDesign) ? `<div class="iso-combined-pills">
-        ${res.modalFrequenciesHz?.length ? `<span class="iso-req-pill is-ok">Modes (Hz): ${res.modalFrequenciesHz.slice(0, 5).map((f) => f.toFixed(2)).join(', ')}</span>` : ''}
+      ${(res.modalCheck || res.pressureDesign) ? `<div class="iso-combined-pills">
+        ${modalCheckHtml(res)}
         ${pressurePillHtml(res.pressureDesign)}
       </div>` : ''}
       ${res.caseId?renderIsoCaseResultTables(iso,res,fresh):renderLegacyIsoResultTables(iso,res,fresh)}
@@ -187,10 +186,8 @@ export function bindIsoSolverPanel(host, state, rerender, onMutate) {
     downloadText('pipetools-3d-iso.svg', serializeIsoCanvasSvg(host.querySelector('#iso3d-svg')), 'image/svg+xml'));
   host.querySelector('[data-iso-export-uxml]')?.addEventListener('click', () => downloadIsoExchange(state,downloadText,rerender));
   host.querySelector('[data-iso-export-case-project]')?.addEventListener('click',()=>downloadIsoCaseProject(state,downloadText));
-  host.querySelector('[data-iso-export-results]')?.addEventListener('click',()=>{
-    const job=state.iso3d.job;
-    downloadText('pipetools-iso-results.json',JSON.stringify({status:job.status,identity:job.identity,solverConfig:job.solverConfig,caseBasis:caseBasis(job),inputSources:summarizeIsoInputBasis(job.raw?.readiness?.geometry),units:{stress:'MPa',force:'N',moment:'N·mm',displacement:'mm'},result:job.result,cases:job.cases,raw:job.raw},null,2),'application/json');
-  });
+  host.querySelector('[data-iso-export-results]')?.addEventListener('click',()=>
+    downloadText('pipetools-iso-results.json',buildIsoResultJson(state.iso3d.job),'application/json'));
   host.querySelector('[data-iso-export-csv]')?.addEventListener('click',()=>downloadText('pipetools-iso-results.csv',buildIsoResultCsv(state.iso3d.job),'text/csv'));
   host.querySelector('[data-iso-export-json]')?.addEventListener('click', () => {
     downloadText('pipetools-3d-iso.json', JSON.stringify(state.iso3d.doc, null, 2), 'application/json');

@@ -41,19 +41,37 @@ function projectCase(out,definition,cases,ranges,baseSupportIds) {
   const warnings=new Set([...(raw.warnings??[]),...(raw.frame?.warnings??[]),...endpointWarnings,
     ...members.flatMap(m=>(m.nominalWarnings??m.warnings??[])),
     ...allowableWarnings]);
-  if (supportChanges.length) warnings.add('Support contact changes between endpoints. Signed results use independently equilibrated states.');
+  if (supportChanges.length) warnings.add('Support contact changes between the two solved endpoint states.');
+  const history = out.raw.contactHistories?.find(path => path.to === (to ?? id) || path.from === id);
+  if (history) for (const warning of history.warnings ?? []) warnings.add(warning);
   const status=raw.status==='FAILED'?'FAILED':allowableWarnings.length||supportChanges.length||raw.status!=='CALCULATED'?'PARTIAL':'CALCULATED';
   const result=projectIsoSolveResult({...out,status,warnings:[...warnings]},{
     frame:{...hot,nodeResults:nodes},members:raw.members,allowables,supportIds,
   });
-  return {...result,...base,supportChanges,
+  return {...result,...base,supportChanges,...(history ? { contactBasis: 'Sustained-to-operating contact history' } : {}),
     ...(isRange?{endpointContacts:{from:coldContact,to:hotContact},
       endpointReactions:Object.fromEntries([...supportIds].filter(node=>nodes[node]).map(node=>[node,{
         from:cold.nodeResults[node].reaction,to:hot.nodeResults[node].reaction,
       }]))}:{})};
 }
 
+function projectHistorySteps(out) {
+  const { steps = [] } = out.raw?.results ?? {};
+  return Object.fromEntries(['SUS', 'OPE'].map(id => {
+    const step = steps.find(row => row.id === id);
+    const base = { caseId: id, category: id === 'SUS' ? 'SUSTAINED' : 'OPERATING' };
+    if (!step?.frame?.results?.contactConverged) {
+      const reason = step?.warnings?.join(' ') || `Contact history did not reach a converged ${id} state.`;
+      return [id, { ...base, ok:false, status:'UNAVAILABLE', reason, warnings:[reason] }];
+    }
+    const warnings = [...new Set([...(out.warnings ?? []), ...(step.frame.warnings ?? [])])];
+    return [id, { ...projectIsoSolveResult({...out,status:step.status,warnings},{frame:step.frame.results}),
+      ...base, contactBasis:'Sustained-to-operating contact history' }];
+  }));
+}
+
 export function projectIsoCaseResults(out) {
+  if (out?.ok && out.solverId === 'contact-history') return projectHistorySteps(out);
   const definitions=out?.raw?.isoCaseDefinitions;
   if (!definitions) return null;
   const {cases={},ranges={}}=out.raw.results??{};

@@ -11,7 +11,9 @@ globalThis.addEventListener('message', (event) => {
     const mode = kind === 'preview' ? 'gc3d-cantilever' : solverMode;
     const out = runIsoSolver(doc, mode, solverConfig, { componentRows: componentRows ?? [] });
     const cases = projectIsoCaseResults(out);
-    const projected = cases ? (cases.OPE1?.ok ? cases.OPE1 : cases.SUS) : projectIsoSolveResult(out);
+    const projected = cases
+      ? [cases.OPE1, cases.OPE, cases.SUS].find(c => c?.ok) ?? cases.SUS
+      : projectIsoSolveResult(out);
     globalThis.postMessage({
       id,
       inputFingerprint,

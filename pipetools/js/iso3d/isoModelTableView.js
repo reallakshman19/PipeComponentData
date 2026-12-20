@@ -129,6 +129,21 @@ function formHtml(draft) {
     '<output data-iso-table-feedback role="status"></output></form>';
 }
 
+export function revealTableSelection(panel,id,field) {
+  const scroller=panel.querySelector('[data-iso-table-grid]');
+  const row=[...scroller.querySelectorAll('[data-iso-table-row]')].find(r=>r.dataset.isoTableRow===id || r.hasAttribute('aria-current'));
+  if (!row) return;
+  const grid=scroller.getBoundingClientRect(), selected=row.getBoundingClientRect();
+  const header=scroller.querySelector('thead')?.offsetHeight ?? 0;
+  if (selected.top<grid.top+header) scroller.scrollTop+=selected.top-grid.top-header;
+  else if (selected.bottom>grid.bottom) scroller.scrollTop+=selected.bottom-grid.bottom;
+  const cell=field && [...row.cells].find(item=>item.dataset.field===field);
+  if (cell) {
+    const rect=cell.getBoundingClientRect(), stickyEdge=row.cells[0].getBoundingClientRect().right;
+    if (rect.left<stickyEdge || rect.right>grid.left+scroller.clientWidth) scroller.scrollLeft+=rect.left-stickyEdge;
+  }
+}
+
 export function tableViewHtml(ui,iso,projected,selection) {
   const all=projected[ui.view], rows=filteredTableRows(ui,all);
   const columns=tableColumns(ui), bulk=bulkAllowed(ui) && iso.editMode;
