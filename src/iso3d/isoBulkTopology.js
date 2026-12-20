@@ -4,13 +4,13 @@ import { pushIsoHistory } from './isoRouteModel.js';
 import { isoLineNo, isoPieceRating } from './isoDesignations.js';
 import { isoElbowCatalogFit } from './isoElbowCatalogFit.js';
 import { isoFittingHasAttachedInputs } from './isoTeeAssembly.js';
-import { buildIsoAdjacency, validateIsoTopology } from './isoTopology.js';
+import { buildIsoAdjacency, isoPipeTurnRadians, validateIsoTopology } from './isoTopology.js';
+import { isoCornerStatus } from './isoCornerReview.js';
 import { fitImportedIsoElbow, includeIsoInsertedElbows, ISO_ELBOW_REPAIR_ATTRIBUTE, planIsoSourceElbowRepairs, sourceElbowTopologyKey } from './isoSourceElbowRepair.js';
 
 const xyz = node => [node.x,node.y,node.z];
 const vector = (end,start) => end.map((v,i)=>v-start[i]);
 const magnitude = v => Math.hypot(...v);
-const dot = (a,b) => a.reduce((sum,v,i)=>sum+v*b[i],0);
 const round = n => Number(n.toFixed(3));
 const section = seg => [seg.meta?.pipe?.od_mm??seg.diameter,seg.meta?.pipe?.wall_mm??seg.thickness];
 const warnFor = (doc,id) => doc.importWarnings?.find(warning=>warning.startsWith(id+':') && warning.endsWith('Source corner retained.'));
@@ -46,7 +46,13 @@ export function isoBulkTopologyItems(doc) {
   };
 }
 
-function cornerData(doc,nodeId,ratioD,pipeRows,row) {
+export function isoElbowOwnerOptions(doc,nodeId) {
+  const legs=doc.segments.filter(s=>s.type==='PIPE' && [s.startNodeId,s.endNodeId].includes(nodeId));
+  if (legs.length!==2 || isoLineNo(legs[0])===isoLineNo(legs[1])) return [];
+  return legs.filter(s=>isoLineNo(s)).map(s=>({id:s.id,line:isoLineNo(s)}));
+}
+
+function cornerData(doc,nodeId,ratioD,pipeRows,row,ownerSegmentId) {
   const node=doc.nodes.find(n=>n.id===nodeId);
   if (!isIsoNodeUnrestrained(node) || isoFittingHasAttachedInputs(doc,node) || node.meta?.nodeName) {
     return {error:'This corner has a node name, support, equipment or case-specific input that needs review.'};
@@ -55,8 +61,11 @@ function cornerData(doc,nodeId,ratioD,pipeRows,row) {
   if (legs.length!==2 || legs.some(s=>s.type!=='PIPE'||s.meta?.arc||s.meta?.rigid||s.meta?.manualLock)) {
     return {error:'Two unlocked straight pipes are required.'};
   }
+  if (isoCornerStatus(node,legs,new Map(doc.nodes.map(n=>[n.id,n])))==='kept') {
+    return {error:'Reopen the saved corner decision before fitting an elbow.'};
+  }
+  if (ownerSegmentId===legs[1].id) legs.reverse();
   const [a,b]=legs, [od,wall]=section(a);
-  if (isoLineNo(a)!==isoLineNo(b)) return {error:'Line No changes at this corner. Confirm which line owns the elbow.'};
   if (isoPieceRating(a)!==isoPieceRating(b)) return {error:'Class changes at this corner. Confirm which class owns the elbow.'};
   if (!(Number.isFinite(od)&&Number.isFinite(wall)&&wall>0&&od>2*wall) || section(b).some((v,i)=>v!==[od,wall][i]) ||
       (a.material??null)!==(b.material??null)) {
@@ -68,10 +77,13 @@ function cornerData(doc,nodeId,ratioD,pipeRows,row) {
   const lengths=directions.map(magnitude);
   if (lengths.some(length=>length<=0.002)) return {error:'An adjoining pipe has no usable length.'};
   const axes=directions.map((v,i)=>v.map(c=>c/lengths[i]));
-  const angle=Math.acos(Math.min(1,Math.max(-1,-dot(axes[0],axes[1]))));
+  const angle=isoPipeTurnRadians(...directions);
   if (angle<=5*Math.PI/180 || angle>=175*Math.PI/180) return {error:'The corner angle is outside the auto-elbow range.'};
   const spec=row?isoElbowCatalogFit(row,angle,od,wall,pipeRows):null;
   if (spec?.error) return spec;
+  if (isoLineNo(a)!==isoLineNo(b) && (a.id!==ownerSegmentId || !isoLineNo(a))) {
+    return {error:'Line No changes at this corner. Choose the elbow’s Line No.'};
+  }
   const radius=spec?.radius??resolveElbowRadiusMm(a,{ratioD,pipeRows}), takeout=radius*Math.tan(angle/2);
   if (lengths.some(length=>length-takeout<=0.002)) {
     return {error:'Both legs must exceed the proposed '+round(takeout)+' mm tangent takeout.'};
@@ -91,10 +103,11 @@ function fitSourceBackedCorner(doc,nodeId,data,ratioD) {
   const coordinates=[center,...axes.map(axis=>center.map((v,i)=>v+axis[i]*takeout))];
   const anchors=['CP','EP1','EP2'].map((role,i)=>({id:id+':'+role,componentId:id,role,
     point:Object.fromEntries(['x','y','z'].map((key,j)=>[key,coordinates[i][j]/source.scale]))}));
-  const component={id,type:'ELBOW',pipelineRef:legs[0].meta?.sourceLineRef,
+  const component={id,type:'ELBOW',pipelineRef:legs[0].meta?.sourceLineRef??isoLineNo(legs[0]),
     anchorIds:anchors.map(a=>a.id),segmentIds:[],derived:{dimensions:{odMm:od,wallMm:wall}},
     ...(spec?{normalized:{type:'ELBOW',subtype:spec.subtype}}:{}),
     rawAttributes:{SOURCE:'pipetools-iso3d','BEND-RADIUS-MM':radius,'ANGLE':angle*180/Math.PI,
+      ...(isoLineNo(legs[0])?{'PIPETOOLS-LINE-NO':isoLineNo(legs[0])}:{}),
       ...(spec?{'CATALOGUE-RECORD-ID':spec.catalogRowId,
         ...(spec.massKg!=null?{'PIPETOOLS-COMPONENT-MASS-KG':spec.massKg}:{})}:{'PIPETOOLS-BULK-ELBOW-RATIO':ratioD}),
       [ISO_ELBOW_REPAIR_ATTRIBUTE]:0}};
@@ -110,10 +123,42 @@ function fitSourceBackedCorner(doc,nodeId,data,ratioD) {
   }
   return {doc:{...fitted.doc,sourceTopologyBaseline:{nodes:original.doc.nodes,segments:original.doc.segments,anchors:links,
     repairs:baseline.repairs,insertedElbows:[...(baseline.insertedElbows??[]),inserted]}},
-    sourceId:id};
+    fittedSegmentId:fitted.doc.selectedSegmentId};
 }
 
-export function planIsoBulkElbows(doc,{sourceIds=[],cornerIds=[],tolerance,ratioD=1.5,pipeRows=[],catalog={}}={}) {
+export function planIsoCornerElbow(doc,nodeId,{row,ownerSegmentId,ratioD=1.5,pipeRows=[]}={}) {
+  if (row && doc.sourceMap && isoBulkTopologyItems(doc).sourceRows.some(item=>item.nodeId===nodeId)) {
+    return {ok:false,error:'An imported elbow already owns this corner. Preview its source repair in Fittings.'};
+  }
+  const data=cornerData(doc,nodeId,ratioD,pipeRows,row,ownerSegmentId);
+  if (data.error) return {ok:false,error:data.error};
+  const fitted=doc.sourceMap?fitSourceBackedCorner(doc,nodeId,data,ratioD):
+    autoCarveCornerElbow(doc,nodeId,{ratioD,pipeRows,atomic:true,radiusMm:data.radius,ownerSegmentId});
+  if (!fitted.doc || fitted.error || fitted.ok===false) return {ok:false,error:fitted.error??fitted.reason};
+  const fittedSegmentId=fitted.fittedSegmentId??fitted.carvedSegmentId;
+  const result=doc.sourceMap?fitted.doc:{...fitted.doc,segments:fitted.doc.segments.map(s=>{
+    if (s.id!==fittedSegmentId) return s;
+    const meta={...s.meta,bulkTopologyRatio:ratioD};
+    if (data.spec) {
+      Object.assign(meta,{catalogRowId:data.spec.catalogRowId,subtype:data.spec.subtype,catalogFittingBasis:'CATALOGUE_ELBOW_C2E'});
+      delete meta.massKg;
+      delete meta.weightKg;
+      delete meta.massKgPerM;
+      if (data.spec.massKg!=null) meta.massKg=data.spec.massKg;
+    }
+    if (Math.abs(data.angle-Math.PI/2)>1e-6) {
+      delete meta.bendFactorMethod;
+      delete meta.bendPressureCorrection;
+    }
+    return {...s,meta};
+  })};
+  const basis=data.spec?'PipeSpec '+data.spec.catalogRowId:ratioD+'D proposed';
+  const detail=round(data.angle*180/Math.PI)+'° · '+basis+' · R '+round(data.radius)+' mm · C2E '+
+    round(data.takeout)+' mm · straight remaining '+data.remainders.map(round).join(' / ')+' mm';
+  return {ok:true,doc:{...result,history:pushIsoHistory(doc).history},fittedSegmentId,detail};
+}
+
+export function planIsoBulkElbows(doc,{sourceIds=[],cornerIds=[],tolerance,ratioD=1.5,pipeRows=[],catalog={},owners={}}={}) {
   const audit=isoBulkTopologyItems(doc), rows=[], skipped=[];
   let current=doc;
   if (sourceIds.length) {
@@ -124,37 +169,9 @@ export function planIsoBulkElbows(doc,{sourceIds=[],cornerIds=[],tolerance,ratio
     }
   }
   for (const {nodeId} of audit.corners.filter(item=>cornerIds.includes(item.nodeId))) {
-    const data=cornerData(current,nodeId,ratioD,pipeRows,catalog[nodeId]);
-    const fitted=data.error?data:current.sourceMap?fitSourceBackedCorner(current,nodeId,data,ratioD):
-      autoCarveCornerElbow(current,nodeId,{ratioD,pipeRows,atomic:true,radiusMm:data.radius});
-    if (!fitted.doc || fitted.error || fitted.ok===false) {
-      skipped.push({id:nodeId,detail:fitted.error??fitted.reason});
-      continue;
-    }
-    current=fitted.doc;
-    if (!current.sourceMap) {
-      current={...current,segments:current.segments.map(s=>{
-        if (s.id!==fitted.carvedSegmentId) return s;
-        const meta={...s.meta,bulkTopologyRatio:ratioD};
-        if (data.spec) {
-          meta.catalogRowId=data.spec.catalogRowId;
-          meta.subtype=data.spec.subtype;
-          meta.catalogFittingBasis='CATALOGUE_ELBOW_C2E';
-          delete meta.massKgPerM;
-          delete meta.weightKg;
-          delete meta.massKg;
-          if (data.spec.massKg!=null) meta.massKg=data.spec.massKg;
-        }
-        if (Math.abs(data.angle-Math.PI/2)>1e-6) {
-          delete meta.bendFactorMethod;
-          delete meta.bendPressureCorrection;
-        }
-        return {...s,meta};
-      })};
-    }
-    const basis=data.spec?'PipeSpec '+data.spec.catalogRowId:ratioD+'D proposed';
-    rows.push({id:nodeId,detail:round(data.angle*180/Math.PI)+'° · '+basis+' · R '+round(data.radius)+' mm · C2E '+
-      round(data.takeout)+' mm · straight remaining '+data.remainders.map(round).join(' / ')+' mm'});
+    const fitted=planIsoCornerElbow(current,nodeId,{ratioD,pipeRows,row:catalog[nodeId],ownerSegmentId:owners[nodeId]});
+    if (fitted.ok) { current=fitted.doc; rows.push({id:nodeId,detail:fitted.detail}); }
+    else skipped.push({id:nodeId,detail:fitted.error});
   }
   if (!rows.length) return {error:'No selected elbow repairs fit the current geometry and inputs.',rows,skipped};
   return {doc:{...current,history:pushIsoHistory(doc).history},rows,skipped};

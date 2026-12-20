@@ -87,10 +87,11 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
   const thickness=incoming.meta?.sectionUnavailable || raw['WALL-SPEC-UNAVAILABLE'] ? null : incoming.thickness ?? source.wall ?? null;
   const {sourceComponentId,sourceSegmentId,arc:oldArc,bendFactorMethod,bendPressureCorrection,...meta}=incoming.meta ?? {};
   const installedMass=raw['PIPETOOLS-COMPONENT-MASS-KG']??component.derived?.dimensions?.weightKg;
-  if (Number.isFinite(installedMass) && installedMass>=0) {
+  if (raw['CATALOGUE-RECORD-ID'] || Number.isFinite(installedMass) && installedMass>=0) {
     delete meta.massKgPerM;
     delete meta.weightKg;
-    meta.massKg=installedMass;
+    delete meta.massKg;
+    if (Number.isFinite(installedMass) && installedMass>=0) meta.massKg=installedMass;
   }
   if (Math.abs(arc.arc.sweepRad-Math.PI/2)>1e-6) delete arc.bendFactorMethod;
   const bendId=`S${doc.nextSegSeq}`;
@@ -98,6 +99,7 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
     segmentId:seg.meta.sourceSegmentId,nodeId:other.id}));
   nextSegments.push({id:bendId,type:'ELBOW',startNodeId:tangentNodes[0].id,endNodeId:tangentNodes[1].id,diameter,thickness,
     material:incoming.material,meta:{...meta,...arc,sourceComponentId:component.id,sourceSegmentId:null,sourceLineRef:component.pipelineRef,absorbedSourceEnds,
+      ...(raw['PIPETOOLS-LINE-NO']?{lineNo:raw['PIPETOOLS-LINE-NO']}:{}),
       ...(raw['PIPETOOLS-BULK-ELBOW-RATIO']?{bulkTopologyRatio:Number(raw['PIPETOOLS-BULK-ELBOW-RATIO'])}:{}),
       ...(raw['BEND-FACTOR-METHOD']?{bendFactorMethod:raw['BEND-FACTOR-METHOD']}:{}),
       ...(raw['BEND-PRESSURE-CORRECTION']?{bendPressureCorrection:raw['BEND-PRESSURE-CORRECTION']}:{}),

@@ -7,6 +7,8 @@ import { isoBulkTabs, isoBulkProcessFormKey, readIsoBulkRestChoices, renderIsoBu
 import { isoBulkPopupToggle, updateIsoBulkPopup } from './isoBulkPopup.js';
 import { openIsoDrawer } from './isoPresentation.js';
 import { focusIsoBulkFitting,loadIsoBulkCatalog,planIsoBulkTopologyForm } from './isoBulkTopologyPlan.js';
+import { isoFittingRows } from '../../../src/iso3d/isoFittingRows.js';
+import { changeIsoFittingReview } from '../../../src/iso3d/isoFittingReviewPlan.js';
 
 const available = iso => iso.editMode && iso.job?.status!=='RUNNING';
 const references = doc => ({nodes:doc.nodes,segments:doc.segments,source:doc.sourceMap});
@@ -112,6 +114,17 @@ export function bindIsoBulkFixPanel(host,state,rerender,commit) {
     rerender();
   });
   const resetFocus=form.querySelector('[data-iso-bulk-clear-focus]');
+  for (const button of form.querySelectorAll('[data-iso-bulk-skip-elbow]')) button.onclick=()=>{
+    const iso=state.iso3d;
+    if (!available(iso)) return;
+    const row=isoFittingRows(iso.doc).find(item=>item.id===button.dataset.isoBulkSkipElbow);
+    const result=changeIsoFittingReview(iso.doc,row,true);
+    if (!result.doc) return;
+    const data=record();
+    for (const key of ['source','corner','part','owner']) delete data[key+':'+row.id];
+    state.iso3d={...iso,bulkFixDraft:{...draft,...references(result.doc),preview:null}};
+    commit(result.doc,result.message);
+  };
   if (resetFocus) resetFocus.onclick=()=>{
     delete draft.forms.topology.focusId;
     draft.preview=null;

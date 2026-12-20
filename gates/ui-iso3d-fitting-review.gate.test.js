@@ -98,7 +98,7 @@ test('catalogue elbow preview records the tangent and remaining straight pipe, r
   const reopened=fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(plan.doc));
   assert.equal(reopened.segments.find(s=>s.type==='ELBOW').meta.catalogRowId,row.id);
   const wrong=planIsoBulkElbows(doc,{cornerIds:['N2'],pipeRows,catalog:{N2:{...row,angleDeg:90}}});
-  assert.match(wrong.skipped[0].detail,/match the 45° or 90°/);
+  assert.match(wrong.skipped[0].detail,/corner turns 45°/);
   const short={...doc,nodes:doc.nodes.map(n=>n.id==='N1'?{...n,x:-126}:n)};
   assert.match(planIsoBulkElbows(short,{cornerIds:['N2'],pipeRows,catalog:{N2:row}}).skipped[0].detail,/exceed/);
 });

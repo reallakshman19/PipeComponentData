@@ -1,5 +1,6 @@
-import { isoBulkTopologyItems } from '../../../src/iso3d/isoBulkTopology.js';
+import { isoBulkTopologyItems,isoElbowOwnerOptions } from '../../../src/iso3d/isoBulkTopology.js';
 import { isoFittingRows } from '../../../src/iso3d/isoFittingRows.js';
+import { isoElbowCatalogFit } from '../../../src/iso3d/isoElbowCatalogFit.js';
 import { readIsoCatalogMeasure } from '../../../src/iso3d/isoCatalogDimensions.js';
 import { ISO_ELBOW_REPAIR_TOLERANCE_MM } from '../../../src/iso3d/isoSourceElbowRepair.js';
 import { isoSupportLinkEsc as esc } from './isoSupportFocus.js';
@@ -9,6 +10,8 @@ const measure = (key,label,value)=>`<label>${label}<input type="number" name="${
   min="0" max="500" step="any" inputmode="decimal"></label>`;
 const focus = nodeId=>nodeId?`<button type="button" class="iso-mini-btn" data-iso-bulk-focus="${esc(nodeId)}">Show ${esc(nodeId)}</button>`:'';
 const tableLink = id=>`<button type="button" class="iso-mini-btn" data-iso-bulk-table="fittings" data-record="${esc(id)}">Fitting row</button>`;
+const skipElbow=(row,editMode)=>(row.action==='corner'||row.reviewable)?`<button type="button" class="iso-mini-btn"
+  data-iso-bulk-skip-elbow="${esc(row.id)}" aria-label="Skip elbow at ${esc(row.node.id)}" ${editMode?'':'disabled'}>Skip elbow</button>`:'';
 const choice = (name,message,checked,nodeId,id,fields='')=>`<li><label class="iso-bulk-check">
   <input type="checkbox" name="${esc(name)}" ${checked?'checked':''}><span>${esc(message)}</span></label>
   ${focus(nodeId)}${id?tableLink(id):''}${fields}</li>`;
@@ -24,8 +27,10 @@ function partOptions(row,family,catalog) {
     .filter(entry=>Math.abs(readIsoCatalogMeasure(entry,['odMm','od_mm'])-value)<=1).map(entry=>normalize(entry.nps))):null;
   const run=size(od), outlet=size(branchOd), prefix=family==='ELBOW'?'ELBOW':'TEE';
   const matches=(values,key)=>!values?.size || values.has(normalize(key));
+  const wall=Number(row.run.split(' × ')[1]);
   const matching=row.type==='OLET'?[]:(catalog.fittingRows??[]).filter(part=>!part.catalogIdentityConflict &&
-    String(part.subtype??'').startsWith(prefix) && matches(run,part.largeNps??part.nps));
+    String(part.subtype??'').startsWith(prefix) && matches(run,part.largeNps??part.nps) &&
+    (family!=='ELBOW' || !isoElbowCatalogFit(part,row.angle*Math.PI/180,od,wall,catalog.pipeRows).error));
   if (family==='BRANCH' && row.type!=='TEE' && row.hostIds?.length) matching.push(...(catalog.outletRows??[])
     .filter(part=>!part.catalogIdentityConflict && String(part.oletType??part.subtype).toUpperCase()==='WELDOLET'
       && matches(outlet,part.branchNps??part.smallNps??part.nps)));
@@ -62,10 +67,16 @@ export function renderIsoBulkTopologyFields(iso,data,catalog={}) {
   const values={elbows:ISO_ELBOW_REPAIR_TOLERANCE_MM,...iso.doc.topologyTolerances};
   const op=data.operation??'elbows';
   const sourceRows=rows.filter(row=>row.action==='source')
-    .map(row=>choice('source:'+row.id,row.detail,data['source:'+row.id]??true,row.node?.id,row.id));
+    .map(row=>choice('source:'+row.id,row.detail,data['source:'+row.id]??true,row.node?.id,row.id,skipElbow(row,iso.editMode)));
   const cornerRows=rows.filter(row=>row.action==='corner');
-  const corners=cornerRows.map(row=>choice('corner:'+row.id,row.detail,data['corner:'+row.id],row.node?.id,row.id,
-    select('part:'+row.id,'Elbow geometry',[['','Proposed radius'],...partOptions(row,'ELBOW',catalog)],data['part:'+row.id])));
+  const corners=op==='elbows'?cornerRows.map(row=>{
+    const owners=isoElbowOwnerOptions(iso.doc,row.node.id);
+    const geometry=select('part:'+row.id,'Elbow geometry',[['',`From pipe directions · ${row.angle}°`],
+      ...partOptions(row,'ELBOW',catalog)],data['part:'+row.id]);
+    const owner=owners.length?select('owner:'+row.id,'Elbow Line No',[['','Choose Line No'],
+      ...owners.map(({id,line})=>[id,id+' · '+line])],data['owner:'+row.id]):'';
+    return choice('corner:'+row.id,row.detail,data['corner:'+row.id],row.node.id,row.id,skipElbow(row,iso.editMode)+geometry+owner);
+  }):[];
   const kept=rows.filter(row=>row.action==='reopen');
   const reviewed=(op==='reopen'?kept:rows.filter(row=>row.action==='corner'||row.reviewable))
     .map(row=>choice('review:'+row.node.id,`${row.node.id} · ${row.basis} · ${row.status}`,

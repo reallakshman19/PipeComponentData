@@ -1,5 +1,6 @@
 import { filterPipeSpecRows, getRowSubtype } from '../pipespecFilters.js';
-import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
+import { classifyTeeMainBranch,missingIsoElbowAngle } from '../../../src/iso3d/isoTopology.js';
+import { isoElbowRowAngle } from '../../../src/iso3d/isoElbowCatalogFit.js';
 import { isoValveFace, isoValveFlangeCatalogError } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { isoCatalogInlineLength, isoCatalogComponentMass } from '../../../src/iso3d/isoCatalogDimensions.js';
 import { selectedIsoSegment } from './isoSelection.js';
@@ -34,6 +35,9 @@ export function isoCatalogContext(iso, seg) {
   const valveFace = draft?.kind==='valveFlange' ? isoValveFace(doc,nodeId) : null;
   const preceding = valveFace?.valve ?? (incoming.length === 1 ? incoming[0] : null);
   const type = draft?.type ?? seg?.type ?? iso.drawType;
+  const isElbow=draft?.kind==='node' && type==='ELBOW';
+  const nodeMap=isElbow?new Map(doc.nodes.map(n=>[n.id,n])):null;
+  const turn=nodeMap?.has(nodeId)?missingIsoElbowAngle(nodeMap.get(nodeId),adjacent,nodeMap):null;
   const tee = draft?.kind === 'node' && ['TEE', 'OLET'].includes(type) ? classifyTeeMainBranch(doc, nodeId) : null;
   const sizeSource = draft?.compact && draft.kind==='inline' ? seg : tee?.ok ? (type === 'OLET' ? tee.branch : tee.main[0])
     : draft?.nodeId ? preceding ?? adjacent.find(s => s.type === 'PIPE') ?? seg : seg;
@@ -41,9 +45,9 @@ export function isoCatalogContext(iso, seg) {
   const defaultPipeClass = usesLineClass(type) ? iso.defaultPipeClass : null;
   const allowBlind = draft?.compact && draft.kind==='extend' && type==='FLANGE' && adjacent.length===1 &&
     adjacent[0].type==='PIPE' && !adjacent[0].meta?.arc && isIsoNodeUnrestrained(doc.nodes.find(node=>node.id===nodeId));
-  return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, defaultPipeClass, allowBlind,
+  return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, defaultPipeClass, allowBlind, turn,
     own: !draft || draft.kind === 'inline' && seg?.type === type ? seg : null,
-    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, isoPieceRating(sizeSource), preceding?.id, isoPieceRating(preceding), defaultPipeClass, allowBlind]) };
+    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, isoPieceRating(sizeSource), preceding?.id, isoPieceRating(preceding), defaultPipeClass, allowBlind, turn]) };
 }
 
 export const isIsoBlindFlange = row => /(?:^|_)(?:BL|BLIND)(?:_|$)/.test(String(getRowSubtype(row ?? {})));
@@ -53,7 +57,8 @@ export function isoRowsForContext(rows, context) {
   if (context.type === 'FLANGE' && context.kind && !context.allowBlind) return rows.filter(row => isIsoBlindFlange(row) === (context.kind === 'node'));
   if (!['ELBOW', 'TEE', 'CAP'].includes(context.type)) return rows;
   const prefix = context.type;
-  return rows.filter(row => String(getRowSubtype(row) ?? '').toUpperCase().startsWith(prefix));
+  return rows.filter(row => String(getRowSubtype(row) ?? '').toUpperCase().startsWith(prefix) &&
+    (prefix!=='ELBOW' || ![45,90].includes(context.turn) || isoElbowRowAngle(row)===context.turn));
 }
 
 export function isoFlangeCatalogFacts(row) {
@@ -77,6 +82,11 @@ export function defaultIsoCatalogFilters(context, preferences, family, rows, pip
     }
   };
   if (nps) filters.nps = nps;
+  if (type==='ELBOW' && context.kind==='node' && [45,90].includes(context.turn)) {
+    useAvailable('subtype','ELBOW_'+context.turn);
+    useAvailable('schedule',sizeSource?.meta?.schedule);
+    return filters;
+  }
   const localClasses = [own,sizeSource,preceding].map(isoPieceRating);
   if (usesLineClass(type)) {
     const rating = [context.valveFace?.rating, ...localClasses, context.defaultPipeClass].map(classOf).find(Boolean);

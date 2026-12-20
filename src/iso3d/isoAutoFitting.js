@@ -58,14 +58,14 @@ export function resolveElbowRadiusMm(seg, { ratioD = 1.5, pipeRows = [] } = {}) 
 }
 
 /** Automatically carve a true circular-arc 1.5D/1.0D ELBOW at cornerNodeId when legs permit. */
-export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows = [], atomic = false, radiusMm } = {}) {
+export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows = [], atomic = false, radiusMm, ownerSegmentId } = {}) {
   const corner = doc.nodes.find((n) => n.id === cornerNodeId);
   if (!unrestrained(corner)) return { ok: false, skipped: true, reason: 'Corner restrained or missing.', doc };
   const inc = doc.segments.filter((s) => s.startNodeId === cornerNodeId || s.endNodeId === cornerNodeId);
   if (inc.length !== 2 || inc.some((s) => String(s.type).toUpperCase() !== 'PIPE' || isRigidIsoSegment(s))) {
     return { ok: false, skipped: true, reason: 'Auto-elbow requires 2 straight PIPE legs.', doc };
   }
-  const [segA, segB] = inc;
+  const [segA, segB] = inc[1].id===ownerSegmentId?[inc[1],inc[0]]:inc;
   const nA = doc.nodes.find((n) => n.id === (segA.startNodeId === cornerNodeId ? segA.endNodeId : segA.startNodeId));
   const nB = doc.nodes.find((n) => n.id === (segB.startNodeId === cornerNodeId ? segB.endNodeId : segB.startNodeId));
   if (!nA || !nB) return { ok: false, skipped: true, reason: 'Endpoint missing.', doc };
@@ -82,7 +82,8 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
 
   const R = radiusMm ?? resolveElbowRadiusMm(segA, { ratioD, pipeRows });
   const tDist = R * Math.tan(theta / 2);
-  if (La <= tDist + 2 || Lb <= tDist + 2) {
+  const remaining=radiusMm==null?2:.002;
+  if (La <= tDist + remaining || Lb <= tDist + remaining) {
     return { ok: false, skipped: true, reason: `Leg shorter than ${ratioD}D tangent (${Math.round(tDist)} mm).`, doc };
   }
 

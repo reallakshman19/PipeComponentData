@@ -9,6 +9,7 @@ const norm = (v) => {
   return L > 1e-12 ? [v[0] / L, v[1] / L, v[2] / L] : [0, 0, 0];
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const isoPipeTurnRadians = (a,b) => Math.acos(Math.min(1,Math.max(-1,-dot(norm(a),norm(b)))));
 
 /** Build adjacency map nodeId -> connected segments. */
 export function buildIsoAdjacency(segments = []) {
@@ -78,8 +79,7 @@ export function missingIsoElbowAngle(node, segments, nodeMap) {
     return other && [other.x - node.x, other.y - node.y, other.z - node.z];
   });
   if (rays.some(ray => !ray || Math.hypot(...ray) <= 1e-3)) return null;
-  const cosine = Math.max(-1, Math.min(1, -dot(norm(rays[0]), norm(rays[1]))));
-  const angle = Math.acos(cosine) * 180 / Math.PI;
+  const angle = isoPipeTurnRadians(...rays) * 180 / Math.PI;
   return angle > 1 ? Math.round(angle * 10) / 10 : null;
 }
 

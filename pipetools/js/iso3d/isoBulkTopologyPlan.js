@@ -43,7 +43,7 @@ export function planIsoBulkTopologyForm(doc,data,catalog={}) {
   const parts=Object.fromEntries(cornerIds.filter(id=>data['part:'+id]).map(id=>[id,
     catalog.fittingRows?.find(row=>row.id===data['part:'+id])??{}]));
   return planIsoBulkElbows(doc,{sourceIds:selected(data,'source:'),cornerIds,tolerance:data.elbows,ratioD:data.ratioD==='1'?1:1.5,
-    pipeRows:catalog.pipeRows,catalog:parts});
+    pipeRows:catalog.pipeRows,catalog:parts,owners:Object.fromEntries(cornerIds.map(id=>[id,data['owner:'+id]]))});
 }
 
 export function focusIsoBulkFitting(draft,row,operation) {

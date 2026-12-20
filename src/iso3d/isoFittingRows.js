@@ -36,7 +36,7 @@ export function isoFittingRows(doc) {
     if (claimedNodes.has(row.nodeId)) continue;
     const review=isoCornerStatus(node,pieces,nodes);
     const detail=review==='kept'?[row.note,'Local fitting stress unassessed'].filter(Boolean).join(' · '):row.message;
-    add({id:row.nodeId,node,type:'ELBOW',basis:row.angle+'° pipe corner',detail,pieceIds:[],
+    add({id:row.nodeId,node,type:'ELBOW',angle:row.angle,basis:row.angle+'° pipe corner',detail,pieceIds:[],
       status:review==='kept'?'Kept as drawn':review==='changed'?'Changed since review':'Needs review',
       action:review==='kept'?'reopen':'corner'},pieces);
   }
