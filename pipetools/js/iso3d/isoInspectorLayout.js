@@ -24,16 +24,16 @@ export function isoInspectorShellHtml() {
   </aside>`;
 }
 
-export function bindPointerDrag(control,begin,update) {
+export function bindPointerDrag(control,begin,update,captureTarget=control) {
   control.onpointerdown = event => {
     if (event.button!==0) return;
     const start = begin();
     const {pointerId,clientX,clientY} = event;
-    control.setPointerCapture(pointerId);
-    control.onpointermove = move => {
+    captureTarget.setPointerCapture(pointerId);
+    captureTarget.onpointermove = move => {
       if (move.pointerId===pointerId) update(start,move.clientX-clientX,move.clientY-clientY);
     };
-    control.onlostpointercapture = () => { control.onpointermove=null; };
+    captureTarget.onlostpointercapture = () => { captureTarget.onpointermove=null; };
     event.preventDefault();
   };
 }

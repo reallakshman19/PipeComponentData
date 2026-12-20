@@ -101,6 +101,7 @@ async function reviewBulkTopologyPopup(page,press,width,out) {
     const x=grip.x+grip.width/2, y=grip.y+grip.height/2;
     await page.mouse.move(x,y);
     await page.mouse.down();
+    await page.locator('[data-iso-drawer-tabs] [data-iso-open="settings"]').press('Enter');
     await page.mouse.move(x+40,y+28);
     await page.mouse.up();
     assert.ok((await popup.boundingBox()).width>initial.width+20);

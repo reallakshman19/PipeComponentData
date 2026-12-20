@@ -20,7 +20,7 @@ export function loadIsoBulkCatalog(state,draft,rerender) {
     active.catalogs[tab]={index,
       ...Object.fromEntries(results.map((result,i)=>[input[i][1],result.issues?.length?[]:result.rows])),
       warning:results.some(result=>result.issues?.length)?'Some PipeSpec catalogue rows are unavailable.':null};
-    if (active.tab===tab) { active.preview=null; rerender(); }
+    if (active.tab===tab) rerender();
   });
 }
 

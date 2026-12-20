@@ -52,7 +52,7 @@ export function updateIsoBulkPopup(slot,markup) {
   };
   for (const [attribute,move] of [['move',true],['resize',false]]) {
     const control=slot.querySelector('[data-iso-bulk-'+attribute+']');
-    bindPointerDrag(control,paint,(start,dx,dy)=>modify(start,dx,dy,move));
+    bindPointerDrag(control,paint,(start,dx,dy)=>modify(start,dx,dy,move),slot);
     control.onkeydown=event=>{
       const offsets=delta(event.key);
       if (!offsets) return;
