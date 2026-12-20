@@ -30,10 +30,11 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
   const corners = doc.nodes.filter(node=>distance(xyz(node),cp)<=FLOOR_MM);
   if (corners.length!==1 || !isIsoNodeUnrestrained(corners[0])) return fail('The source corner is ambiguous or carries a restraint.');
   const [corner]=corners, center=xyz(corner);
-  if (corner.meta?.equipmentLoads?.length || graph.supports.some(support=>{
+  if (corner.meta?.equipmentLoads?.length || corner.meta?.loads || corner.meta?.movement || corner.meta?.nodeName ||
+      corner.meta?.equipmentJoint || corner.meta?.flangeJoint || doc.caseInputs?.OPE2?.nodeOverrides?.[corner.id] || graph.supports.some(support=>{
     const at=point(anchors.get(support.supportAnchorId)?.point,scale);
     return at && distance(at,center)<=FLOOR_MM;
-  })) return fail('The source corner carries a support or equipment load.');
+  })) return fail('The source corner has a node name, support, equipment or case-specific input that needs review.');
   const members=doc.segments.filter(s=>s.startNodeId===corner.id || s.endNodeId===corner.id);
   if (members.length!==2 || members.some(s=>s.type!=='PIPE' || s.meta?.arc || s.meta?.rigid || s.meta?.manualLock)) {
     return fail('Select a source corner between two editable straight pipes.');
@@ -80,12 +81,14 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
   const incoming=portsOnRays[0].seg, source=resolveComponentOdWall(component), raw=component.rawAttributes ?? {};
   const diameter=incoming.diameter ?? source.od ?? null;
   const thickness=incoming.meta?.sectionUnavailable || raw['WALL-SPEC-UNAVAILABLE'] ? null : incoming.thickness ?? source.wall ?? null;
-  const {sourceComponentId,sourceSegmentId,arc:oldArc,...meta}=incoming.meta ?? {};
+  const {sourceComponentId,sourceSegmentId,arc:oldArc,bendFactorMethod,bendPressureCorrection,...meta}=incoming.meta ?? {};
+  if (Math.abs(arc.arc.sweepRad-Math.PI/2)>1e-6) delete arc.bendFactorMethod;
   const bendId=`S${doc.nextSegSeq}`;
   const absorbedSourceEnds=snapped.map(({seg,other})=>({componentId:seg.meta.sourceComponentId,
     segmentId:seg.meta.sourceSegmentId,nodeId:other.id}));
   nextSegments.push({id:bendId,type:'ELBOW',startNodeId:tangentNodes[0].id,endNodeId:tangentNodes[1].id,diameter,thickness,
     material:incoming.material,meta:{...meta,...arc,sourceComponentId:component.id,sourceSegmentId:null,sourceLineRef:component.pipelineRef,absorbedSourceEnds,
+      ...(raw['PIPETOOLS-BULK-ELBOW-RATIO']?{bulkTopologyRatio:Number(raw['PIPETOOLS-BULK-ELBOW-RATIO'])}:{}),
       ...(raw['BEND-FACTOR-METHOD']?{bendFactorMethod:raw['BEND-FACTOR-METHOD']}:{}),
       ...(raw['BEND-PRESSURE-CORRECTION']?{bendPressureCorrection:raw['BEND-PRESSURE-CORRECTION']}:{}),
       pipe:{od_mm:diameter,wall_mm:thickness},od_mm:diameter,wall_mm:thickness,c2eMm:cut,
@@ -95,8 +98,15 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
       activeNodeId:tangentNodes[1].id,selectedNodeId:null,selectedSegmentId:bendId}};
 }
 
-function topologyKey(doc) {
+export function sourceElbowTopologyKey(doc) {
   return JSON.stringify([doc.nodes.map(n=>[n.id,...xyz(n)]),doc.segments.map(s=>[s.id,s.type,s.startNodeId,s.endNodeId,s.meta?.arc])]);
+}
+
+export function includeIsoInsertedElbows(graph,insertedElbows) {
+  if (!insertedElbows?.length) return graph;
+  return {...graph,
+    components:[...graph.components,...insertedElbows.map(record=>record.component)],
+    anchors:[...graph.anchors,...insertedElbows.flatMap(record=>record.anchors)]};
 }
 
 export function planIsoSourceElbowRepairs(doc,rawTolerance,selectedIds=null) {
@@ -104,7 +114,7 @@ export function planIsoSourceElbowRepairs(doc,rawTolerance,selectedIds=null) {
   if (!validTolerance(tolerance)) return fail('Enter an elbow tolerance from 0 to 500 mm.');
   const source=doc.sourceMap, baseline=doc.sourceTopologyBaseline ?? source;
   if (!source?.graph) return fail('Open an imported sketch with source elbow records.');
-  if (topologyKey(doc)!==topologyKey(baseline)) return fail('Source topology changed after import. Repair elbows before other geometry edits.');
+  if (sourceElbowTopologyKey(doc)!==sourceElbowTopologyKey(baseline)) return fail('Source topology changed after import. Repair elbows before other geometry edits.');
   const candidates=source.graph.components.filter(component=>component.type==='ELBOW' && !component.segmentIds?.length &&
     doc.importWarnings?.some(message=>message.startsWith(component.id+':') && message.endsWith('Source corner retained.')));
   const selected=selectedIds && new Set(selectedIds);
@@ -132,5 +142,6 @@ export function planIsoSourceElbowRepairs(doc,rawTolerance,selectedIds=null) {
   }
   return {ok:true,results,doc:{...live,history:pushIsoHistory(doc).history,
     importWarnings:doc.importWarnings.filter(message=>!fixed.some(({id})=>message.startsWith(id+':') && message.endsWith('Source corner retained.'))),
-    sourceTopologyBaseline:{nodes:original.nodes,segments:original.segments,anchors,repairs}}};
+    sourceTopologyBaseline:{...(baseline.insertedElbows?{insertedElbows:baseline.insertedElbows}:{}),
+      nodes:original.nodes,segments:original.segments,anchors,repairs}}};
 }

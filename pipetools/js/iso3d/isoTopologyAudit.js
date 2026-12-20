@@ -11,7 +11,8 @@ export function renderIsoTopologyAudit(iso,topo) {
   const preview=iso.topologyPreview?.doc===doc?iso.topologyPreview:null;
   const fields = [...(doc.sourceMap?['elbows']:[]),'ends'];
   const values={elbows:ISO_ELBOW_REPAIR_TOLERANCE_MM,...doc.topologyTolerances,...preview?.values};
-  return `<div class="iso-edit-sec" data-iso-topology-audit><strong>Topology Audit</strong>
+  return `<div class="iso-edit-sec" data-iso-topology-audit><div class="iso-head-actions"><strong>Topology Audit</strong>
+    <button type="button" class="iso-mini-btn" data-iso-bulk-open="topology">Preview bulk fixes</button></div>
     ${topo.issues.length ? `<div class="iso-warn-box">${topo.issues.map(i=>`<div>• [${esc(i.code)}] ${esc(i.message)}</div>`).join('')}</div>`
       : '<div class="iso-pill is-ok">Clean connected topology (0 issues)</div>'}
     ${fields.map(key=>`<div class="iso-form-grid">

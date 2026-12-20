@@ -12,7 +12,7 @@ import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureA
 import { bindIsoCaseControls, renderIsoCaseInputViews } from './isoCaseInputViews.js';
 import { renderIsoCaseResultTables, renderIsoCaseSelector, renderLegacyIsoResultTables } from './isoCaseResultViews.js';
 import { bindIsoSupportIssueLinks, isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
-import { bindIsoBulkFixPanel, renderIsoBulkFixPanel } from './isoBulkFixPanel.js';
+import { renderIsoBulkFixPanel } from './isoBulkFixPanel.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 function readinessPill(ok, label, target) {
@@ -107,7 +107,6 @@ export function downloadText(filename, content, mime) {
 
 export function bindIsoSolverPanel(host, state, rerender, onMutate) {
   bindIsoCaseControls(host,state,onMutate,rerender); bindIsoSupportIssueLinks(host,state,rerender);
-  bindIsoBulkFixPanel(host,state,rerender,onMutate);
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
     if (!isIsoUiSolverMode(e.target.value)) return;
     invalidateIsoResults(state);

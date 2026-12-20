@@ -1,26 +1,39 @@
 import { planIsoBulkProcess } from '../../../src/iso3d/isoBulkProcess.js';
 import { planIsoBulkRestraints } from '../../../src/iso3d/isoBulkRestraints.js';
 import { planIsoBulkSections } from '../../../src/iso3d/isoBulkSections.js';
-import { planIsoSourceElbowRepairs } from '../../../src/iso3d/isoSourceElbowRepair.js';
+import { planIsoBulkElbows } from '../../../src/iso3d/isoBulkTopology.js';
 import { autoConnectIsoNodes } from '../../../src/iso3d/isoTopology.js';
+import { computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
 import { loadComponentRows } from '../loaders/componentLoader.js';
 import { isoBulkTabs, isoBulkProcessFormKey, readIsoBulkRestChoices, renderIsoBulkFields, renderIsoBulkPreview } from './isoBulkFixViews.js';
+import { isoBulkPopupToggle, updateIsoBulkPopup } from './isoBulkPopup.js';
+import { openIsoDrawer } from './isoPresentation.js';
 
 const available = iso => iso.editMode && iso.job?.status!=='RUNNING';
+const references = doc => ({nodes:doc.nodes,segments:doc.segments,source:doc.sourceMap});
 const draftFor = iso => {
   const draft=iso.bulkFixDraft;
   return draft?.source===iso.doc.sourceMap && draft?.nodes===iso.doc.nodes && draft?.segments===iso.doc.segments ? draft : null;
 };
 const usablePreview = (iso,preview) => preview?.doc===iso.doc && preview?.mode===iso.solverMode && preview?.config===iso.solverConfig;
 
-export function renderIsoBulkFixPanel(iso) {
+export function syncIsoBulkPopup(state) {
+  const iso=state.iso3d,draft=iso.bulkFixDraft;
+  if (draft?.floating && draft.source===iso.doc.sourceMap && !draftFor(iso)) {
+    state.iso3d={...iso,bulkFixDraft:{...draft,...references(iso.doc),preview:null}};
+  }
+}
+
+export function renderIsoBulkFixPanel(iso, floating=false) {
   const draft=draftFor(iso);
-  if (!draft) return '<button type="button" class="iso-mini-btn" data-iso-bulk-open>Preview bulk fixes</button>';
+  if (!draft || Boolean(draft.floating)!==floating) return floating?'':'<button type="button" class="iso-mini-btn" data-iso-bulk-open>'+
+    (draft?.floating?'Focus bulk editor':'Preview bulk fixes')+'</button>';
   const preview=usablePreview(iso,draft.preview)?draft.preview:null;
   const canApply=available(iso) && preview?.plan.doc;
   return `<section class="iso-bulk-panel" aria-label="Bulk fixes">
-    <header><strong>Bulk fixes</strong><button class="iso-mini-btn" type="button" data-iso-bulk-close>Close</button></header>
+    <header>${floating?`<button type="button" class="iso-mini-btn iso-bulk-move" data-iso-bulk-move title="Drag or use arrow keys to move">Bulk fixes</button>`:'<strong>Bulk fixes</strong>'}
+      <div class="iso-bulk-actions">${isoBulkPopupToggle(floating)}<button class="iso-mini-btn" type="button" data-iso-bulk-close>Close</button></div></header>
     <div class="iso-bulk-tabs" aria-label="Bulk fix categories">${Object.entries(isoBulkTabs).map(([key,label])=>
       `<button type="button" class="iso-mini-btn" data-iso-bulk-tab="${key}" aria-pressed="${draft.tab===key}">${label}</button>`).join('')}</div>
     ${available(iso)?'':'<p role="status">'+(iso.editMode?'Finish the current check to apply fixes.':'Enable Edit mode to apply fixes.')+'</p>'}
@@ -36,16 +49,22 @@ export function renderIsoBulkFixPanel(iso) {
   </section>`;
 }
 
+export function renderIsoBulkPopup(host,iso) {
+  updateIsoBulkPopup(host.querySelector('[data-iso-bulk-popup]'),renderIsoBulkFixPanel(iso,true));
+}
+
 function planTopology(doc,data) {
-  const type=data.operation;
-  const result=type==='elbows' ? planIsoSourceElbowRepairs(doc,data.elbows) : autoConnectIsoNodes(doc,data.ends);
-  const results=result.results??[];
+  if (data.operation!=='ends') {
+    const selected=prefix=>Object.keys(data).filter(key=>key.startsWith(prefix)&&data[key]).map(key=>key.slice(prefix.length));
+    return planIsoBulkElbows(doc,{sourceIds:selected('source:'),cornerIds:selected('corner:'),
+      tolerance:data.elbows,ratioD:data.ratioD==='1'?1:1.5});
+  }
+  const result=autoConnectIsoNodes(doc,data.ends);
   return {
     error:result.error,
-    rows:type==='elbows'?results.filter(row=>!row.error).map(({id,detail})=>({id,detail}))
-      :(result.pairs??[]).map(pair=>({id:pair.from,detail:'Connect to '+pair.to+' · '+Number(pair.distance.toFixed(3))+' mm'})),
-    skipped:results.filter(row=>row.error).map(row=>({id:row.id,detail:row.error})),
-    doc:result.ok?{...result.doc,topologyTolerances:{...doc.topologyTolerances,[type]:Number(data[type])}}:null,
+    rows:(result.pairs??[]).map(pair=>({id:pair.from,detail:'Connect to '+pair.to+' · '+Number(pair.distance.toFixed(3))+' mm'})),
+    skipped:[],
+    doc:result.ok?{...result.doc,topologyTolerances:{...doc.topologyTolerances,ends:Number(data.ends)}}:null,
   };
 }
 
@@ -83,10 +102,14 @@ function formData(form) {
 }
 
 export function bindIsoBulkFixPanel(host,state,rerender,commit) {
-  host.querySelector('[data-iso-bulk-open]')?.addEventListener('click',()=>{
-    const iso=state.iso3d, {nodes,segments,sourceMap:source}=iso.doc;
-    state.iso3d={...iso,bulkFixDraft:{nodes,segments,source,tab:'restraints',forms:{},processValues:{},dirty:{}}};
+  host.querySelectorAll('[data-iso-bulk-open]').forEach(button=>button.onclick=()=>{
+    const iso=state.iso3d,current=draftFor(iso), tab=button.dataset.isoBulkOpen||current?.tab||'restraints';
+    const draft=current??{...references(iso.doc),forms:{},processValues:{},dirty:{}};
+    if (draft.tab!==tab) draft.preview=null;
+    draft.tab=tab;
+    state.iso3d={...(draft.floating?iso:openIsoDrawer(iso,'solver')),bulkFixDraft:draft};
     rerender();
+    host.querySelector('[data-iso-bulk-pin]')?.focus({preventScroll:true});
   });
   const draft=draftFor(state.iso3d), form=host.querySelector('[data-iso-bulk-form]');
   if (!draft || !form) return;
@@ -99,6 +122,20 @@ export function bindIsoBulkFixPanel(host,state,rerender,commit) {
     rerender();
     host.querySelector('[data-iso-bulk-open]')?.focus({preventScroll:true});
   };
+  host.querySelector('[data-iso-bulk-pin]').onclick=()=>{
+    const iso=state.iso3d;
+    draft.floating=!draft.floating;
+    state.iso3d=draft.floating?iso:openIsoDrawer(iso,'solver');
+    rerender();
+    host.querySelector('[data-iso-bulk-pin]')?.focus({preventScroll:true});
+  };
+  form.querySelectorAll('[data-iso-bulk-focus]').forEach(button=>button.onclick=()=>{
+    const iso=state.iso3d, nodes=iso.overlay.nts?computeNtsNodePositions(iso.doc):iso.doc.nodes;
+    const node=nodes.find(n=>n.id===button.dataset.isoBulkFocus);
+    if (!node) return;
+    state.iso3d={...iso,camera:{...iso.camera,target:[node.x,node.y,node.z],panX:0,panY:0}};
+    rerender();
+  });
   host.querySelectorAll('[data-iso-bulk-tab]').forEach(button=>button.onclick=()=>{
     draft.tab=button.dataset.isoBulkTab;
     draft.preview=null;

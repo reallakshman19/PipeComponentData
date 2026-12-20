@@ -26,12 +26,14 @@ import { isIsoModelTableOpen, renderIsoModelTable } from './isoModelTable.js';
 import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
 import { bindIsoInspectorLayout } from './isoInspectorLayout.js';
 import { shellSkeletonHtml } from './isoWorkbenchShell.js';
+import { bindIsoBulkFixPanel, renderIsoBulkPopup, syncIsoBulkPopup } from './isoBulkFixPanel.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function disposeIso3d(state) {
   const canvas=document.getElementById('iso3d-canvas-host');
   canvas?._isoCancelPointer?.(); canvas?._isoDisconnectResize?.(); canvas?._isoDisposePointer?.(); canvas?._isoDisposeBreakpoint?.();
   canvas?._isoDisposeKeyboardViewport?.();
+  document.querySelector('[data-iso-bulk-popup]')?._isoBulkResize?.abort();
   disposeIso3dWorker(state);
 }
 
@@ -47,7 +49,7 @@ export function renderIso3dStrip(host, state, actions) {
     const base=patch.schema && patch.doc
       ? restoreIso3dSession({...patch,schema:doc.schema,editMode:iso.editMode},iso)
       : {...iso,...patch,doc};
-    state.iso3d=saveIsoProjectBaseline({...base,processDraft:null,tableEditDraft:null,caseProfileDraft:null,sourceRestDraft:null,
+    state.iso3d=saveIsoProjectBaseline({...base,processDraft:null,tableEditDraft:null,caseProfileDraft:null,sourceRestDraft:null,bulkFixDraft:null,
       job:{status:'IDLE',requestId:0,solverId:null,result:null,error:null}});
     commitIsoDoc(state,doc,msg,actions);
     return true;
@@ -99,6 +101,7 @@ function drawerHtml(iso) {
 export function renderIso3dMain(state, actions) {
   const host = document.getElementById('module-stage') ?? document.getElementById('table-frame');
   if (!host || !state.iso3d) return;
+  syncIsoBulkPopup(state);
   const iso = state.iso3d;
   const rerender = () => { actions.updateIso3dSession?.(); actions.rerender?.(true); };
   const onMutate = (doc, msg, options) => {
@@ -186,6 +189,8 @@ export function renderIso3dMain(state, actions) {
   if (drawer === 'process' || drawer === 'support') bindIsoSheets(drawerHost, state, onMutate, rerender);
   if (drawer === 'settings') bindIsoGestureSettings(host,state,rerender);
   if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender, onMutate);
+  renderIsoBulkPopup(host,state.iso3d);
+  bindIsoBulkFixPanel(host,state,rerender,onMutate);
   drawerHost.scrollTop = prevDrawerScroll;
   bindIsoInspectorLayout(workbench,drawer);
   renderIsoModelTable(host,state,onMutate,rerender);

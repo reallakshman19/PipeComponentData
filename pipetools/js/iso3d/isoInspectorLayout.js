@@ -24,7 +24,7 @@ export function isoInspectorShellHtml() {
   </aside>`;
 }
 
-function bindPointerDrag(control,begin,update) {
+export function bindPointerDrag(control,begin,update) {
   control.onpointerdown = event => {
     if (event.button!==0) return;
     const start = begin();

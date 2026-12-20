@@ -4,9 +4,10 @@ import { createEmptyIsoDoc, undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
 import { isoBulkProcessGroups, planIsoBulkProcess } from '../src/iso3d/isoBulkProcess.js';
 import { isoBulkRestGroups, planIsoBulkRestraints } from '../src/iso3d/isoBulkRestraints.js';
 import { planIsoBulkSections } from '../src/iso3d/isoBulkSections.js';
-import { fromIsoUxmlXml, toIsoPipingAdapterUxmlXml, toIsoUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
+import { fromIsoUxmlXml, parseIsoUxmlGraph, toIsoPipingAdapterUxmlXml, toIsoUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
+import { isoBulkTopologyItems, planIsoBulkElbows } from '../src/iso3d/isoBulkTopology.js';
 import { evaluateIsoReadiness } from '../src/iso3d/isoSolverReadiness.js';
-import { frictionRestXml, REST_IDS } from '../tests/iso-import-repair-fixture.mjs';
+import { BEND_ID, frictionRestXml, REST_IDS, tangentElbowXml } from '../tests/iso-import-repair-fixture.mjs';
 import { isoStagedInputs,restoreIsoStagedInputs } from '../pipetools/js/iso3d/isoProjectState.js';
 
 const makePiece=(seq,lineNo,schedule,meta={},diameter=114.3)=>({
@@ -113,4 +114,57 @@ test('local recovery saves entered bulk values and requires a fresh preview afte
   assert.equal(restored.bulkFixDraft.preview,undefined);
   assert.equal(restored.activeDrawer,'solver');
   assert.equal(isoStagedInputs({doc,bulkFixDraft:{...draft,dirty:{}}}),null);
+});
+
+function angledRoute() {
+  const nodes=[[0,0,0],[500,0,0],[800,300,0],[800,750,0]].map(([x,y,z],index)=>({id:'N'+(index+1),x,y,z,meta:{}}));
+  const segments=[makePiece(1,'RUN-A','40'),makePiece(2,'RUN-A','40'),makePiece(3,'RUN-B','40')];
+  return {...createEmptyIsoDoc(),nodes,segments,nextNodeSeq:5,nextSegSeq:4};
+}
+
+test('bulk audit can repair selected source elbows from their exact tangent points',()=>{
+  const doc=fromIsoUxmlXml(tangentElbowXml());
+  const audit=isoBulkTopologyItems(doc);
+  assert.deepEqual(audit.sourceRows.map(r=>r.id),[BEND_ID]);
+  assert.equal(audit.corners.length,0);
+  assert.equal(planIsoBulkElbows(doc,{sourceIds:[],tolerance:.01}).doc,undefined);
+  const planned=planIsoBulkElbows(doc,{sourceIds:[BEND_ID],tolerance:.01});
+  assert.match(planned.rows[0].detail,/Reuse/);
+  assert.equal(planned.doc.history.past.length,1);
+  assert.deepEqual(undoIsoDoc(planned.doc).importWarnings,doc.importWarnings);
+});
+
+test('bulk proposed 45 degree elbows preserve exchange identities and hold corners where lines change',()=>{
+  const native=angledRoute();
+  const xml=toIsoPipingAdapterUxmlXml(native), original=parseIsoUxmlGraph(xml), imported=fromIsoUxmlXml(xml);
+  for (const doc of [native,imported]) {
+    const audit=isoBulkTopologyItems(doc);
+    assert.deepEqual(audit.corners.map(r=>r.nodeId),['N2','N3']);
+    const preview=planIsoBulkElbows(doc,{cornerIds:['N2','N3'],ratioD:1.5});
+    assert.deepEqual(preview.rows.map(row=>row.id),['N2']);
+    assert.match(preview.skipped[0].detail,/Line No changes/);
+    assert.equal(doc.segments.length,3);
+    const elbow=preview.doc.segments.find(s=>s.type==='ELBOW');
+    assert.ok(Math.abs(elbow.meta.arc.sweepRad-Math.PI/4)<1e-9);
+    assert.equal(elbow.meta.bendFactorMethod,undefined);
+    assert.ok(Math.abs(elbow.meta.bendRadiusMm-152.4)<1e-8);
+    const output=toIsoPipingAdapterUxmlXml(preview.doc);
+    const reopened=fromIsoUxmlXml(output);
+    assert.equal(reopened.segments.filter(s=>s.meta?.arc).length,1);
+    assert.equal(isoBulkTopologyItems(reopened).corners.length,1);
+    assert.deepEqual(undoIsoDoc(preview.doc).segments,doc.segments);
+    if (!doc.sourceMap) continue;
+    const editedGraph=parseIsoUxmlGraph(output);
+    assert.deepEqual(editedGraph.anchors.slice(0,original.anchors.length),original.anchors);
+    assert.deepEqual(editedGraph.segments,original.segments);
+    assert.deepEqual(editedGraph.components.slice(0,original.components.length),original.components);
+  }
+});
+
+test('bulk fitting skips corners with case-specific node inputs',()=>{
+  const doc=angledRoute();
+  doc.caseInputs={OPE2:{enabled:true,nodeOverrides:{N2:{loads:{z:-100}}}}};
+  const preview=planIsoBulkElbows(doc,{cornerIds:['N2']});
+  assert.equal(preview.doc,undefined);
+  assert.match(preview.skipped[0].detail,/case-specific input/);
 });

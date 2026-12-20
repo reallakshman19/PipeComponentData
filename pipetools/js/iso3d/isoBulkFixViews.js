@@ -2,14 +2,14 @@ import { isoBulkProcessDefaults, isoBulkProcessFields, isoBulkProcessGroups } fr
 import { isoBulkRestGroups, isoBulkRestValues } from '../../../src/iso3d/isoBulkRestraints.js';
 import { isoBulkSpringNodes } from '../../../src/iso3d/isoBulkSections.js';
 import { supportSideLabel } from '../../../src/iso3d/isoSupportClearances.js';
-import { ISO_ELBOW_REPAIR_TOLERANCE_MM } from '../../../src/iso3d/isoSourceElbowRepair.js';
+import { renderIsoBulkTopologyFields } from './isoBulkTopologyView.js';
 import { isoSupportLinkEsc as esc } from './isoSupportFocus.js';
 
 export const isoBulkTabs = {restraints:'Restraints',process:'Process & wall',sections:'Sections',topology:'Topology'};
 const option = (value,label,selected) => `<option value="${esc(value)}" ${selected===value?'selected':''}>${esc(label)}</option>`;
 const check = (name,label,checked) => `<label class="iso-bulk-check"><input type="checkbox" name="${esc(name)}" ${checked?'checked':''}>${esc(label)}</label>`;
 const input = (name,label,value,{numeric=true,min,placeholder}={}) => `<label>${esc(label)}
-  <input name="${esc(name)}" type="${numeric?'number':'text'}" ${numeric?'step="any" inputmode="decimal"':''}
+  <input name="${esc(name)}" data-iso-bulk-field="${esc(name)}" type="${numeric?'number':'text'}" ${numeric?'step="any" inputmode="decimal"':''}
     ${min==null?'':`min="${min}"`} value="${esc(value)}" placeholder="${esc(placeholder)}"></label>`;
 const grid = content => `<div class="iso-form-grid">${content}</div>`;
 const note = message => `<small class="iso-muted">${esc(message)}</small>`;
@@ -82,23 +82,12 @@ function sectionFields(iso,data,catalog) {
       ${grid(input('springStiffness','Verified spring stiffness (N/mm)',data.springStiffness,{min:0}))}</fieldset>`:'');
 }
 
-function topologyFields(iso,data) {
-  const type=data.operation??(iso.doc.sourceMap?'elbows':'ends');
-  const values={elbows:ISO_ELBOW_REPAIR_TOLERANCE_MM,...iso.doc.topologyTolerances};
-  return grid(`<label>Operation<select name="operation">
-    ${iso.doc.sourceMap?option('elbows','Repair imported elbows',type):''}
-    ${option('ends','Connect nearby free ends',type)}</select></label>
-    ${input('elbows','Elbow tolerance (mm)',data.elbows??values.elbows,{min:0})}
-    ${input('ends','Connection tolerance (mm)',data.ends??values.ends,{min:0})}`)+
-    note('The preview identifies each repair and why a joint was skipped.');
-}
-
 export function renderIsoBulkFields(iso,draft) {
   if (draft.tab==='process') return processFields(iso,draft);
   const data=draft.forms?.[draft.tab]??{};
   if (draft.tab==='restraints') return restFields(iso,data);
   if (draft.tab==='sections') return sectionFields(iso,data,draft.catalog);
-  return topologyFields(iso,data);
+  return renderIsoBulkTopologyFields(iso,data);
 }
 
 export function renderIsoBulkPreview(preview,tab) {

@@ -19,5 +19,6 @@ export function shellSkeletonHtml() {
     </div>
     ${isoInspectorShellHtml()}
     <aside id="iso-model-table" class="iso-model-table" data-iso-model-table aria-label="Model and inputs table" hidden></aside>
+    <aside class="iso-bulk-floating" data-iso-bulk-popup popover="manual" aria-label="Floating bulk editor" hidden></aside>
   </div>`;
 }

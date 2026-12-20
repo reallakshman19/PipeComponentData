@@ -79,10 +79,48 @@ export async function runIsoImportRepairBrowser(browser,origin,out) {
       assert.equal(await page.locator('[data-proc="tInstall"]').getAttribute('placeholder'),'21');
       await press('[data-iso-action="undo"]');
       assert.equal(await page.locator('#iso3d-svg .iso-elbow-arc').count(),0);
+      await reviewBulkTopologyPopup(page,press,width,out);
     } finally { await elbows.context.close(); }
 
     await reviewBulkFixes(browser,origin,out,width);
   }
+}
+
+async function reviewBulkTopologyPopup(page,press,width,out) {
+  await press('[data-iso-drawer-tabs] [data-iso-open="edit"]');
+  await press('[data-iso-bulk-open="topology"]');
+  assert.match(await page.locator('[data-iso-bulk-detail="source"]').textContent(),/Imported elbow warnings \(1\)/);
+  await press('[data-iso-bulk-pin]');
+  const popup=page.locator('[data-iso-bulk-popup]');
+  assert.equal(await popup.evaluate(el=>el.matches(':popover-open')),true);
+  assert.equal(await page.locator('[data-iso-bulk-form]').count(),1);
+  const initial=await popup.boundingBox();
+  const edge=popup.locator('[data-iso-bulk-resize]');
+  if (width===1440) {
+    const grip=await edge.boundingBox();
+    const x=grip.x+grip.width/2, y=grip.y+grip.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+40,y+28);
+    await page.mouse.up();
+    assert.ok((await popup.boundingBox()).width>initial.width+20);
+  } else {
+    await edge.press('ArrowUp');
+    assert.ok((await popup.boundingBox()).height<initial.height-10);
+  }
+  await page.locator('[data-iso-drawer-tabs] [data-iso-open="process"]').press('Enter');
+  assert.equal(await popup.evaluate(el=>el.matches(':popover-open')),true);
+  await press('[data-iso-bulk-popup] form button[type="submit"]');
+  assert.match(await popup.locator('[data-iso-bulk-review]').textContent(),/1 ready.*152\.4 mm/s);
+  assert.equal(await page.locator('#iso3d-svg .iso-elbow-arc').count(),0);
+  await page.screenshot({path:path.join(out,`iso-topology-popup-${width}.png`)});
+  await press('[data-iso-bulk-popup] [data-iso-bulk-apply]');
+  assert.equal(await page.locator('#iso3d-svg .iso-elbow-arc').count(),1);
+  await press('[data-iso-bulk-popup] [data-iso-bulk-pin]');
+  await popup.waitFor({state:'hidden'});
+  assert.equal(await page.locator('[data-iso-drawer-host] [data-iso-bulk-form]').count(),1);
+  await press('[data-iso-action="undo"]');
+  assert.equal(await page.locator('#iso3d-svg .iso-elbow-arc').count(),0);
 }
 
 async function reviewBulkFixes(browser,origin,out,width) {

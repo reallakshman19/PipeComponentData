@@ -5,6 +5,7 @@ import { generatedSupportHost } from './isoGeneratedSupportHost.js';
 import { assertIsoSourceCanRegenerate, reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
 import { isoLineNo, isoPieceRating } from './isoDesignations.js';
+import { ISO_ELBOW_REPAIR_ATTRIBUTE, ISO_ELBOW_REPAIR_TOLERANCE_MM } from './isoSourceElbowRepair.js';
 const rnd = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
 const toC = (f) => (Number.isFinite(Number(f)) ? rnd(((Number(f) - 32) * 5) / 9) : null);
 const toKPa = (m) => (Number.isFinite(Number(m)) ? rnd(Number(m) * 1000) : null);
@@ -167,6 +168,8 @@ function buildAdapterGraph(doc, now) {
       { id: a2, componentId: cid, role: 'EP2', point: ptObj(ep2), meta:nodeMeta(ep2), sourceField: 'EP2', confidence: 'EXACT_SOURCE', derivationMethod: 'CEG_ANCHOR', diagnostics: [] },
     );
     raw['BEND-RADIUS-MM'] = String(Math.round(seg.meta?.bendRadiusMm ?? 250));
+    if (seg.meta?.bulkTopologyRatio) Object.assign(raw,{[ISO_ELBOW_REPAIR_ATTRIBUTE]:ISO_ELBOW_REPAIR_TOLERANCE_MM,
+      'PIPETOOLS-BULK-ELBOW-RATIO':seg.meta.bulkTopologyRatio});
     if (seg.meta?.bendFactorMethod) raw['BEND-FACTOR-METHOD'] = String(seg.meta.bendFactorMethod);
     if (seg.meta?.bendPressureCorrection) raw['BEND-PRESSURE-CORRECTION'] = String(seg.meta.bendPressureCorrection);
     components.push({ id: cid, sourceRefs: [{ format: 'CEG', componentId: cid }], type: 'ELBOW', normalizedType: 'ELBOW', pipelineRef: lineRef, lineKey: '', refNo: '', seqNo: '', name: cid, bore, branchBore: null, boreUnit: 'MM', sizeRaw: String(bore), skey: '', ca: {}, rawAttributes: raw, normalized: nm, derived: { ...derived, engineeringGeometryStatus: 'VISUAL_CORNER_ONLY' }, anchorIds: [a1, ac, a2], portIds: [], segmentIds: [], supportId: '', confidence: 'EXACT_SOURCE', diagnostics: [{ severity: 'WARNING', code: 'ENGINEERING_PREVIEW_BEND', message: 'Preview bend corner' }] });
