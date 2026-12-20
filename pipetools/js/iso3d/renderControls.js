@@ -1,123 +1,44 @@
-/** Compact top ribbon, canvas HUD overlays & camera/stage controls for 3D Iso Draw. */
-
+/** Compact canvas controls and inspector actions for 3D Iso Draw. */
 import { ISO_VIEW_PRESETS, fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
-import { undoIsoDoc, redoIsoDoc, deleteSelection, createEmptyIsoDoc } from '../../../src/iso3d/isoRouteModel.js';
-import { assertIsoEditMode, resolveSelectionColor } from '../../../src/iso3d/isoEditGuard.js';
+import { resolveSelectionColor } from '../../../src/iso3d/isoEditGuard.js';
 import { ISO_COLOR_MODES } from '../../../src/iso3d/isoOverlayModes.js';
-import { buildIsoExchange } from './isoExchangeDownload.js';
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { scheduleIsoCanvasRedraw } from './isoCanvasHandlers.js';
-import { importIsoUxmlFile, importRackLineIntoIso, loadWt01MockUxml, renderRackImportControl } from './isoMockLoader.js';
-import { downloadText } from './isoSolverPanel.js';
-import { bindIsoThumbRange } from './isoThumbControls.js';
-import { buildSampleZLoopDoc } from './state.js';
-
-export const ISO_COMPONENT_TYPES = Object.freeze([
-  ['PIPE', 'Pipe'], ['ELBOW', 'Elbow'], ['TEE', 'Tee'], ['REDUCER', 'Reducer'], ['VALVE', 'Valve'], ['FLANGE', 'Flange'], ['OLET', 'Olet'],
-]);
+import { closeIsoDrawer, hasIsoDesktopPanel, openIsoDrawer } from './isoPresentation.js';
+import { drawingPlane } from '../../../src/iso3d/isoDrawingAxes.js';
+import { toggleIsoEditing } from './isoCommandBar.js';
+export { bindIso3dStrip, renderIso3dStripHtml } from './isoCommandBar.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function renderIso3dStripHtml(iso, sectionDesigner = null) {
-  const editOn = iso.editMode === true;
-  const canUndo = editOn && (iso.doc.history?.past?.length ?? 0) > 0;
-  const canRedo = editOn && (iso.doc.history?.future?.length ?? 0) > 0;
-  return `<section class="strip iso-strip" data-iso-strip>
-    <div class="iso-strip-row iso-scroll-strip" role="toolbar" aria-label="3D Iso Draw toolbar">
-      <button type="button" class="seg-btn iso-edit-mode-btn ${editOn ? 'is-edit-on active' : 'is-edit-off'}" data-iso-toggle-edit-mode aria-pressed="${editOn}" title="Toggle dedicated Edit Mode (only Edit Mode allows geometry/property changes)">${editOn ? '✎ Edit' : '🔒 View'}</button>
-      <span class="iso-strip-sep" aria-hidden="true"></span>
-      ${editOn ? ISO_COMPONENT_TYPES.map(([k, lbl]) => `<button type="button" class="seg-btn ${iso.drawType === k ? 'active' : ''}" data-iso-comp="${k}">${esc(lbl)}</button>`).join('') : ''}
-      <span class="iso-strip-sep" aria-hidden="true"></span>
-      <button type="button" class="seg-btn" data-iso-action="undo" ${canUndo ? '' : 'disabled'}>Undo</button>
-      <button type="button" class="seg-btn" data-iso-action="redo" ${canRedo ? '' : 'disabled'}>Redo</button>
-      <button type="button" class="seg-btn" data-iso-action="delete" ${editOn && iso.doc.selectedSegmentId ? '' : 'disabled'}>Del</button>
-      <button type="button" class="seg-btn" data-iso-action="sample">Sample Loop</button>
-      <button type="button" class="seg-btn" data-iso-action="wt01" title="Load WT01_C2.uxml repository sample">⛁ WT01 UXML</button>
-      ${renderRackImportControl(sectionDesigner)}
-      <button type="button" class="iso-btn seg-btn" data-iso-action="export-uxml" ${iso.doc.segments.length ? '' : 'disabled'}>Export UXML</button>
-      <button type="button" class="seg-btn" data-iso-action="import-uxml">Import UXML</button>
-      <button type="button" class="seg-btn" data-iso-action="clear" ${editOn && iso.doc.segments.length ? '' : 'disabled'}>Clear</button>
-      <input type="file" accept=".uxml,.xml,text/xml,application/xml" data-iso-uxml-file hidden />
-    </div>
-  </section>`;
-}
-
-export function renderIsoCanvasHudHtml(iso) {
-  const ratio = iso.job?.status === 'DONE' ? iso.job.result?.maxRatio : null;
+export function renderIsoCanvasHudHtml(iso,tableOpen=false) {
   const mode = iso.overlay.colorMode ?? 'stress';
   const selCol = resolveSelectionColor(iso);
-  return `
-    <div class="iso-canvas-hud iso-hud-tl">
+  const viewPreset = Object.entries(ISO_VIEW_PRESETS).find(([,p])=>p.yawDeg===iso.camera.yawDeg && p.pitchDeg===iso.camera.pitchDeg)?.[0];
+  return `<div class="iso-view-controls" role="toolbar" aria-label="Drawing view">
+    <div class="iso-zoom-controls" role="group" aria-label="Camera">
       <button type="button" class="iso-hud-btn" data-iso-zoom="out" aria-label="Zoom out">−</button>
       <button type="button" class="iso-hud-btn" data-iso-zoom="in" aria-label="Zoom in">+</button>
       <button type="button" class="iso-hud-btn" data-iso-action="fit">Fit</button>
-      <button type="button" class="iso-hud-btn ${iso.overlay.nts ? 'is-on' : ''}" data-iso-overlay-btn="nts" aria-pressed="${Boolean(iso.overlay.nts)}" title="Not-To-Scale display stretches fittings">NTS</button>
+      <select class="iso-hud-select iso-view-angle" data-iso-view aria-label="3D view angle" title="Camera angle">
+        <option value="">Custom angle</option>
+        ${Object.entries(ISO_VIEW_PRESETS).map(([key, p]) => `<option value="${key}" ${viewPreset===key?'selected':''}>${esc(p.label.replace(/(XY|XZ|YZ)$/, plane => drawingPlane(plane, iso.drawingUpAxis)))}</option>`).join('')}
+      </select>
+    </div>
+    <div class="iso-display-controls" role="group" aria-label="Display">
+      <select class="iso-hud-select" data-iso-color-mode aria-label="Color heatmap overlay">${ISO_COLOR_MODES.map(([k, lbl]) =>
+        `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select>
+      <button type="button" class="iso-hud-btn ${iso.overlay.nts ? 'is-on' : ''}" data-iso-overlay-btn="nts" title="Not to scale" aria-label="Not to scale" aria-pressed="${Boolean(iso.overlay.nts)}">NTS</button>
       <button type="button" class="iso-hud-btn ${iso.overlay.labels ? 'is-on' : ''}" data-iso-overlay-btn="labels" aria-pressed="${iso.overlay.labels}">Labels</button>
-      <select class="iso-hud-select" data-iso-color-mode aria-label="Color heatmap overlay" title="Review inputs & results heatmap">${ISO_COLOR_MODES.map(([k, lbl]) => `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select>
-      <input type="color" class="iso-hud-color" data-iso-sel-color value="${esc(selCol)}" aria-label="Selection highlight color" title="Selection highlight color">
+      <input type="color" class="iso-selection-swatch" data-iso-sel-color value="${esc(selCol)}" aria-label="Selection highlight color" title="Selection highlight color">
     </div>
-    <div class="iso-canvas-hud iso-hud-tr">
-      <span class="iso-hud-pill">${iso.overlay.nts ? 'NTS · ' : ''}${esc(iso.doc.activeNodeId)} · ${iso.doc.segments.length} seg</span>
-      ${ratio != null ? `<span class="iso-hud-pill ${ratio > 1 ? 'is-err' : ''}">Ratio ${ratio.toFixed(2)}</span>` : ''}
-    </div>
-    <div class="iso-canvas-hud iso-hud-br" role="group" aria-label="3D view angle">
-      ${Object.entries(ISO_VIEW_PRESETS).map(([key, p]) => `<button type="button" class="iso-hud-btn" data-iso-view="${key}">${esc(p.label.replace(/^ISO /, '').replace(/ (XY|XZ|YZ)$/, ' $1'))}</button>`).join('')}
-    </div>`;
+    <button type="button" class="iso-hud-btn" data-iso-table-toggle aria-controls="iso-model-table" aria-pressed="${tableOpen}">Table</button>
+    <small class="iso-view-count">${esc(iso.doc.activeNodeId)} · ${iso.doc.segments.length} seg</small>
+  </div>`;
 }
 
-export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = onMutateDoc) {
-  host.querySelector('[data-iso-toggle-edit-mode]')?.addEventListener('click', () => {
-    const nextEdit = state.iso3d.editMode !== true;
-    state.iso3d = { ...state.iso3d, editMode: nextEdit, dragPreview: null, errorBanner: null, infoBanner: nextEdit ? 'Edit Mode ON: drawing & model edits unlocked' : 'View Mode ON (read-only): orbit, inspect & solve' };
-    rerender();
-  });
-  host.querySelectorAll('[data-iso-comp]').forEach((btn) => btn.addEventListener('click', () => {
-    const nextType = btn.dataset.isoComp;
-    state.iso3d = { ...state.iso3d, drawType: nextType, infoBanner: `Tool: ${nextType}${state.iso3d.editMode ? '' : ' (enable Edit Mode to draw/splice)'}` };
-    rerender();
-  }));
-  host.querySelectorAll('[data-iso-action]').forEach((btn) => btn.addEventListener('click', () => {
-    const act = btn.dataset.isoAction, iso = state.iso3d;
-    if (act === 'undo' || act === 'redo' || act === 'delete' || act === 'clear') {
-      const g = assertIsoEditMode(iso, act);
-      if (!g.ok) { state.iso3d = { ...iso, errorBanner: g.error }; return rerender(); }
-    }
-    if (act === 'undo') return onMutateDoc(undoIsoDoc(iso.doc), 'Undone last edit');
-    if (act === 'redo') return onMutateDoc(redoIsoDoc(iso.doc), 'Redone edit');
-    if (act === 'delete') return onMutateDoc(deleteSelection(iso.doc), 'Deleted selected element');
-    if (act === 'sample') {
-      const sample = buildSampleZLoopDoc();
-      const camera = fitCameraToPoints(sample.doc.nodes.map((n) => [n.x, n.y, n.z]), sample.camera, getIsoCanvasViewport(document.getElementById('iso3d-canvas-host')));
-      state.iso3d = { ...iso, doc: sample.doc, camera, activeDrawer: iso.activeDrawer || 'solver', lastDrawerTab: iso.activeDrawer || 'solver', job: { status: 'IDLE', requestId: 0, solverId: null, result: null, error: null } };
-      return onLoadDoc(sample.doc, 'Loaded Sample 3D Z-Loop (8" Sch 40, 350°F, 1.5 MPa)');
-    }
-    if (act === 'wt01') return void loadWt01MockUxml(state, onLoadDoc, rerender);
-    if (act === 'clear') {
-      const empty = createEmptyIsoDoc();
-      state.iso3d = { ...iso, doc: empty, solverMode: 'AUTO', inputMode: 'AXIS', stepperMode: 'seg', drawExpanded: false, activeDrawer: null, job: { status: 'IDLE', requestId: 0, solverId: null, result: null, error: null }, livePreview: null };
-      return onMutateDoc(empty, 'Cleared 3D isometric sketch');
-    }
-    if (act === 'export-uxml') {
-      const exchange=buildIsoExchange(iso.doc);
-      downloadText('pipetools-3d-iso.uxml.xml', exchange.xml, 'application/xml');
-      state.iso3d = { ...iso, errorBanner:exchange.warning, infoBanner: `Exported UXML WT01 format (${iso.doc.nodes.length} nodes, ${iso.doc.segments.length} seg)` };
-      return rerender();
-    }
-    if (act === 'import-uxml') return host.querySelector('[data-iso-uxml-file]')?.click();
-  }));
-  host.querySelector('[data-iso-rack-import]')?.addEventListener('change', (e) => {
-    const lineId = e.target.value;
-    e.target.value = '';
-    importRackLineIntoIso(lineId, state, onLoadDoc, rerender);
-  });
-  host.querySelector('[data-iso-uxml-file]')?.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    try { await importIsoUxmlFile(file, state, onLoadDoc, rerender); } finally { e.target.value = ''; }
-  });
-}
-
-export function bindIsoStageControls(host, state, seg, onMutate, rerender) {
+export function bindIsoStageControls(host, state, rerender) {
   const redrawCanvas = () => {
     const ch = host.querySelector('#iso3d-canvas-host');
     if (ch) scheduleIsoCanvasRedraw(ch, () => state.iso3d);
@@ -146,41 +67,36 @@ export function bindIsoStageControls(host, state, seg, onMutate, rerender) {
     state.iso3d = { ...state.iso3d, selectionColor: e.target.value };
     redrawCanvas();
   });
-  host.querySelectorAll('[data-iso-view]').forEach((btn) => btn.addEventListener('click', () => {
-    const preset = ISO_VIEW_PRESETS[btn.dataset.isoView];
+  host.querySelector('[data-iso-view]')?.addEventListener('change', event => {
+    const preset = ISO_VIEW_PRESETS[event.currentTarget.value];
     if (!preset) return;
     const pts = (host.querySelector('#iso3d-canvas-host')?._isoRenderNodes ?? state.iso3d.doc.nodes).map((n) => [n.x, n.y, n.z]);
     state.iso3d = { ...state.iso3d, camera: fitCameraToPoints(pts, { ...state.iso3d.camera, yawDeg: preset.yawDeg, pitchDeg: preset.pitchDeg }, viewSize()) };
     redrawCanvas();
-  }));
-  const bindBtnState = (attr, stateKey, dataKey) => host.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener('click', () => {
-    state.iso3d = { ...state.iso3d, [stateKey]: b.dataset[dataKey] };
-    rerender();
-  }));
-  bindBtnState('data-iso-axis-lock', 'lockedAxis', 'isoAxisLock');
-  bindBtnState('data-iso-input-mode', 'inputMode', 'isoInputMode');
-  bindBtnState('data-iso-plane', 'draftPlane', 'isoPlane');
-  host.querySelector('[data-iso-plane-elev]')?.addEventListener('change', (e) => {
-    const v = e.target.value.trim() ? Number(e.target.value) : NaN;
-    if (Number.isFinite(v)) state.iso3d = { ...state.iso3d, draftElevationMm: v };
   });
-  host.querySelector('[data-iso-xyz-input]')?.addEventListener('input', (e) => { state.iso3d.xyzInput = e.target.value; });
-  host.querySelectorAll('[data-iso-open]').forEach((b) => b.addEventListener('click', () => {
+  host.querySelectorAll('[data-iso-open]').forEach((b) => { b.onclick = () => {
     const target = b.dataset.isoOpen;
-    const nextDrawer = state.iso3d.activeDrawer === target ? null : target;
-    state.iso3d = { ...state.iso3d, activeDrawer: nextDrawer, lastDrawerTab: nextDrawer ?? state.iso3d.lastDrawerTab, drawExpanded: false };
-    const specSeg = seg ?? state.iso3d.doc.segments.at(-1);
-    if (nextDrawer === 'spec') void ensureIsoCatalogForSegment(state, specSeg?.type ?? state.iso3d.drawType, rerender);
+    const iso=state.iso3d;
+    const nextDrawer = !hasIsoDesktopPanel() && iso.activeDrawer === target ? null : target;
+    state.iso3d = { ...(nextDrawer ? openIsoDrawer(iso, nextDrawer) : closeIsoDrawer(iso)), hudMoreKey:null,
+      ...(iso.processPick && nextDrawer!=='process' ? {processPick:null,infoBanner:null} : {}) };
+    if (nextDrawer === 'support') void ensureIsoCatalogForSegment(state, 'SUPPORT', rerender);
     rerender();
-  }));
-  host.querySelectorAll('[data-iso-toggle-edit-mode]').forEach((b) => b.addEventListener('click', () => {
-    const nextEdit = state.iso3d.editMode !== true;
-    state.iso3d = { ...state.iso3d, editMode: nextEdit, dragPreview: null, errorBanner: null, infoBanner: nextEdit ? 'Edit Mode ON: drawing & model edits unlocked' : 'View Mode ON (read-only): orbit, inspect & solve' };
+  }; });
+  host.querySelectorAll('[data-iso-toggle-edit-mode]').forEach((b) => { b.onclick = () => {
+    state.iso3d = toggleIsoEditing(state.iso3d);
     rerender();
-  }));
+  }; });
   host.querySelector('[data-iso-close-drawer]')?.addEventListener('click', () => {
-    state.iso3d = { ...state.iso3d, activeDrawer: null, drawExpanded: false };
+    const iso=state.iso3d;
+    state.iso3d = {...closeIsoDrawer(iso),...(iso.processPick ? {processPick:null,infoBanner:null} : {})};
     rerender();
   });
-  bindIsoThumbRange(host, state, seg, onMutate, rerender);
+  host.querySelector('[data-iso-side-toggle]')?.addEventListener('click', () => {
+    const iso=state.iso3d;
+    state.iso3d = { ...iso, sidePanelHidden: host.querySelector('[data-iso3d-workbench]').dataset.isoDetails==='true' || !iso.sidePanelHidden, hudMoreKey:null,
+      ...(iso.processPick ? {processPick:null,infoBanner:null} : {}) };
+    rerender();
+    host.querySelector('[data-iso-side-toggle]')?.focus({ preventScroll: true });
+  });
 }

@@ -117,6 +117,12 @@ export function solveGc3dKernel(payload = {}) {
     if(!rigid&&!circularSection({od,wall}))return empty('Missing or invalid pipe section: '+s.id);
     const fit=payload.includeSIF===false?{}:payload.fittingData?.[s.id]??{};
     if(payload.includeSIF!==false&&/ELBOW|BEND|TEE|OLET/i.test(s.compType??s.type??'')&&!payload.fittingData?.[s.id]&&!s.meta?.arc&&!s.meta?.bendFactors&&!s.meta?.bendFactorMethod)warnings.push('Fitting '+s.id+' modeled as straight member; fitting mechanics unavailable.');
+    if(p.canonicalMaterial===true){
+      adj.get(a).push(b);adj.get(b).push(a);
+      segments.push({...s,startNodeId:a,endNodeId:b,diameter:od,thickness:wall,
+        meta:{...s.meta,...(payload.includeSIF===false?{bendingStressFactor:1,bendFactors:null,bendFactorMethod:null}:{})}});
+      continue;
+    }
     const m=s.material||s.meta?.tOperate!=null||s.meta?.tInstall!=null||s.meta?.materialCurves||s.meta?.materialOptions?resolveMaterialProperties(s.material??p.material??'Carbon Steel',staticSettings.caseOperateF??staticSettings.tOperateOverrideF??s.meta?.tOperate??op,staticSettings.caseInstallF??staticSettings.tInstallOverrideF??s.meta?.tInstall??inst,materialOptions(s)):mat;
     const E=s.meta?.thermalDerived&&!s.meta?.explicitModulusOverride?m.E_MPa:s.meta?.modulusMPa??m.E_MPa,strain=s.meta?.thermalDerived&&!s.meta?.explicitStrainOverride?m.thermalStrain:s.meta?.thermalStrain??m.thermalStrain;
     if(!rigid&&!(E>0))return empty('Unavailable elastic modulus on '+s.id);
@@ -131,17 +137,21 @@ export function solveGc3dKernel(payload = {}) {
   for(const j of payload.junctions??[]){const a=j.startNodeId,b=j.endNodeId;if(adj.has(a)&&adj.has(b)&&a!==b){adj.get(a).push(b);adj.get(b).push(a);}}
   const restraintPolicy=p.restraintPolicy??'ASSUME_ENDPOINT_ANCHORS';
   const explicit=source.some(n=>n.restraint!=null||n.type!=null||n.meta?.sketcherSupport?.restraint);
-  const datumIds=[],seen=new Set();
+  const datumIds=[],assumedAnchorIds=[],seen=new Set();
   for(const root of nodes){
     if(seen.has(root.id))continue;
     const component=[],queue=[root.id];seen.add(root.id);
     while(queue.length){const id=queue.pop();component.push(lookup.get(id));for(const next of adj.get(id))if(!seen.has(next)){seen.add(next);queue.push(next);}}
-    if(!explicit&&restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'){const ends=component.filter(n=>adj.get(n.id).length===1);for(const n of ends)n.restraint='ANCHOR';if(ends.length)warnings.push('Unspecified restraints: ends assumed anchored for screening.');}
+    if(!explicit&&restraintPolicy==='ASSUME_ENDPOINT_ANCHORS'){
+      const ends=component.filter(n=>adj.get(n.id).length===1);
+      for(const n of ends){n.restraint='ANCHOR';assumedAnchorIds.push(n.id);}
+    }
     if(!component.some(n=>DOF_KEYS.some(k=>(staticSettings.nodeOverrides?.[n.id]?.restraint?.[k]??modelRestraint(n)[k])===true||staticSettings.nodeOverrides?.[n.id]?.movement?.[k]!=null||n.meta?.movement?.[k]!=null||(staticSettings.nodeOverrides?.[n.id]?.springs?.[k]??n.meta?.springs?.[k]??0)>0))){
       if(component.some(n=>!['FREE','NODE','ELBOW','BEND','TEE'].includes(n.restraint)))return empty('Explicit support restraint directions required.','UNDEFINED');
       component[0].restraint='ANCHOR';datumIds.push(component[0].id);if(isPhysicalMethod(staticSettings))component[0].meta={...component[0].meta,analysisDatum:true};
     }
   }
+  if(assumedAnchorIds.length)warnings.push('Assumed endpoint anchors for screening: '+assumedAnchorIds.join(', ')+'.');
   if(datumIds.length){
     const hasMechanical=(staticSettings.accelerationMmS2??[]).some(v=>v!==0)||(staticSettings.pressureSurfaces??[]).length||staticSettings.wind||nodes.some(n=>Object.values({...n.meta?.loads,...staticSettings.nodeOverrides?.[n.id]?.loads}).some(v=>Number.isFinite(v)&&v!==0));
     if(hasMechanical)return empty('Free-expansion datum is thermal-only; supply physical restraints for the requested mechanical loads.','UNDEFINED');
@@ -168,6 +178,6 @@ export function solveGc3dKernel(payload = {}) {
     return {segmentId:s.id,axis:['X','Y','Z'][d.map(Math.abs).indexOf(Math.max(...d.map(Math.abs)))],direction:d.map(v=>v/L),lengthIn:(comp?.lengthMm??L)/25.4,deltaIn:children.length&&children.every(e=>Number.isFinite(e.thermalStrain))?children.reduce((sum,e)=>sum+e.physicalLengthMm*e.thermalStrain/25.4,0):null,forceLbf:force,momentInLbf:moment,Sb_psi:sec&&moment!==null?moment/sec.sectionModulus:null,SE_psi:stress,nominalStressPsi:Number.isFinite(nominal)?nominal/PSI_TO_MPA:null,stressBasis:payload.includeSIF===false?'NOMINAL':'FACTOR_INTENSIFIED_SCREEN',ratio:thermalComplete&&sa>0&&stress!==null?stress/sa:null};
   });
   const nodeResults=nodes.map(n=>({nodeId:n.id,combinedStressPsi:ns.get(n.id),allowablePsi:sa,ratio:thermalComplete&&sa>0&&ns.get(n.id)!==null?ns.get(n.id)/sa:null,displacementMm:frame.results.nodeResults[n.id].displacement,reaction:datumIds.includes(n.id)?null:frame.results.nodeResults[n.id].reaction}));
-  const criticalNode=nodeResults.reduce((a,b)=>b.combinedStressPsi!==null&&(!a||b.combinedStressPsi>a.combinedStressPsi)?b:a,null),ratios=legResults.map(l=>l.ratio).filter(Number.isFinite),maxRatio=ratios.length?Math.max(...ratios):null,status=maxRatio===null?'PARTIAL':maxRatio>1?'FAILED':legResults.some(l=>l.ratio===null)||frame.status==='PARTIAL'?'PARTIAL':'PASSED';
-  return {methodId:'GC3D_FRAME_SCREENING',engineeringLevel:'SCREENING',unitSystem:UNIT_CONTRACTS.US_SCREENING,status,warnings:[...new Set([...warnings,...frame.warnings])],formulaIds:['EULER_BERNOULLI_3D_12X12','THERMAL_INITIAL_STRAIN'],results:{legResults,nodeResults,criticalNode,maxRatio,allowablePsi:sa,overallResult:status,frame,geometry,frameSettings,datumIds,restraintPolicy,thermalComplete}};
+  const criticalNode=nodeResults.reduce((a,b)=>b.combinedStressPsi!==null&&(!a||b.combinedStressPsi>a.combinedStressPsi)?b:a,null),ratios=legResults.map(l=>l.ratio).filter(Number.isFinite),maxRatio=ratios.length?Math.max(...ratios):null,status=assumedAnchorIds.length?'SCREENING_ONLY':maxRatio===null?'PARTIAL':maxRatio>1?'FAILED':legResults.some(l=>l.ratio===null)||frame.status==='PARTIAL'?'PARTIAL':'PASSED';
+  return {methodId:'GC3D_FRAME_SCREENING',engineeringLevel:'SCREENING',unitSystem:UNIT_CONTRACTS.US_SCREENING,status,warnings:[...new Set([...warnings,...frame.warnings])],formulaIds:['EULER_BERNOULLI_3D_12X12','THERMAL_INITIAL_STRAIN'],results:{legResults,nodeResults,criticalNode,maxRatio,allowablePsi:sa,overallResult:status,frame,geometry,frameSettings,datumIds,assumedAnchorIds,restraintPolicy,thermalComplete}};
 }

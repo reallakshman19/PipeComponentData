@@ -1,9 +1,14 @@
 /** Preserve external property spelling while applying qualified uniform parent edits. */
+import { applyManualSourceSection, canReconcileManualSection, collectManualSection, withoutManualSection } from './isoSourceSectionProperties.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const temp=(x,u)=>String(u).toUpperCase().startsWith('C')?(x-32)*5/9:String(u).toUpperCase().startsWith('F')?x:NaN;
 const pressure=(x,u)=>({kpa:1000,mpa:1,bar:10,psi:145.03773773,pa:1e6}[String(u).toLowerCase()]??NaN)*x;
 const identity=x=>x;
 const fields={
+  rating:['RATING',null,identity],
+  lineNo:['PIPETOOLS-LINE-NO',null,identity],
+  service:['SERVICE',null,identity],
+  axialBasis:['PRESSURE-AXIAL-BASIS',null,identity],
   tOperate:['TEMPERATURE-1','temperature1C',temp,'temperature'],
   tInstall:['INSTALLATION-TEMPERATURE','installationTemperatureC',temp,'temperature'],
   internalMPa:['PRESSURE-1','pressure1KPa',pressure,'pressure'],
@@ -30,16 +35,21 @@ export function collectSourcePropertyEdits(source, doc) {
   const groups=new Map();
   for(const before of source.segments){
     const after=current.get(before.id), parent=before.meta?.sourceComponentId;
-    if(!after||!eq(withoutProcess(before),withoutProcess(after))) {lossIds.push(before.id);continue;}
+    const manual = canReconcileManualSection(before,after);
+    const compare = seg => withoutProcess(manual ? withoutManualSection(seg) : seg);
+    if(!after||!eq(compare(before),compare(after))) {lossIds.push(before.id);continue;}
     if(!parent) {if(!eq(before,after)) lossIds.push(before.id);continue;}
     const pairs=groups.get(parent)??[];pairs.push([before,after]);groups.set(parent,pairs);
   }
   for(const [parent,pairs] of groups){
+    const section=collectManualSection(pairs);
+    if (section?.invalid) { lossIds.push(parent); continue; }
+    if (section) edits.set(parent,[{section}]);
     for(const [key,[attr,alias,convert,unit]] of Object.entries(fields)){
       if(!pairs.some(([a,b])=>!eq(a.meta?.[key],b.meta?.[key]))) continue;
       const vals=pairs.map(([,b])=>b.meta?.[key]), value=vals[0];
       if(vals.every(v=>v==null)){const changes=edits.get(parent)??[];changes.push({attr,alias,key,clear:true});edits.set(parent,changes);continue;}
-      const textField = key==='source'||key==='allowableBasis';
+      const textField = ['source','allowableBasis','service','axialBasis','rating','lineNo'].includes(key);
       if(!(Number.isFinite(value)||(textField&&typeof value==='string'&&value.trim()))||!vals.every(v=>v===value)) {lossIds.push(parent);continue;}
       const raw=convert(value,source.graph.units?.[unit]);
       if(!(Number.isFinite(raw)||(textField&&typeof raw==='string'&&raw.trim()))) {lossIds.push(parent);continue;}
@@ -50,9 +60,12 @@ export function collectSourcePropertyEdits(source, doc) {
 }
 export function applySourcePropertyEdits(graph,edits) {
   for(const c of graph.components){
-    for(const {attr,alias,raw,key,value,clear} of edits.get(c.id)??[]){
+    for(const {attr,alias,raw,key,value,clear,section} of edits.get(c.id)??[]){
+      if (section) { applyManualSourceSection(c,section); continue; }
+      if (key==='rating' && c.normalized && typeof c.normalized==='object') c.normalized.classRating=clear?'':value;
       for(const target of [c.rawAttributes,c.derived?.engineeringAttributes]){
         if(!target) continue;
+        if(key==='rating') delete target.CLASS;
         if(clear){delete target[attr];delete target[key];if(alias)delete target[alias];continue;}
         target[attr]=raw;
         if(Object.hasOwn(target,key)) target[key]=value;

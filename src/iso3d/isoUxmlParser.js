@@ -1,5 +1,6 @@
 /** Fail-closed UXML parser & topology reconciler restoring 3D Iso sketch docs. */
 
+import { readIsoAxes } from './isoUxmlAxes.js';
 import { buildExternalUxmlDoc } from './isoUxmlExternalAdapter.js';
 
 const SCHEMA_VERSION = 'uxml-topology-v1';
@@ -84,9 +85,15 @@ function readPt(pt, scale) {
 /** Restore a 3D Iso sketch document from UXML XML text (round-trip & generic AdapterGraph). */
 export function fromIsoUxmlXml(xmlText) {
   const g = parseIsoUxmlGraph(xmlText);
+  if (g.schemaVersion !== SCHEMA_VERSION) throw Error('UXML_SCHEMA_UNSUPPORTED: ' + g.schemaVersion);
+  const axes = readIsoAxes(g);
   const scale = coordScaleToMm(g.units?.coordinates);
   const isNative = g.adapter?.kind === 'ISO3D_ROUNDTRIP_ADAPTER' || g.header?.source === ISO_SOURCE;
-  if (!isNative) return buildExternalUxmlDoc(g, { scale, readPt, maxSeqFrom, schemaName: ISO_SOURCE });
+  if (!isNative) {
+    const doc = buildExternalUxmlDoc(g, { scale, readPt, maxSeqFrom, schemaName: ISO_SOURCE, axesStated:axes.stated });
+    if (axes.warning) (doc.importWarnings ??= []).unshift(axes.warning);
+    return doc;
+  }
   const compById = new Map((g.components ?? []).map((c) => [c.id, c]));
   const supByAnchor = new Map((g.supports ?? []).map((s) => [s.supportAnchorId, s]));
   const nodes = [];
@@ -150,6 +157,7 @@ export function fromIsoUxmlXml(xmlText) {
     activeNodeId: saved.activeNodeId && nodeMap.has(saved.activeNodeId) ? saved.activeNodeId : (nodes.at(-1)?.id ?? nodes[0].id),
     selectedNodeId: saved.selectedNodeId && nodeMap.has(saved.selectedNodeId) ? saved.selectedNodeId : null,
     selectedSegmentId: saved.selectedSegmentId && segments.some((s) => s.id === saved.selectedSegmentId) ? saved.selectedSegmentId : null,
+    ...(saved.caseInputs?{caseInputs:structuredClone(saved.caseInputs)}:{}),
     activeDefaults: structuredClone(saved.activeDefaults ?? { diameter: null, thickness: null, schedule: null, catalogRowId: null, material: null, process: {} }),
     history: { past: [], future: [] },
   };

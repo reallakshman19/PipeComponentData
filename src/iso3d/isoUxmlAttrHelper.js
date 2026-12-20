@@ -43,6 +43,7 @@ export function normalizeExternalMat(raw) {
 
 export function mapUxmlSegmentType(segType, compType) {
   const t = String(compType || segType || 'PIPE').toUpperCase();
+  if (t==='RIGID') return 'RIGID';
   if (t.includes('TEE')) return 'TEE';
   if (t.includes('REDUCER')) return 'REDUCER';
   if (t.includes('VALVE')) return 'VALVE';
@@ -90,9 +91,11 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   const coefficientY = numOrNull(raw['COEFFICIENT-Y'] ?? raw.coefficientY);
   const axialBasis = raw['PRESSURE-AXIAL-BASIS'] ?? raw.axialBasis ?? null;
   const rawMat = String(raw.MATERIAL ?? comp.material ?? '').trim() || null;
-  const material = normalizeExternalMat(rawMat);
+  const material = raw['PIPETOOLS-MATERIAL-NAME'] ?? normalizeExternalMat(rawMat);
   const norm = comp.normalized ?? {};
   const eng = comp.derived?.engineeringGeometry ?? {};
+  const installedMass = numOrNull(raw['PIPETOOLS-COMPONENT-MASS-KG']);
+  const installedLength = numOrNull(raw['PIPETOOLS-INSTALLED-LENGTH-MM']);
   return {
     material,
     meta: {
@@ -106,6 +109,7 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(allowableMPa != null ? { allowableMPa } : {}),
       ...(typeof raw['PRESSURE-DESIGN-SOURCE']==='string'?{source:raw['PRESSURE-DESIGN-SOURCE']}:{}),
       ...(axialBasis ? { axialBasis } : {}),
+      ...(raw.SERVICE ? { service:String(raw.SERVICE) } : {}),
       ...(millTolerance != null ? { millTolerance } : {}),
       ...(qualityFactor != null ? { qualityFactor } : {}),
       ...(weldStrengthFactor != null ? { weldStrengthFactor } : {}),
@@ -120,7 +124,14 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(raw['WALL-SPEC-UNAVAILABLE']===true?{sectionUnavailable:true}:{}),
       ...(rawMat ? { rawMaterial: rawMat } : {}),
       ...(norm.subtype ? { subtype: norm.subtype } : {}),
-      ...(norm.classRating ? { rating: norm.classRating } : {}),
+      ...(['top','bottom'].includes(raw['PIPETOOLS-ECCENTRIC-FLAT']) ? { eccentricFlatSide:raw['PIPETOOLS-ECCENTRIC-FLAT'] } : {}),
+      ...(installedMass!=null && installedMass>=0 ? { massKg:installedMass } : {}),
+      ...(typeof raw['PIPETOOLS-CUSTOM-RIGID-NAME']==='string' ? { customRigidName:raw['PIPETOOLS-CUSTOM-RIGID-NAME'] } : {}),
+      ...(String(raw['PIPETOOLS-MANUAL-MASS'])==='true' ? { massSource:'manual',massBasis:'manual installed weight' } : {}),
+      ...(installedLength > 0 ? { faceToFaceMm:installedLength } : {}),
+      ...(String(raw['PIPETOOLS-MANUAL-LENGTH'])==='true' ? { installedLengthSource:'manual' } : {}),
+      ...(norm.classRating || raw.RATING ? { rating: String(norm.classRating || raw.RATING) } : {}),
+      ...(typeof raw['PIPETOOLS-LINE-NO']==='string' ? { lineNo:raw['PIPETOOLS-LINE-NO'] } : {}),
       ...(raw['CATALOGUE-RECORD-ID'] ? { catalogRowId: raw['CATALOGUE-RECORD-ID'] } : {}),
       ...(comp.derived?.dimensions?.weightKg != null ? { weightKg: comp.derived.dimensions.weightKg } : {}),
       ...(eng.flangeOdMm != null ? { flangeOdMm: eng.flangeOdMm } : {}),

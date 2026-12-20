@@ -19,8 +19,15 @@ const prior=globalThis.Worker;
 globalThis.Worker=WorkerTransport;
 function readyFixture(){
  const doc=fromIsoUxmlXml(xml);
+ const guide=doc.nodes.find(n=>n.meta?.isoSupport?.unconfirmedGaps?.some(g=>g.role==='guide'));
+ const support=guide.meta.isoSupport;
+ const clearance=applyNodeSupport(doc,guide.id,{...support,unconfirmedGaps:[],clearances:
+  support.clearances.map(row=>row.role==='guide'?{...row,neg:3,pos:'free'}:row)});
+ assert.equal(clearance.ok,true);
  const spring=doc.nodes.find(n=>n.meta?.unresolvedSourceSpring?.id==='S-06:SUPPORT');
- return applyNodeSupport(doc,spring.id,{preset:'SPRING',stiffnessNPerMm:2000}).doc;
+ const loaded=applyNodeSupport(clearance.doc,spring.id,{preset:'SPRING',stiffnessNPerMm:2000});
+ assert.equal(loaded.ok,true);
+ return loaded.doc;
 }
 const make=()=>({iso3d:{...createInitialIso3dState(),doc:readyFixture(),solverMode:'spatial-frame-3d'}});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

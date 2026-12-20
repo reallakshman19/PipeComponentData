@@ -12,7 +12,8 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a) => Math.hypot(a[0], a[1], a[2]);
 const xyz = (n) => [n.x, n.y, n.z];
-const unrestrained = (n) => n && (!n.restraint || n.restraint === 'FREE') && !n.meta?.contacts?.length && !n.meta?.springs;
+const unrestrained = (n) => n && (!n.restraint || n.restraint === 'FREE') && (!n.meta?.isoSupport || n.meta.isoSupport.preset === 'FREE')
+  && !n.meta?.contacts?.length && !n.meta?.springs;
 
 const STD_OD_TO_NPS = [
   [21.3, 0.5], [26.7, 0.75], [33.4, 1], [42.2, 1.25], [48.3, 1.5], [60.3, 2],

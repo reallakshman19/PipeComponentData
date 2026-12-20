@@ -3,6 +3,7 @@
 import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { buildIsoDocFromRackProject } from '../../../src/iso3d/isoRackImporter.js';
 import { fromIsoUxmlXml } from '../../../src/iso3d/isoUxmlCodec.js';
+import { readIsoProject } from './isoProjectState.js';
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 
 const imports = new WeakMap();
@@ -11,38 +12,20 @@ const currentImport = (state, request) => imports.get(state)===request.token && 
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function applyLoadedUxmlDoc(state, doc) {
-  const iso = state.iso3d;
-  const camera = fitCameraToPoints(
-    doc.nodes.map((n) => [n.x, n.y, n.z]),
-    iso.camera,
-    getIsoCanvasViewport(document.getElementById('iso3d-canvas-host')),
-  );
-  state.iso3d = {
-    ...iso,
-    doc,
-    camera,
-    stepperMode:'seg',
-    activeDrawer: iso.activeDrawer || 'solver',
-    lastDrawerTab: iso.activeDrawer || 'solver',
-    errorBanner: null,
-    job: { status: 'IDLE', requestId: 0, solverId: null, result: null, error: null },
-    livePreview: null,
-  };
+function cameraForDoc(state, doc) {
+  return fitCameraToPoints(doc.nodes.map(n=>[n.x,n.y,n.z]),state.iso3d.camera,
+    getIsoCanvasViewport(document.getElementById('iso3d-canvas-host')));
 }
 
 export async function loadWt01MockUxml(state, onLoadDoc, rerender) {
   const request=newImport(state);
   try {
-    state.iso3d = { ...state.iso3d, errorBanner: null, infoBanner: 'Loading WT01_C2.uxml sample...' };
-    rerender();
     const url = new URL('../../data/samples/WT01_C2.uxml', import.meta.url).href;
     const res = await fetch(url);
     if (!res.ok) throw Error(`Failed to fetch WT01_C2.uxml (${res.status}).`);
     const doc = fromIsoUxmlXml(await res.text());
     if (!currentImport(state,request)) return;
-    applyLoadedUxmlDoc(state, doc);
-    onLoadDoc(doc, `Loaded WT01_C2.uxml sample (${doc.nodes.length} nodes, ${doc.segments.length} seg)`);
+    onLoadDoc(doc, `Loaded WT01_C2.uxml sample (${doc.nodes.length} nodes, ${doc.segments.length} seg)`, 'Open WT01', {camera:cameraForDoc(state,doc)});
   } catch (err) {
     if (!currentImport(state,request)) return;
     state.iso3d = { ...state.iso3d, errorBanner: err.message, infoBanner: null };
@@ -55,7 +38,7 @@ export function renderRackImportControl(sectionDesigner) {
   if (!lines.length) return '';
   const opts = lines.map((l) => `<option value="${esc(l.id)}">${esc(l.id)} (${esc(l.sizeNps ?? '?')}&quot; ${esc(l.service ?? 'Line')})</option>`).join('');
   const all = lines.length > 1 ? `<option value="__ALL__">All Rack Lines (${lines.length})</option>` : '';
-  return `<select class="seg-btn iso-rack-select" data-iso-rack-import aria-label="Import Pipe Rack line from Section Designer" title="Import Pipe Rack geometry & process into 3D Iso Draw"><option value="">⛓ Pipe Rack…</option>${opts}${all}</select>`;
+  return `<select class="seg-btn iso-rack-select" data-iso-rack-import aria-label="Import Pipe Rack line from Section Designer" title="Import Pipe Rack geometry & process into 3D Iso Draw"><option value="">Rack…</option>${opts}${all}</select>`;
 }
 
 export function importRackLineIntoIso(lineId, state, onLoadDoc, rerender) {
@@ -64,9 +47,8 @@ export function importRackLineIntoIso(lineId, state, onLoadDoc, rerender) {
   try {
     const pipeRows = state.iso3d.catalog?.pipeRows?.length ? state.iso3d.catalog.pipeRows : (state.pipeCatalogRows ?? []);
     const doc = buildIsoDocFromRackProject(state.sectionDesigner ?? {}, lineId, { pipeRows, autoElbows: state.iso3d.autoFittings !== false });
-    applyLoadedUxmlDoc(state, doc);
     const label = lineId === '__ALL__' ? `All ${state.sectionDesigner?.lines?.length ?? 0} Pipe Rack lines` : `Pipe Rack ${lineId}`;
-    onLoadDoc(doc, `Imported ${label} (${doc.nodes.length} nodes, ${doc.segments.length} seg)`);
+    onLoadDoc(doc, `Imported ${label} (${doc.nodes.length} nodes, ${doc.segments.length} seg)`, 'Import rack layout', {camera:cameraForDoc(state,doc)});
   } catch (err) {
     state.iso3d = { ...state.iso3d, errorBanner: err.message, infoBanner: null };
     rerender();
@@ -77,10 +59,16 @@ export async function importIsoUxmlFile(file, state, onLoadDoc, rerender) {
   if (!file) return;
   const request=newImport(state);
   try {
-    const imported = fromIsoUxmlXml(await file.text());
+    const raw=await file.text();
     if (!currentImport(state,request)) return;
-    applyLoadedUxmlDoc(state, imported);
-    onLoadDoc(imported, `Imported UXML (${imported.nodes.length} nodes, ${imported.segments.length} seg)`);
+    if (/\.json$/i.test(file.name)) {
+      const project=readIsoProject(JSON.parse(raw)), doc=project.doc;
+      onLoadDoc(doc,`Opened ${file.name}`,'Open project',{...project,camera:cameraForDoc(state,doc)});
+    } else {
+      const doc=fromIsoUxmlXml(raw);
+      onLoadDoc(doc,`Imported UXML (${doc.nodes.length} nodes, ${doc.segments.length} seg)`,'Open UXML file',
+        {camera:cameraForDoc(state,doc),stepperMode:'seg'});
+    }
   } catch (err) {
     if (!currentImport(state,request)) return;
     state.iso3d = { ...state.iso3d, errorBanner: err.message, infoBanner: null };

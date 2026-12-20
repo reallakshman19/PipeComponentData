@@ -35,10 +35,10 @@ test('actual workbench process HTML displays source units, preserves changed dra
  assert.deepEqual(getIsoProcessDraft({...s.iso3d,doc:fromIsoUxmlXml(xml)},'S1'),{});
  assert.equal(s.iso3d.doc.segments[0].meta.tOperate,482);
 });
-test('actual View HTML hides draw controls; configurable gesture settings persist through session serialization',()=>{
+test('View toolbar shows locked fitting controls and configurable gestures survive session serialization',()=>{
  const s=state(),iso=s.iso3d;
  assert.equal(renderIsoRangeBarHtml(iso,iso.doc.segments[0]),'');
- assert.doesNotMatch(renderIso3dStripHtml(iso),/data-iso-comp=/);
+ assert.match(renderIso3dStripHtml(iso),/data-iso-comp="VALVE"[^>]*disabled/);
  iso.editMode=true;iso.gestureSettings={moveSlopPx:8,holdMs:700,doubleTapMs:500,stepMm:25};
  assert.match(renderIsoRangeBarHtml(iso,iso.doc.segments[0]),/data-iso-add-leg/);
  assert.match(renderIsoGestureSettings(iso),/data-iso-gesture="stepMm"[^>]*value="25"/);

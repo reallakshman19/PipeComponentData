@@ -1,21 +1,49 @@
 /** User-editable gesture thresholds, persisted with the existing Iso session. */
+import { parseTypedXYZ } from '../../../src/iso3d/isoDraftingCoords.js';
+import { drawingPointFromModel, modelPointFromDrawing } from '../../../src/iso3d/isoDrawingAxes.js';
+
 const schema={
  moveSlopPx:['Drag threshold (CSS px)',2,40,6],
  holdMs:['Hold delay (ms)',150,1500,450],
  doubleTapMs:['Double tap interval (ms)',100,1000,350],
  stepMm:['Drag snap (mm)',1,10000,100],
 };
+const pipeClasses = ['150', '300', '400', '600', '900', '1500', '2500'];
+export function normalizeIsoDefaultPipeClass(value) {
+ const rating = String(value ?? '');
+ return pipeClasses.includes(rating) ? rating : '';
+}
+
 export const defaultIsoGestureSettings=()=>Object.fromEntries(Object.entries(schema).map(([k,v])=>[k,v[3]]));
 export function normalizeIsoGestureSettings(values={}){
  return Object.fromEntries(Object.entries(schema).map(([k,[,lo,hi,fallback]])=>[k,Number.isFinite(values[k])&&values[k]>=lo&&values[k]<=hi?values[k]:fallback]));
 }
 export function renderIsoGestureSettings(iso){
  const s=normalizeIsoGestureSettings(iso.gestureSettings);
- return `<div class="iso-sheet"><div class="iso-drawer-head"><strong>Gesture settings</strong><button type="button" class="iso-mini-btn" data-iso-close-drawer aria-label="Close settings">✕</button></div>
-  <div class="iso-form-grid">${Object.entries(schema).map(([k,[label,lo,hi]])=>`<label>${label}<input type="number" data-iso-gesture="${k}" min="${lo}" max="${hi}" step="1" value="${s[k]}"></label>`).join('')}</div>
+ const pipeClass = normalizeIsoDefaultPipeClass(iso.defaultPipeClass);
+ return `<div class="iso-sheet"><div class="iso-drawer-head"><strong>Settings</strong><button type="button" class="iso-mini-btn" data-iso-close-drawer aria-label="Close settings">✕</button></div>
+  <div class="iso-form-grid"><label>Drawing vertical axis<select data-iso-drawing-up data-iso-saved-value="${iso.drawingUpAxis === 'Y' ? 'Y' : 'Z'}"><option value="Z">Z up</option><option value="Y" ${iso.drawingUpAxis === 'Y' ? 'selected' : ''}>Y up</option></select></label>
+  <label>Default pipe rating (Class)<select data-iso-default-pipe-class aria-describedby="iso-pipe-class-help" data-iso-saved-value="${pipeClass}"><option value="">Unspecified</option>${pipeClasses.map(rating => `<option value="${rating}" ${rating === pipeClass ? 'selected' : ''}>Class ${rating}</option>`).join('')}</select></label></div>
+  <small id="iso-pipe-class-help" class="iso-muted">Default Class for flange and valve catalogue picks. A declared Class on the part or connected line takes priority.</small>
+  <div class="iso-form-grid">${Object.entries(schema).map(([k,[label,lo,hi]])=>`<label>${label}<input type="number" data-iso-gesture="${k}" min="${lo}" max="${hi}" step="1" value="${s[k]}" data-iso-saved-value="${s[k]}"></label>`).join('')}</div>
   <button type="button" class="iso-apply-btn" data-iso-apply-gestures>Apply settings</button></div>`;
 }
 export function bindIsoGestureSettings(host,state,rerender){
+ const classSelect = '[data-iso-default-pipe-class]';
+ host.querySelector(classSelect)?.addEventListener('change', e => {
+  const iso=state.iso3d;
+  state.iso3d = { ...iso, defaultPipeClass:normalizeIsoDefaultPipeClass(e.target.value),
+    ...(iso.placementDraft?.compact ? { placementDraft:null } : {}) };
+  rerender();
+  host.querySelector(classSelect)?.focus({ preventScroll:true });
+ });
+ host.querySelector('[data-iso-drawing-up]')?.addEventListener('change', e => {
+  const iso = state.iso3d, drawingUpAxis = e.target.value === 'Y' ? 'Y' : 'Z';
+  const typed = parseTypedXYZ(iso.xyzInput);
+  const xyzInput = typed ? drawingPointFromModel(modelPointFromDrawing(typed, iso.drawingUpAxis), drawingUpAxis).join(', ') : iso.xyzInput;
+  state.iso3d = { ...iso, drawingUpAxis, xyzInput, dragPreview:null };
+  rerender();
+ });
  host.querySelector('[data-iso-apply-gestures]')?.addEventListener('click',()=>{
   const values=Object.fromEntries([...host.querySelectorAll('[data-iso-gesture]')].map(el=>[el.dataset.isoGesture,el.value.trim()?Number(el.value):NaN]));
   const invalid=Object.entries(schema).find(([k,[,lo,hi]])=>!Number.isFinite(values[k])||values[k]<lo||values[k]>hi);

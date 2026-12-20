@@ -23,7 +23,7 @@ export async function runPreviewOnlyReview(browser,origin,out){
      const b=n.getBoundingClientRect(),r=n.parentElement.getBoundingClientRect(),nav=n.previousElementSibling.getBoundingClientRect(),style=getComputedStyle(n);
      return {font:style.fontSize,color:style.color,pointer:style.pointerEvents,left:b.left,right:b.right,navRight:nav.right,rowRight:r.right,top:b.top,bottom:b.bottom,viewport:innerWidth,theme:document.documentElement.dataset.theme,overflow:document.documentElement.scrollWidth>innerWidth+2};
     });
-    assert.equal(layout.font,'24px');assert.equal(layout.pointer,'none');
+    assert.equal(layout.font,name==='3D Iso Draw'?'12px':'24px');assert.equal(layout.pointer,'none');
     assert.ok(layout.right<=layout.viewport+1&&Math.abs(layout.right-layout.rowRight)<2&&layout.left>=layout.navRight-1&&!layout.overflow);
     assert.equal(layout.color,layout.theme==='light'?'rgb(146, 91, 0)':'rgb(234, 179, 8)');
     assert.equal(await page.locator('#module-stage #preview-only-label').count(),0);

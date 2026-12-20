@@ -58,17 +58,17 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  if(externalMPa>0&&category!=='DISPLACEMENT_RANGE')warnings.push('External pressure requires detailed pressure recovery; internal-only category screen is not a complete stress check.');
  const availablePressure=category==='DISPLACEMENT_RANGE'||P===0||P==null||(membrane&&['MEMBRANE','ALREADY_IN_FRAME','OPEN_END'].includes(axialBasis)&&!(externalMPa>0));
  const recovered=categoryStress(recovery,sec,category,availablePressure&&category!=='DISPLACEMENT_RANGE'?membrane:null,axialBasis);
- const allow=source?.meta?.allowablesMPa?.[category]??c.allowableMPa;
+ const allow=c.memberAllowablesMPa ? c.memberAllowablesMPa[source?.id] : source?.meta?.allowablesMPa?.[category]??c.allowableMPa;
  const actualPressurePeak=member.pressureCombinedPeak?.result?.governing?.vonMisesMPa;
  const stress=category==='OPERATING'||category==='HYDROTEST'?actualPressurePeak??recovered.nominalPressureCombinedVMMPa??recovered.nominalMechanicalVMMPa:recovered.stressMPa;
  const ratio=finite(allow)&&allow>0?stress/allow:null;
  const straight=(source?.type??'PIPE')==='PIPE'&&!source?.meta?.arc;
  const design=straight&&c.pressureDesign?straightPipePressureDesign({...c.pressureDesign,pressureMPa:P,odMm:sec.odMm,nominalWallMm:sec.nominalWallMm}):null;
  if(design){warnings.push(...(design.warnings??[]));if(design.missing?.length)warnings.push('Pressure-design inputs missing: '+design.missing.join(', '));}
- return {category,stressMPa:stress,allowableMPa:allow??null,allowableSource:source?.meta?.allowablesMPa?.[category]!=null?'MEMBER_CATEGORY_INPUT':c.allowableMPa!=null?'CASE_INPUT':null,basis:['OPERATING','HYDROTEST'].includes(category)?'REFERENCE_NOMINAL_VM':category==='DISPLACEMENT_RANGE'?'REFERENCE_SIGNED_RANGE_LONGITUDINAL':'REFERENCE_NOMINAL_LONGITUDINAL',ratio,nominalPressureBasis:category==='DISPLACEMENT_RANGE'?null:nominalPressureIdentity({P,externalMPa,axialBasis,ownership},settings),positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,...(member.curveRecord?{physicalStationMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.physicalStationMm:recovered.positionMm*member.curveRecord.lengthMm/member.lengthMm}:{}),membrane,pressureDesign:design,
+ return {category,stressMPa:stress,allowableMPa:allow??null,allowableSource:allow==null?null:c.memberAllowablesMPa||source?.meta?.allowablesMPa?.[category]!=null?'MEMBER_CATEGORY_INPUT':'CASE_INPUT',basis:['OPERATING','HYDROTEST'].includes(category)?'REFERENCE_NOMINAL_VM':category==='DISPLACEMENT_RANGE'?'REFERENCE_SIGNED_RANGE_LONGITUDINAL':'REFERENCE_NOMINAL_LONGITUDINAL',ratio,nominalPressureBasis:category==='DISPLACEMENT_RANGE'?null:nominalPressureIdentity({P,externalMPa,axialBasis,ownership},settings),positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,...(member.curveRecord?{physicalStationMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.physicalStationMm:recovered.positionMm*member.curveRecord.lengthMm/member.lengthMm}:{}),membrane,pressureDesign:design,
   status:(ratio!=null&&ratio>1)||design?.status==='FAILED'?'FAILED':!availablePressure||ratio==null||warnings.length||(design&&['PARTIAL','MISSING_DATA','UNDEFINED'].includes(design.status))?'PARTIAL':'CALCULATED',warnings,details:recovered};
 }
-export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}){
+export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}, contactCaseFrames={}){
  const solved=Object.create(null),rangeResults=Object.create(null),warnings=[],factorSession=createCaseFactorSession();
  const sources=new Map((geometry?.segments??[]).map(s=>[s.id,s]));
  let priorRecord=null;const multiCase=cases.length>1;
@@ -76,7 +76,9 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
  for(const c of cases){
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
-   const settings=settingsFor(baseSettings,c),frame=executeStaticCase(geometry,multiCase?settings:{...settings,memberRecoveryReuse:false},factorSession);
+   const contactFrame=contactCaseFrames[c.id];
+   if(contactFrame?.reason)throw Error(contactFrame.reason);
+   const settings=settingsFor(baseSettings,c),frame=contactFrame?.frame??executeStaticCase(geometry,multiCase?settings:{...settings,memberRecoveryReuse:false},factorSession);
    const assessAt=settings.profileExecution===true?performance.now():null;
    const members={},assessmentWarnings=[],thermalZero=Object.values(frame.results.elementResults??{}).every(x=>(x.thermalStrain??x.strain)===0);
    // The static equilibrium remains available even when an optional code/allowable
@@ -126,5 +128,6 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
  const frames=Object.fromEntries(Object.entries(solved).filter(([,c])=>c.frame).map(([id,c])=>[id,c.frame]));
  const equipment=equipmentSchedule(geometry,frames,baseSettings.nozzleDefinitions??[],Object.keys(solved),baseSettings.auxiliaryData);
  const assessment=summarizeAssessments(solved,rangeResults),status=assessment.status;
- return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,'Independent equilibrium per load case; signed member-force ranges, not scalar stress subtraction. Nominal longitudinal/pressure screens are not edition-specific piping code compliance.'],results:{cases:solved,ranges:rangeResults,assessment,reactionSchedule:reactionSchedule(geometry,frames),equipment}};
+ const path=Object.keys(contactCaseFrames).length?'Operating cases continue from sustained contact equilibrium.':'Independent equilibrium per load case.';
+ return {methodId:'PIPING_LOAD_CASES',engineeringLevel:'SCREENING',status,warnings:[...warnings,`${path} Ranges use signed member forces. Nominal longitudinal and pressure results are piping screens.`],results:{cases:solved,ranges:rangeResults,assessment,reactionSchedule:reactionSchedule(geometry,frames),equipment}};
 }

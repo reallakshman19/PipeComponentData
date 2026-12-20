@@ -2,6 +2,7 @@
 
 import { runIsoSolver } from '../../../src/iso3d/isoSolverCompiler.js';
 import { projectIsoSolveResult } from '../../../src/iso3d/isoResultProjection.js';
+import { projectIsoCaseResults } from '../../../src/iso3d/isoCaseResultProjection.js';
 
 globalThis.addEventListener('message', (event) => {
   const { id, inputFingerprint, kind = 'solve', doc, solverMode, solverConfig, componentRows } = event.data ?? {};
@@ -9,7 +10,10 @@ globalThis.addEventListener('message', (event) => {
   try {
     const mode = kind === 'preview' ? 'gc3d-cantilever' : solverMode;
     const out = runIsoSolver(doc, mode, solverConfig, { componentRows: componentRows ?? [] });
-    const projected = projectIsoSolveResult(out);
+    const cases = projectIsoCaseResults(out);
+    const projected = cases
+      ? [cases.OPE1, cases.OPE, cases.SUS].find(c => c?.ok) ?? cases.SUS
+      : projectIsoSolveResult(out);
     globalThis.postMessage({
       id,
       inputFingerprint,
@@ -17,6 +21,7 @@ globalThis.addEventListener('message', (event) => {
       ok: true,
       out,
       projected,
+      cases,
       elapsedMs: performance.now() - start,
     });
   } catch (err) {

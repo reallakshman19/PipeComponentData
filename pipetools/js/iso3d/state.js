@@ -5,18 +5,23 @@ import {
   createEmptyIsoDoc,
   extricateRouteFromNode,
 } from '../../../src/iso3d/isoRouteModel.js';
-import {defaultIsoGestureSettings,normalizeIsoGestureSettings} from './isoGestureSettings.js';
+import {defaultIsoGestureSettings,normalizeIsoGestureSettings,normalizeIsoDefaultPipeClass} from './isoGestureSettings.js';
 import { createDefaultCamera, fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { applyAutoFittingsAtNode } from '../../../src/iso3d/isoAutoFitting.js';
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { applySegmentProcessProperties, applyNodeSupport } from '../../../src/iso3d/isoProcessAndSupportModel.js';
+import { normalizeIsoSelection } from './isoSelection.js';
+import { isoRecoveryRecord, restoreIsoStagedInputs, saveIsoProjectBaseline } from './isoProjectState.js';
+import { restoreIsoSolverMode } from './isoUiModes.js';
 
 export function createInitialIso3dState() {
-  return {
+  return saveIsoProjectBaseline({
     doc: createEmptyIsoDoc(),
     camera: createDefaultCamera(),
+    drawingUpAxis: 'Z',
+    defaultPipeClass: '',
     editMode: false,
-    toolMode: 'DRAW',
+    toolMode: 'PICK',
     gestureSettings:defaultIsoGestureSettings(),
     drawType: 'PIPE',
     lastDrawerTab: 'spec',
@@ -24,7 +29,8 @@ export function createInitialIso3dState() {
     autoFittings: true,
     elbowRatioD: 1.5,
     stepperMode: 'seg',
-    drawExpanded: false,
+    sidePanelHidden: false,
+    fittingPreferences: {},
     procSection: 'pt',
     splitFraction: 0.5,
     lockedAxis: 'AUTO',
@@ -36,8 +42,6 @@ export function createInitialIso3dState() {
     rangeUnit: 'mm',
     resizeFixedEnd:'start',
     activeDrawer: null, // 'spec' | 'edit' | 'process' | 'support' | 'solver' | null
-    supportTargetNodeId: 'N1',
-    processTargetSegId: null,
     cascadeDownstream: true,
     errorBanner: null,
     infoBanner: null,
@@ -63,7 +67,7 @@ export function createInitialIso3dState() {
     livePreview: null,
     dragPreview: null,
     reroutePreview: null,
-  };
+  });
 }
 
 /** Build a ready-to-solve 3D Z-Loop sample with 1.5D Elbows, 8" Sch 40 Carbon Steel, 350°F, 1.5 MPa, Anchor + Guide. */
@@ -132,46 +136,57 @@ export function serializeIso3dSession(isoState) {
     schema: ISO3D_SKETCH_SCHEMA,
     doc: { ...isoState.doc, history: { past: [], future: [] } },
     camera: isoState.camera,
+    drawingUpAxis: isoState.drawingUpAxis,
+    defaultPipeClass: normalizeIsoDefaultPipeClass(isoState.defaultPipeClass),
     gestureSettings:normalizeIsoGestureSettings(isoState.gestureSettings),
     rangeLengthInput: isoState.rangeLengthInput,
     rangeUnit: isoState.rangeUnit,
     resizeFixedEnd:isoState.resizeFixedEnd,
-    rangeAddLengthMm:isoState.rangeAddLengthMm,
     lockedAxis: isoState.lockedAxis,
     draftPlane: isoState.draftPlane,
     draftElevationMm: isoState.draftElevationMm,
-    solverMode: isoState.solverMode,
+    solverMode: restoreIsoSolverMode(isoState.solverMode),
     solverConfig: isoState.solverConfig,
     cascadeDownstream: isoState.cascadeDownstream,
     editMode: Boolean(isoState.editMode),
     selectionColor: isoState.selectionColor ?? '#facc15',
+    sidePanelHidden: isoState.sidePanelHidden === true,
+    fittingPreferences: isoState.fittingPreferences,
     colorMode: isoState.overlay?.colorMode ?? 'stress',
     autoFittings: isoState.autoFittings !== false,
     elbowRatioD: isoState.elbowRatioD ?? 1.5,
+    recovery: isoRecoveryRecord(isoState),
   };
 }
 
 export function restoreIso3dSession(saved, baseState = createInitialIso3dState()) {
   if (!saved || saved.schema !== ISO3D_SKETCH_SCHEMA || !saved.doc) return baseState;
-  return {
+  const solverMode = restoreIsoSolverMode(saved.solverMode);
+  const restored = saveIsoProjectBaseline({
     ...baseState,
-    doc: { ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } },
+    doc: normalizeIsoSelection({ ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } }),
     camera: { ...createDefaultCamera(), ...(saved.camera ?? {}) },
+    drawingUpAxis: saved.drawingUpAxis === 'Y' ? 'Y' : 'Z',
+    defaultPipeClass: normalizeIsoDefaultPipeClass(saved.defaultPipeClass),
     gestureSettings:normalizeIsoGestureSettings(saved.gestureSettings),
     rangeLengthInput: saved.rangeLengthInput ?? baseState.rangeLengthInput,
     rangeUnit: saved.rangeUnit ?? baseState.rangeUnit,
     resizeFixedEnd:saved.resizeFixedEnd==='end'?'end':'start',
-    rangeAddLengthMm:saved.rangeAddLengthMm,
     lockedAxis: saved.lockedAxis ?? 'AUTO',
     draftPlane: saved.draftPlane ?? '3D',
     draftElevationMm: Number.isFinite(saved.draftElevationMm) ? saved.draftElevationMm : 0,
-    solverMode: saved.solverMode ?? 'AUTO',
+    solverMode,
+    solverModeNotice: saved.solverMode && saved.solverMode !== solverMode ? 'Auto is selected because the saved solver was retired.' : null,
     solverConfig: { ...baseState.solverConfig, ...(saved.solverConfig ?? {}) },
     cascadeDownstream: saved.cascadeDownstream !== false,
     editMode: Boolean(saved.editMode),
     selectionColor: /^#[0-9a-fA-F]{6}$/.test(saved.selectionColor ?? '') ? saved.selectionColor : '#facc15',
+    sidePanelHidden: saved.sidePanelHidden === true,
+    fittingPreferences: saved.fittingPreferences ?? {},
     overlay: { ...baseState.overlay, colorMode: saved.colorMode ?? baseState.overlay.colorMode },
     autoFittings: saved.autoFittings !== false,
     elbowRatioD: saved.elbowRatioD === 1 ? 1 : 1.5,
-  };
+  });
+  if (!saved.recovery?.baseline) return restored;
+  return restoreIsoStagedInputs({...restored,savedProject:saved.recovery.baseline},saved.recovery);
 }

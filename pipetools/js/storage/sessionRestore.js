@@ -1,3 +1,4 @@
+import { resolveIsoRecovery } from '../iso3d/isoWorkProtection.js';
 import {reconcileVisibleNavigation} from '../settings/analysisVisibility.js';
 import { engineeringSnapshot, restoreEngineeringSnapshot } from './engineeringSession.js';
 import { reconcileBundleIds } from '../bundle/bundleState.js';
@@ -35,7 +36,12 @@ export async function restoreSessionOnBoot(ctx) {
   if (saved?.activeModule && state.modules.includes(saved.activeModule) && !disabledModules.has(saved.activeModule)) {
     state.activeModule = saved.activeModule;
   }
-  if(saved?.engineering){restoreEngineeringSnapshot(state,saved.engineering);reconcileBundleIds(state.bundleState);}
+  if (saved?.engineering) {
+    const snapshot=saved.engineering, iso=await resolveIsoRecovery(snapshot.iso3d);
+    restoreEngineeringSnapshot(state,{...snapshot,iso3d:iso});
+    reconcileBundleIds(state.bundleState);
+    if (snapshot.iso3d?.recovery) ctx.persistSession?.();
+  }
   reconcileVisibleNavigation(state);
   searchController.bindInput();
 

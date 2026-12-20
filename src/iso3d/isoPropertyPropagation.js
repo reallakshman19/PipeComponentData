@@ -3,18 +3,14 @@
 import { pushIsoHistory } from './isoRouteModel.js';
 
 const PROCESS_KEYS = Object.freeze([
-  'tOperate', 'tInstall',
-  'internalMPa', 'externalMPa',
-  'axialBasis',
+  'tOperate', 'tInstall', 'internalMPa', 'externalMPa', 'axialBasis', 'service',
   'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3',
   'corrosionMm', 'millTolerance',
-  'densityKgM3',
-  'allowableMPa',
+  'densityKgM3', 'allowableMPa',
   'qualityFactor',
   'weldStrengthFactor',
   'coefficientY',
-  'source',
-  'codeEdition',
+  'source', 'codeEdition', 'coldAllowableMPa', 'hotAllowableMPa', 'hot2AllowableMPa', 'caseAllowableSource', 'scMaterialId',
 ]);
 
 function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers = false) {
@@ -35,6 +31,8 @@ function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers =
     const sameType = next.type === sectionPatch.sourceType || !preserveCatalogIfTypeDiffers;
     next.meta.sectionBasis = sectionPatch.catalogRowId ? (sameType ? sectionPatch.sectionBasis ?? 'catalogue' : 'inherited') : 'user';
     delete next.meta.sectionUnavailable;
+    const resized=seg.diameter!==sectionPatch.odMm || seg.thickness!==sectionPatch.wallMm;
+    if (!sectionPatch.catalogRowId && next.type==='PIPE' && resized) delete next.meta.massKgPerM;
   }
   if (sectionPatch.material != null) {
     next.material = sectionPatch.material;
@@ -67,11 +65,13 @@ function applyProcessToSegment(seg, processPatch) {
     }
   }
   if (Object.hasOwn(processPatch,'allowableMPa') && processPatch.allowableMPa !== seg.meta?.allowableMPa) next.meta.allowableBasis = 'user';
+  if (processPatch.scMaterialId) next.meta.scMaterialBasis = processPatch.scMaterialBasis;
   if (processPatch.material && processPatch.material !== seg.material) next.meta.materialBasis = 'user';
   if (Object.hasOwn(processPatch, 'material') && processPatch.material) {
     next.material = processPatch.material;
   }
-  if (next.meta.bendFactorMethod) {
+  // Imported elbows keep the correction option declared by the exchange file.
+  if (!next.meta.sourceComponentId && next.meta.bendFactorMethod && Object.hasOwn(processPatch,'internalMPa')) {
     next.meta.bendPressureCorrection = Number(next.meta.internalMPa) > 0 ? 'YES' : 'NO';
   }
   return next;
@@ -177,7 +177,7 @@ export function propagateSegmentProperties(
     if (sectionPatch.wallMm != null) nextDefaults.thickness = sectionPatch.wallMm;
     if (sectionPatch.schedule !== undefined) nextDefaults.schedule = sectionPatch.schedule;
     if (sectionPatch.material) nextDefaults.material = sectionPatch.material;
-    if (sourceSeg.type === 'PIPE' && sectionPatch.catalogRowId) nextDefaults.catalogRowId = sectionPatch.catalogRowId;
+    if (sourceSeg.type === 'PIPE' && sectionPatch.catalogRowId !== undefined) nextDefaults.catalogRowId = sectionPatch.catalogRowId;
   }
   if (processPatch) {
     nextDefaults.process = { ...(nextDefaults.process ?? {}), ...processPatch };
