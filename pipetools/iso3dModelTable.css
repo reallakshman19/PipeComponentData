@@ -133,6 +133,7 @@
   .iso-table-width,[data-iso-table-expand] { display: none; }
   .iso-table-fill { min-width: 40px; }
   .iso-model-table :is(button,input[type="text"],select) { min-height: 40px; }
+  .iso-table-grid td.iso-table-fitting-status { min-width: 170px; max-width: 170px; }
   .iso-table-header,.iso-table-nav,.iso-table-filters,.iso-table-footer { padding: 4px 7px; }
   .app-shell[data-iso-keyboard="table"] .iso-model-table :is(.iso-table-nav,.iso-table-filters,.iso-table-footer) { display: none; }
   .app-shell[data-iso-keyboard="table"] .iso-model-table:has(.iso-table-edit) { grid-template-rows: auto minmax(0,1fr) auto; }

@@ -88,6 +88,11 @@ export async function runIsoFittingReviewBrowser(browser,origin,out,wswText) {
       if (await page.locator(fitView).getAttribute('aria-pressed')!=='true') await press(fitView);
       await press(`[data-iso-table-select="${cornerId}"]`);
       assert.match(await row.textContent(),/Kept as drawn.*Intentional corner/s);
+      if (width===390) {
+        const review=await row.locator('td[data-field="status"]').boundingBox();
+        const grid=await page.locator('[data-iso-table-grid]').boundingBox();
+        assert.ok(review.x+review.width<=grid.x+grid.width+1,'Saved review text fits before horizontal scrolling');
+      }
       await page.screenshot({path:path.join(out,`iso-fitting-review-${width}.png`)});
       await press('[data-iso-fit-open="reopen"]');
       await press(form+' button[type="submit"]');
