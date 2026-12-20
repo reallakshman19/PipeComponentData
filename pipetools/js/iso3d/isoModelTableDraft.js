@@ -57,6 +57,7 @@ export function beginFillDown(iso,ui,rows,id,kind,field) {
 
 export function bindTableSubmit(panel,state,ui,commit,rerender) {
   panel.onsubmit=event=>{
+    if (!event.target.matches('[data-iso-table-form]')) return;
     event.preventDefault();
     const iso=state.iso3d, d=ui.draft;
     if (!draftIsCurrent(iso,d)) {

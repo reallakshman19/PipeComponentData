@@ -6,6 +6,7 @@ import { validateIsoTopology } from './isoTopology.js';
 import { isoVerticalSupport } from './isoVerticalSupport.js';
 import { isoSupportIssues } from './isoSupportIssues.js';
 import { isoSupportStability } from './isoSupportStability.js';
+import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
 
 function geometryNodeMeta(node) {
   const meta = structuredClone(node.meta ?? {});
@@ -29,6 +30,10 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
 
   const segments = (doc?.segments ?? []).map((s) => {
     const m = structuredClone(s.meta ?? {});
+    if (!Number.isFinite(m.tInstall)) {
+      m.tInstall = Number.isFinite(solverConfig.tInstall) ? solverConfig.tInstall : ISO_PROCESS_DEFAULTS.tInstall;
+      m.tInstallBasis = Number.isFinite(solverConfig.tInstall) ? 'SOLVER_INPUT' : 'PROJECT_DEFAULT';
+    }
     const od = m.pipe?.od_mm ?? m.od_mm ?? s.diameter ?? null;
     const wt = m.pipe?.wall_mm ?? m.wall_mm ?? s.thickness ?? null;
     if (Number.isFinite(od) && Number.isFinite(wt)) m.pipe = { od_mm: od, wall_mm: wt };

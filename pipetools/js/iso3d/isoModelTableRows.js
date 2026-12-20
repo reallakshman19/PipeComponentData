@@ -5,7 +5,9 @@ import { supportClearanceLabels } from '../../../src/iso3d/isoSupportClearances.
 import { resolveSupportSpec } from '../../../src/iso3d/isoSupportExchange.js';
 import { isoCertainHost } from '../../../src/iso3d/isoUxmlAxes.js';
 import { isoNodeName, isoPieceRating } from '../../../src/iso3d/isoDesignations.js';
-import { resolveIsoSc } from '../../../src/iso3d/isoCaseAllowables.js';
+import { resolveIsoScreeningSc } from '../../../src/iso3d/isoCaseAllowables.js';
+import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
+import { describeSourceRestMapping } from '../../../src/iso3d/isoSourceRestMapping.js';
 
 export const tableText = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const numeric = new Intl.NumberFormat('en',{ maximumFractionDigits:3,useGrouping:false });
@@ -45,8 +47,12 @@ export function isoModelTableRows(iso) {
     const cases=Object.keys(raw).filter(key=>/^(TEMPERATURE|PRESSURE)-[2-9]$/.test(key) && raw[key]!=null)
       .sort().map(key=>key.replace('TEMPERATURE-','T').replace('PRESSURE-','P')+' '+raw[key]+' '+(key.startsWith('T')?units.temperature ?? '':units.pressure ?? ''));
     const count=pieceCounts.get(m.sourceComponentId) ?? 0;
-    const sc=resolveIsoSc(seg,doc.caseInputs?.registry);
-    return { ...m,id:seg.id,scEffective:sc.value??null,source:label(component) || m.sourceComponentId,sourceId:m.sourceComponentId,shared:count>1?count:null,
+    const sc=resolveIsoScreeningSc(seg,doc.caseInputs?.registry,m.tInstall ?? iso.solverConfig?.tInstall);
+    const defaults={...ISO_PROCESS_DEFAULTS,tInstall:iso.solverConfig?.tInstall ?? ISO_PROCESS_DEFAULTS.tInstall};
+    const defaultFields=Object.keys(defaults).filter(key=>m[key]==null);
+    return { ...m,...Object.fromEntries(defaultFields.map(key=>[key,defaults[key]])),defaultFields,
+      id:seg.id,scEffective:sc.basis==='PROJECT_DEFAULT'?sc.value+' · Project default':sc.value,
+      source:label(component) || m.sourceComponentId,sourceId:m.sourceComponentId,shared:count>1?count:null,
       line:isoTableLine(seg),lineNo:isoTableLine(seg),rating:isoPieceRating(seg),from:seg.startNodeId,to:seg.endNodeId,type:seg.type,length,
       odMm:seg.diameter,wallMm:seg.thickness,material:m.materialBasis==='user'?seg.material:m.rawMaterial ?? seg.material,
       branchSize:m.branchNps ?? m.catalogFittingBasis?.branchNps ?? m.branchOdMm ?? component?.derived?.engineeringGeometry?.branchOdMm,
@@ -63,12 +69,14 @@ export function isoModelTableRows(iso) {
     const { node }=row, support=isoSupportPresentation(node,iso.drawingUpAxis);
     if (support.kind==='FREE') return [];
     const labelId=node.meta?.isoSupport?.supportLabel;
-    const original=graphSupports.find(s=>s.id===node.meta?.unresolvedSourceSpring?.id || (labelId && s.componentId===labelId));
+    const mappedId=node.meta?.isoSupport?.sourceSupportId;
+    const original=graphSupports.find(s=>s.id===mappedId || s.id===node.meta?.unresolvedSourceSpring?.id || (labelId && s.componentId===labelId));
     if (original) shown.add(original.id);
     const restraint=resolveSupportSpec(node)?.[1] ?? original?.restraint;
     const rows=[restraint,...(restraint?.additionalRestraints ?? [])];
     const contact=node.meta?.contacts?.[0];
-    return [{ id:node.id,node,source:original?.id,type:support.name,host:goodHost(original ?? {})?.componentId ?? row.connections,
+    return [{ id:mappedId ?? node.id,node,source:original?.id,mapping:mappedId?describeSourceRestMapping(doc,mappedId):null,
+      type:support.name,host:goodHost(original ?? {})?.componentId ?? row.connections,
       frame:supportFrame(rows),direction:support.rows.length?support.rows.map(r=>supportClearanceLabels(r,iso.drawingUpAxis)).flat().join(' · '):restraint?.direction,
       way:supportWay(rows), stiffness:node.meta?.springs?.z ?? contact?.normalStiffnessNPerMm ?? restraint?.stiffness,
       friction:contact?.frictionCoefficient ?? restraint?.frictionCoefficient,status:support.unresolved?'Stiffness unset':support.unconfirmedGaps.length?'Confirm gap sides':'Applied' }];
@@ -78,11 +86,12 @@ export function isoModelTableRows(iso) {
     const issue=[...(doc.exchangeRestraintIssues ?? []),...(doc.importWarnings ?? [])].find(w=>w.startsWith(support.id+':'));
     if (!issue) continue;
     const row=support.restraint;
-    const related=nodes.get(source?.anchors[support.supportAnchorId]);
+    const mapping=row?.kind==='REST' && row.unilateral?describeSourceRestMapping(doc,support.id):null;
+    const related=mapping?.node ?? nodes.get(source?.anchors[support.supportAnchorId]);
     const rows=[row,...(Array.isArray(row?.additionalRestraints)?row.additionalRestraints:[])];
     restraints.push({ id:support.id,node:related,source:support.id,type:row?.kind ?? support.supportKind,host:goodHost(support)?.componentId,
       frame:supportFrame(rows),direction:row?.direction,way:supportWay(rows),stiffness:row?.stiffness,
-      friction:row?.frictionCoefficient,status:issue });
+      friction:row?.frictionCoefficient,status:issue,mapping,needsMapping:true });
   }
   return { pieces,nodes:nodeRows,restraints };
 }

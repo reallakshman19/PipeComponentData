@@ -17,8 +17,10 @@ export function canonicalSupportPreset(row, additional) {
 export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGaps) {
   const rest = rows.find(r => r.kind === 'REST');
   const vertical = isoVerticalSupport(preset);
+  const mappedRest = gapData?.mappedRest === true && rest === rows[0] && vertical?.liftOff
+    && gapData.clearances?.length && gapData.clearances.every(item => item?.neg != null && item?.pos != null);
   if (rows.some(r => r.stiffness != null && (r.kind !== 'REST' || !r.unilateral) && r.kind !== 'SPRING')
-    || (rows.some(r => (r.frictionCoefficient ?? 0) > 0) && preset !== 'FRICTION_SHOE')
+    || (rows.some(r => (r.frictionCoefficient ?? 0) > 0 && !(mappedRest && r === rest)) && preset !== 'FRICTION_SHOE')
     || (rows.some(r => r.kind === 'REST' && !r.unilateral && r.gap > 0) && !gapData?.clearances)) {
     return { error:'Support stiffness, friction or bilateral gap needs an explicit mapping.' };
   }
@@ -32,6 +34,6 @@ export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGa
       ? { ...row, neg:null, pos:null }
       : row.role === 'rest' && vertical?.liftOff ? { ...row, neg:rest?.gap ?? 0 } : row)
     : undefined);
-  return { clearances, gapMm:rest?.gap ?? rows[0].gap,
+  return { clearances, mappedRest, gapMm:rest?.gap ?? rows[0].gap,
     normalStiffnessNPerMm:rest?.normalStiffness ?? rest?.stiffness ?? rows[0].normalStiffness };
 }

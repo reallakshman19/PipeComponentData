@@ -56,12 +56,18 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
   let engineRestraint = 'FREE';
   let supportTag = kind;
   const vertical = isoVerticalSupport(kind);
+  const sourceSupportId = supportInput.sourceSupportId ?? node.meta?.isoSupport?.sourceSupportId;
+  const restFriction = numOrBlank(supportInput.frictionCoefficient ?? node.meta?.contacts?.find(c => c.axis === 'z')?.frictionCoefficient) ?? 0;
+  if (sourceSupportId && (!vertical?.liftOff || !Number.isFinite(restFriction) || restFriction < 0)) {
+    return { ok:false, error:'An imported Rest mapping needs a one-way bearing and nonnegative friction.' };
+  }
   let clearances;
-  if (supportInput.clearances !== undefined || kind === 'GUIDE_STOP') {
+  const inputClearances = supportInput.clearances ?? (sourceSupportId ? node.meta?.isoSupport?.clearances : undefined);
+  if (inputClearances !== undefined || kind === 'GUIDE_STOP') {
     if (vertical?.liftOff && vertical.stop && tangentAxis === 'Z') return { ok:false, error:'An axial stop on a vertical pipe prevents lift-off. Use Hold down with a line stop.' };
     const normalStiffnessNPerMm = numOrBlank(supportInput.normalStiffnessNPerMm);
     if (normalStiffnessNPerMm !== null && !(normalStiffnessNPerMm > 0)) return { ok:false, error:'Normal stiffness must be positive.' };
-    const resolved = resolveSupportClearances(kind, tangentAxis, supportInput.clearances ?? defaultSupportClearances(kind,tangentAxis), { nodeId, normalStiffnessNPerMm });
+    const resolved = resolveSupportClearances(kind, tangentAxis, inputClearances ?? defaultSupportClearances(kind,tangentAxis), { nodeId, normalStiffnessNPerMm });
     if (resolved.error) return { ok:false, error:resolved.error };
     clearances = resolved.clearances;
     nextMeta.sketcherSupport = { ...nextMeta.sketcherSupport, restraint:resolved.restraint };
@@ -125,10 +131,16 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
     tag: supportTag,
     tangentAxis,
     supportCatalogId: supportInput.supportCatalogId ?? null,
-    supportLabel: supportInput.supportLabel ?? null,
+    supportLabel: supportInput.supportLabel ?? (sourceSupportId ? node.meta?.isoSupport?.supportLabel : null),
+    ...(sourceSupportId ? { sourceSupportId } : {}),
     ...(clearances ? { clearances } : {}),
     ...(supportInput.unconfirmedGaps?.length ? { unconfirmedGaps:supportInput.unconfirmedGaps } : {}),
   };
+  if (sourceSupportId) {
+    const bearing = nextMeta.contacts?.find(c => c.axis === 'z' && c.sign === 1);
+    if (!bearing) return { ok:false, error:'Confirm a bearing clearance for the imported Rest.' };
+    bearing.frictionCoefficient = restFriction;
+  }
   node.restraint = engineRestraint;
   node.meta = nextMeta;
 

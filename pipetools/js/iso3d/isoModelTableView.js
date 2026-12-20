@@ -4,6 +4,8 @@ import {
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { tableText as esc, tableValue } from './isoModelTableRows.js';
 import { isIsoSavedValue, isoSavedAttr, isoSavedTick } from './isoSavedFields.js';
+import { renderSourceRestForm } from './isoSourceRestTable.js';
+import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
 
 const GROUPS={ geometry:'Geometry',section:'Section',process:'Process',wall:'Wall & loads' };
 const VIEWS={ pieces:'Pieces',nodes:'Nodes',restraints:'Restraints' };
@@ -33,7 +35,8 @@ export function filteredTableRows(ui, rows) {
   const query=ui.query.toLowerCase();
   const data=rows.filter(row=> (!query || [row.id,row.source,row.sourceId,row.line,row.rating,row.nodeName,row.type,row.node?.id,row.from,row.to]
       .some(value=>String(value ?? '').toLowerCase().includes(query)))
-    && (ui.view!=='pieces' || (!ui.line || ui.line===row.line) && (!ui.type || ui.type===row.type)));
+    && (ui.view!=='pieces' || (!ui.line || ui.line===row.line) && (!ui.type || ui.type===row.type))
+    && (ui.view!=='restraints' || !ui.restStatus || (ui.restStatus==='Applied' ? row.status==='Applied' : row.status!=='Applied')));
   const { key, descending }=ui.sort;
   return data.sort((a,b)=>{
     const x=a[key] ?? '', y=b[key] ?? '';
@@ -65,11 +68,17 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
     return Boolean(row.seg || row.node);
   };
   return '<tr data-iso-table-row="'+esc(row.id)+'" class="'+(selected?'is-selected':'')+'"'+(selected?' aria-current="true"':'')+'>'+
-    '<th scope="row"><div class="iso-table-id">'+(bulk?'<input type="checkbox" aria-label="Include '+esc(row.id)+' in batch" data-iso-table-include="'+esc(row.id)+'" '+(ui.marked.has(row.id)?'checked':'')+'>':'')+
+    '<th scope="row"><div class="iso-table-id">'+(bulk||iso.editMode&&row.mapping?.ok?'<input type="checkbox" aria-label="Include '+esc(row.id)+' in batch" data-iso-table-include="'+esc(row.id)+'" '+(ui.marked.has(row.id)?'checked':'')+'>':'')+
     '<button class="iso-table-link" type="button" data-iso-table-select="'+esc(row.id)+'">'+esc(row.id)+'</button></div>'+
     (row.source && row.source!==row.id?'<small title="'+esc(row.sourceId ?? row.source)+'">'+esc(row.source)+(row.shared?' · '+row.shared+' pieces':'')+'</small>':'')+'</th>'+
     columns.slice(1).map(([key,label,kind])=>{
-      if (!action(key,kind)) return cell(key,row[key]);
+      if (key==='status' && row.mapping) return '<td data-field="status"><small>'+esc(row.needsMapping?'Needs mapping · '+row.status:row.status)+'</small> '+
+        (iso.editMode && row.mapping.ok?'<button class="iso-mini-btn" type="button" data-iso-source-rest-map="'+esc(row.id)+'">Map restraint</button> ':
+          row.mapping.error?'<small>'+esc(row.mapping.error)+'</small> ':'')+
+        (row.mapping.xyz?'<button class="iso-mini-btn" type="button" data-iso-source-rest-focus="'+esc(row.id)+'">Show on canvas</button>':'')+'</td>';
+      const fallback=row.defaultFields?.includes(key);
+      const defaultLabel=key==='coldAllowableMPa'?'Override default':'Project default';
+      if (!action(key,kind)) return cell(key,fallback?`${row[key]} · ${defaultLabel}`:row[key]);
       const value=isoTableFieldValue(row.seg ?? {},key);
       const saved=kind==='geometry'||kind==='hardware'||kind==='nodeName'?row[key]:value;
       const showSaved=isIsoSavedValue(saved) && (ui.view!=='restraints'||row.status==='Applied');
@@ -81,7 +90,7 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
       return '<td data-field="'+key+'"'+(proposed?' class="iso-table-fill-target"':'')+'><div class="iso-table-cell-tools">'+
         '<button type="button" class="iso-table-cell" data-iso-table-cell="'+key+'" data-kind="'+kind+
         '" aria-label="'+esc(label+' · '+row.id+': '+tableValue(row[key])+(showSaved?' · Saved':''))+'">'+fmt(row[key])+
-        (showSaved?isoSavedTick:'')+'</button>'+icon+'</div></td>';
+        (showSaved?isoSavedTick:fallback?'<small> · '+defaultLabel+'</small>':'')+'</button>'+icon+'</div></td>';
     }).join('')+'</tr>';
 }
 
@@ -112,7 +121,7 @@ function formHtml(draft) {
   if (draft.fill) return fillFormHtml(draft,label,unit);
   const old=[...new Set(draft.targets.map(seg=>isoTableFieldValue(seg,key) ?? null))];
   const value=Object.hasOwn(draft.values,key)?draft.values[key]:old.length===1?old[0] ?? '':'';
-  const before=old.length>1?'Mixed values':tableValue(old[0]);
+  const before=old.length>1?'Mixed values':tableValue(old[0] ?? ISO_PROCESS_DEFAULTS[key]);
   const ids=draft.targets.map(seg=>seg.id);
   const saved=old.length===1?isoSavedAttr(old[0]):'';
   const input=key==='axialBasis'?
@@ -168,12 +177,14 @@ export function tableViewHtml(ui,iso,projected,selection) {
     '<div class="iso-table-nav"><div role="group" aria-label="Table view">'+Object.entries(VIEWS).map(([k,v])=>toggle('view',k,v,ui.view===k)).join('')+'</div>'+
     (ui.view==='pieces'?'<div role="group" aria-label="Piece fields">'+Object.entries(GROUPS).map(([k,v])=>toggle('group',k,v,ui.group===k)).join('')+'</div>':'')+'</div>'+
     '<div class="iso-table-filters"><input type="text" aria-label="Find piece or node" placeholder="Find ID or source" data-iso-table-query value="'+esc(ui.query)+'">'+
-    (ui.view==='pieces'?filter('line','Line')+filter('type','Type'):'')+'</div>'+
+    (ui.view==='pieces'?filter('line','Line')+filter('type','Type'):ui.view==='restraints'?
+      '<select data-iso-table-rest-status aria-label="Restraint mapping status"><option value="">All restraints</option>'+
+      options(['Needs mapping','Applied'],ui.restStatus)+'</select>':'')+'</div>'+
     '<div class="iso-table-grid" data-iso-table-grid tabindex="0" role="region" aria-label="Model rows">'+
     (rows.length?'<table><thead><tr>'+columns.map(([key,label])=>'<th scope="col" aria-sort="'+(ui.sort.key===key?(ui.sort.descending?'descending':'ascending'):'none')+
       '">'+toggle('sort',key,label+(ui.sort.key===key?(ui.sort.descending?' ↓':' ↑'):''),ui.sort.key===key)+'</th>').join('')+
       '</tr></thead><tbody>'+rows.map(row=>rowHtml(row,columns,ui,iso,selection,bulk,fill)).join('')+'</tbody></table>':'<p>No matching rows.</p>')+'</div>'+
-    formHtml(ui.draft)+'<footer class="iso-table-footer"><output>'+rows.length+' of '+all.length+' '+VIEWS[ui.view].toLowerCase()+
+    formHtml(ui.draft)+renderSourceRestForm(ui,iso)+'<footer class="iso-table-footer"><output>'+rows.length+' of '+all.length+' '+VIEWS[ui.view].toLowerCase()+
     (selected?' · '+esc(selection)+(shown?' selected':' outside filter'):'')+'</output>'+
     (selected?toggle('action','show','Show on 3D',false)+edit+props:'')+
     (iso.editMode && selected?.seg ? toggle('action','properties','Edit properties',false) : '')+

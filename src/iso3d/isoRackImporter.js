@@ -38,6 +38,7 @@ function buildMeta(line, g, sec) {
   const allowPsi = Number(line.allowableStressPsi ?? g.allowableStressPsi);
   const allowableMPa = allowPsi > 0 ? Math.round(allowPsi * PSI_MPA * 1000) / 1000 : 137.9;
   const pMPa = line.internalMPa != null ? Number(line.internalMPa) : (line.pressurePsi != null ? Number(line.pressurePsi) * PSI_MPA : null);
+  const tInstall = line.tInstall ?? g.tInstall;
   return {
     pipe: { od_mm: sec.odMm, wall_mm: sec.wallMm }, od_mm: sec.odMm, wall_mm: sec.wallMm, schedule: sec.schedule,
     sectionBasis: sec.sectionBasis,
@@ -46,7 +47,7 @@ function buildMeta(line, g, sec) {
     ...(sec.catalogRowId ? { catalogRowId: sec.catalogRowId } : {}),
     ...(sec.wallMm==null?{sectionUnavailable:true}:{}),
     ...(line.tOperate != null ? { tOperate: Number(line.tOperate) } : {}),
-    tInstall: Number(line.tInstall ?? g.tInstall ?? 70),
+    ...(tInstall!=null && Number.isFinite(Number(tInstall))?{ tInstall:Number(tInstall) }:{}),
     ...(Number.isFinite(pMPa) && pMPa >= 0 ? { internalMPa: Math.round(pMPa * 10000) / 10000 } : {}),
     allowableMPa, densityKgM3: Number(line.densityKgM3 ?? 7850),
     ...(Number(line.insulationThk) > 0 ? { insulationMm: Number(line.insulationThk), insulationDensityKgM3: Number(line.insulationDensityKgM3 ?? 130) } : {}),

@@ -4,7 +4,7 @@ import { restoreIsoSolverMode } from './isoUiModes.js';
 
 const PROJECT_SCHEMA = 'pipetools-iso3d-project/v1';
 const projectFields = ['drawingUpAxis','defaultPipeClass','solverMode','solverConfig'];
-const draftFields = ['processDraft','designationDraft','supportInputDraft','supportGapDraft','sectionDraft','gestureDraft','placementDraft','tableEditDraft','caseProfileDraft'];
+const draftFields = ['processDraft','designationDraft','supportInputDraft','supportGapDraft','sectionDraft','gestureDraft','placementDraft','tableEditDraft','caseProfileDraft','sourceRestDraft'];
 const emptyHistory = () => ({past:[],future:[]});
 const entries = (value,keys) => Object.fromEntries(keys.filter(key=>value[key]!=null).map(key=>[key,value[key]]));
 const record = value => value && typeof value==='object' && !Array.isArray(value);

@@ -3,6 +3,8 @@ import {findSourceVirtualStations,collapseSourceVirtualStations,appendSourceVirt
 import {findIsoSourcePipeSplits,collapseIsoSourcePipeSplits,applyIsoSourcePipeSplits} from './isoSourcePipeSplit.js';
 import {collectSourcePropertyEdits,applySourcePropertyEdits} from './isoSourceProperties.js';
 import {reconcilePhysicalSourceGeometry} from './isoSourceGeometryEdit.js';
+import {sourceRestNodeDelta,writeSourceRestMapping} from './isoSourceRestMapping.js';
+import {ISO_ELBOW_REPAIR_ATTRIBUTE} from './isoSourceElbowRepair.js';
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const xyz = n => [n.x, n.y, n.z];
 const coords = a => Array.isArray(a.point) ? a.point : [a.point?.x, a.point?.y, a.point?.z];
@@ -36,12 +38,27 @@ export function captureIsoSourceMap(graph, doc, scale, explicitAnchors = new Map
     nodes:structuredClone(doc.nodes), segments:structuredClone(doc.segments) };
 }
 
+export function assertIsoSourceCanRegenerate(doc,source) {
+  if (!doc.sourceMap) return;
+  if (doc.exchangeRestraintIssues?.length) {
+    throw Error('UXML_SUPPORT_UNRESOLVED: Regenerating geometry would discard these source restraints: '+doc.exchangeRestraintIssues.join(' '));
+  }
+  if ([doc.nodes,doc.sourceMap.nodes].some(nodes=>nodes.some(node=>node.meta?.isoSupport?.sourceSupportId))) {
+    throw Error('UXML_SUPPORT_UNRESOLVED: The geometry changes cannot preserve the mapped source support identities.');
+  }
+  const repairs=doc.sourceTopologyBaseline?.repairs;
+  if (source?.lossIds?.length && (Object.keys(repairs ?? {}).length || doc.sourceMap.graph.components.some(c=>
+    Object.hasOwn(c.rawAttributes ?? {},ISO_ELBOW_REPAIR_ATTRIBUTE)))) {
+    throw Error('UXML_TOPOLOGY_UNRESOLVED: The geometry changes cannot preserve the repaired source elbows.');
+  }
+}
+
 /**
  * Source-backed export for unchanged topology, safe straight endpoint movements and appends.
  * Unsupported edits are not replayed: caller emits editable regenerated geometry with a loss receipt.
  */
 export function reconcileIsoSource(doc, generate) {
-  const source = doc.sourceMap;
+  const source = doc.sourceTopologyBaseline ? {...doc.sourceMap,...doc.sourceTopologyBaseline} : doc.sourceMap;
   if (!source?.graph) return null;
   const stations=findSourceVirtualStations(source,doc);
   if(stations.length){
@@ -60,10 +77,16 @@ export function reconcileIsoSource(doc, generate) {
   const baseNodes = byId(source.nodes), currentNodes = byId(doc.nodes);
   const baseSegs = byId(source.segments);
   const moved = new Set(), failures = [];
+  const supportEdits = [];
   for (const old of source.nodes) {
     const cur = currentNodes.get(old.id);
-    if (!cur || !equal(nodeData(old),nodeData(cur))) failures.push(old.id);
-    else if (!equal(xyz(old),xyz(cur))) moved.add(old.id);
+    if (!cur) { failures.push(old.id); continue; }
+    if (!equal(nodeData(old),nodeData(cur))) {
+      if (cur.meta?.isoSupport?.sourceSupportId && equal(nodeData(sourceRestNodeDelta(old)),nodeData(sourceRestNodeDelta(cur)))) {
+        supportEdits.push(cur);
+      } else failures.push(old.id);
+    }
+    if (!equal(xyz(old),xyz(cur))) moved.add(old.id);
   }
   const geometry=reconcilePhysicalSourceGeometry(source,doc,moved);
   const nameChanges=new Map(source.nodes.filter(old=>currentNodes.has(old.id) && old.meta?.nodeName!==currentNodes.get(old.id).meta?.nodeName)
@@ -85,6 +108,13 @@ export function reconcileIsoSource(doc, generate) {
   const property=collectSourcePropertyEdits(source,geometry.doc); failures.push(...property.lossIds);
   if(failures.length) return {lossIds:[...new Set(failures)]};
   const graph=geometry.graph;
+  for (const component of graph.components) {
+    if (Object.hasOwn(source.repairs ?? {},component.id)) {
+      component.rawAttributes={...component.rawAttributes,[ISO_ELBOW_REPAIR_ATTRIBUTE]:source.repairs[component.id]};
+    }
+  }
+  for (const node of supportEdits) if (!writeSourceRestMapping(graph,node)) failures.push(node.meta.isoSupport.sourceSupportId);
+  if (failures.length) return {lossIds:failures};
   applySourcePropertyEdits(graph,property.edits);
   const additions=doc.segments.filter(s=>!baseSegs.has(s.id));
   const newNodes=doc.nodes.filter(n=>!baseNodes.has(n.id));

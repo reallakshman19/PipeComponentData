@@ -2,7 +2,7 @@
 import { resolveSupportSpec, supportGapAttributes } from './isoSupportExchange.js';
 import { writeIsoAxes } from './isoUxmlAxes.js';
 import { generatedSupportHost } from './isoGeneratedSupportHost.js';
-import { reconcileIsoSource } from './isoSourceMap.js';
+import { assertIsoSourceCanRegenerate, reconcileIsoSource } from './isoSourceMap.js';
 import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
 import { isoLineNo, isoPieceRating } from './isoDesignations.js';
 const rnd = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
@@ -106,9 +106,7 @@ function buildAdapterGraph(doc, now) {
   }
   const source = reconcileIsoSource(doc, draft => buildAdapterGraph(draft, now));
   if (source?.graph) return source.graph;
-  if (doc.sourceMap && doc.exchangeRestraintIssues?.length) {
-    throw Error('UXML_SUPPORT_UNRESOLVED: Regenerating geometry would discard these source restraints: ' + doc.exchangeRestraintIssues.join(' '));
-  }
+  assertIsoSourceCanRegenerate(doc,source);
   const defaultLineRef = doc.segments.find((s) => s.meta?.sourceRackLineId)?.meta.sourceRackLineId || 'ISO3D-LINE';
   const workSegs = structuredClone(doc.segments);
   const workNodes = new Map(doc.nodes.map((n) => [n.id, { ...n }]));

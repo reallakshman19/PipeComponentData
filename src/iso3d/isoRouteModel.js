@@ -41,6 +41,10 @@ function snapshotOf(doc) {
     selectedSegmentId: doc.selectedSegmentId,
     activeDefaults: cloneData(doc.activeDefaults),
     caseInputs: cloneData(doc.caseInputs ?? null),
+    importWarnings: cloneData(doc.importWarnings),
+    exchangeRestraintIssues: cloneData(doc.exchangeRestraintIssues),
+    sourceTopologyBaseline: doc.sourceTopologyBaseline,
+    topologyTolerances: cloneData(doc.topologyTolerances),
   };
 }
 

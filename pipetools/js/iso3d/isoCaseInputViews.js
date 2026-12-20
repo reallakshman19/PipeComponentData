@@ -1,5 +1,6 @@
 import { editIsoCaseInputs, ISO_CASE_MODE, ISO_OPERATING_INPUTS } from '../../../src/iso3d/isoCaseInputs.js';
-import { resolveIsoSc } from '../../../src/iso3d/isoCaseAllowables.js';
+import { resolveIsoScreeningSc } from '../../../src/iso3d/isoCaseAllowables.js';
+import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { isoSavedAttr } from './isoSavedFields.js';
@@ -53,18 +54,18 @@ export function renderIsoCaseInputViews(iso) {
 
 export function renderIsoMemberAllowables(iso,seg,sec,display) {
   if (!isoUsesCaseInputs(iso.solverMode)) return '';
-  const registry=iso.doc.caseInputs?.registry, sc=resolveIsoSc(seg,registry);
+  const registry=iso.doc.caseInputs?.registry, sc=resolveIsoScreeningSc(seg,registry,seg.meta?.tInstall ?? iso.solverConfig?.tInstall);
   const mapped=sc.basis==='MAPPED'? `Mapped ${fmt(sc.value)} MPa · ${sc.grade} · ${sc.source.title} · ${sc.source.locator}` : sc.warning;
   const fields=[['coldAllowableMPa','Sc override (MPa)'],['hotAllowableMPa','Sh · OPE1 (MPa)'],['hot2AllowableMPa','Sh · OPE2 (MPa)']];
   const rows=(registry?.materials??[]).filter(m=>m.properties?.basicAllowable);
   const selected=display('scMaterialId');
   const visible=` data-sec="pt" ${sec!=='pt'?'hidden':''}`;
   return fields.map(([key,label])=>`<label${visible}>${label}<input type="number" step="any" data-proc="${key}" value="${esc(display(key))}"
-    ${key==='coldAllowableMPa'&&sc.basis==='MAPPED'?`placeholder="${fmt(sc.value)} mapped"`:''}>
+    ${key==='coldAllowableMPa'?`placeholder="${ISO_PROCESS_DEFAULTS.coldAllowableMPa}"`:''}>
     <small>${esc(key==='coldAllowableMPa'?mapped:!display(key) && sc.value!=null?'Blank Sh assumes Sc.':'')}</small></label>`).join('')+
     `<label${visible}>Sc material source<select data-proc="scMaterialId"><option value="">Match exact material ID</option>
     ${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc([r.specification,r.grade,r.productForm,r.condition].join(' · '))}</option>`).join('')}</select></label>
-    <label${visible}>Sc / Sh reference<input value="${esc(display('caseAllowableSource'))}" data-proc="caseAllowableSource" type="text"></label>`;
+    <label${visible}>Sc / Sh reference<input value="${esc(display('caseAllowableSource'))}" placeholder="${ISO_PROCESS_DEFAULTS.caseAllowableSource}" data-proc="caseAllowableSource" type="text">${!display('caseAllowableSource')||display('caseAllowableSource')===ISO_PROCESS_DEFAULTS.caseAllowableSource?'<small>Project default</small>':''}</label>`;
 }
 
 export function bindIsoCaseControls(host,state,onMutate,rerender) {

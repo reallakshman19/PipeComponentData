@@ -2,7 +2,6 @@
 
 import { pushIsoHistory } from './isoRouteModel.js';
 
-const cloneData = (v) => structuredClone(v);
 const norm = (v) => {
   const L = Math.hypot(v[0], v[1], v[2]);
   return L > 1e-12 ? [v[0] / L, v[1] / L, v[2] / L] : [0, 0, 0];
@@ -124,33 +123,38 @@ export function validateIsoTopology(doc, { zeroTolMm = 1e-3 } = {}) {
   };
 }
 
-/** Merge distinct disconnected nodes within positive toleranceMm in 1 undo step. */
-export function autoConnectIsoNodes(doc, toleranceMm = 1.0) {
-  const tol = Number(toleranceMm);
-  if (!Number.isFinite(tol) || tol <= 0 || tol > 500) return { ok: false, error: 'Tolerance must be in (0, 500] mm.' };
+/** Join unambiguous free pipe ends from different runs within the supplied tolerance. */
+export function autoConnectIsoNodes(doc, toleranceMm) {
+  const tol = toleranceMm==null || String(toleranceMm).trim()==='' ? NaN : Number(toleranceMm);
+  if (!Number.isFinite(tol) || tol < 0 || tol > 500) return { ok: false, error: 'Enter a connection tolerance from 0 to 500 mm.' };
+  const adjacency=buildIsoAdjacency(doc.segments);
+  const groups=new Map(findIsoConnectedGroups(doc.nodes,doc.segments).flatMap((group,i)=>group.nodeIds.map(id=>[id,i])));
+  const sourceIds=new Set(Object.values(doc.sourceTopologyBaseline?.anchors ?? doc.sourceMap?.anchors ?? {}));
+  const ends=doc.nodes.filter(n=>{
+    const spans=adjacency.get(n.id);
+    return spans?.length===1 && spans[0].type==='PIPE' && !spans[0].meta?.manualLock && !spans[0].meta?.sourceComponentId &&
+      !sourceIds.has(n.id) && (!n.restraint || n.restraint==='FREE') && !Object.keys(n.meta ?? {}).length;
+  });
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+  const close=new Map(ends.map(a=>[a.id,ends.filter(b=>groups.get(a.id)!==groups.get(b.id) && distance(a,b)<=tol)]));
   const base = pushIsoHistory(doc);
-  const nodes = base.nodes.map(cloneData), segments = base.segments.map(cloneData);
-  const merged = [];
-
-  for (let i = 0; i < nodes.length; i++) {
-    const keep = nodes[i];
-    if (!keep) continue;
-    for (let j = i + 1; j < nodes.length; j++) {
-      const drop = nodes[j];
-      if (!drop) continue;
-      if (Math.hypot(drop.x - keep.x, drop.y - keep.y, drop.z - keep.z) > tol) continue;
-      const sameSeg = segments.some((s) => (s.startNodeId === keep.id && s.endNodeId === drop.id) || (s.startNodeId === drop.id && s.endNodeId === keep.id));
-      if (sameSeg) continue;
-      for (const s of segments) {
-        if (s.startNodeId === drop.id) s.startNodeId = keep.id;
-        if (s.endNodeId === drop.id) s.endNodeId = keep.id;
-      }
-      merged.push(`${drop.id}->${keep.id}`);
-      nodes[j] = null;
-    }
+  const merged=[], pairs=[], remap=new Map(), usedGroups=new Set();
+  for (const keep of ends) {
+    const [drop,...other]=close.get(keep.id);
+    const left=groups.get(keep.id),right=groups.get(drop?.id);
+    if (!drop || other.length || close.get(drop.id).length!==1 || usedGroups.has(left) || usedGroups.has(right)) continue;
+    const segment=adjacency.get(drop.id)[0], farId=segment.startNodeId===drop.id?segment.endNodeId:segment.startNodeId;
+    const far=doc.nodes.find(n=>n.id===farId);
+    const run=[far.x-drop.x,far.y-drop.y,far.z-drop.z], next=[far.x-keep.x,far.y-keep.y,far.z-keep.z];
+    if (Math.hypot(...next)<=0.002 || dot(norm(run),norm(next))<1-1e-8) continue;
+    usedGroups.add(left); usedGroups.add(right);
+    remap.set(drop.id,keep.id);
+    merged.push(`${drop.id}->${keep.id}`);
+    pairs.push({from:drop.id,to:keep.id,distance:distance(keep,drop)});
   }
-  if (!merged.length) return { ok: false, error: `No close disconnected nodes within ${tol} mm.` };
-  const keptNodes = nodes.filter(Boolean);
-  const activeId = keptNodes.some((n) => n.id === base.activeNodeId) ? base.activeNodeId : keptNodes.at(-1)?.id ?? 'N1';
-  return { ok: true, doc: { ...base, nodes: keptNodes, segments, activeNodeId: activeId }, merged };
+  if (!merged.length) return { ok: false, error: `No unambiguous free pipe ends can connect within ${tol} mm.` };
+  const nodes=doc.nodes.filter(n=>!remap.has(n.id));
+  const segments=doc.segments.map(s=>({...s,startNodeId:remap.get(s.startNodeId)??s.startNodeId,endNodeId:remap.get(s.endNodeId)??s.endNodeId}));
+  return {ok:true,merged,pairs,doc:{...base,nodes,segments,activeNodeId:remap.get(doc.activeNodeId)??doc.activeNodeId,
+    selectedNodeId:remap.get(doc.selectedNodeId)??doc.selectedNodeId}};
 }

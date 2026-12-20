@@ -3,8 +3,10 @@ import { isoVerticalSupport } from './isoVerticalSupport.js';
 const GAP_ATTRIBUTE = 'PIPETOOLS-SUPPORT-CLEARANCES';
 
 export function supportGapAttributes(node) {
-  const { clearances, unconfirmedGaps } = node.meta?.isoSupport ?? {};
-  return clearances || unconfirmedGaps ? { [GAP_ATTRIBUTE]:JSON.stringify({ clearances, unconfirmedGaps }) } : {};
+  const { clearances, unconfirmedGaps, sourceSupportId } = node.meta?.isoSupport ?? {};
+  return clearances || unconfirmedGaps ? { [GAP_ATTRIBUTE]:JSON.stringify({
+    clearances, unconfirmedGaps, ...(sourceSupportId ? { mappedRest:true } : {}),
+  }) } : {};
 }
 
 export function readSupportGapAttributes(attributes) {
@@ -30,7 +32,7 @@ export function resolveSupportSpec(node) {
   if (vertical) {
     const additionalRestraints = [vertical.guide && restraint('GUIDE', 'LATERAL')[1], vertical.stop && restraint('LINESTOP', 'AXIAL')[1]].filter(Boolean);
     return restraint('REST', 'Z', { unilateral:vertical.liftOff, gap:contact?.gapMm ?? null,
-      ...(vertical.liftOff ? { frictionCoefficient:0, stiffness:contact?.normalStiffnessNPerMm ?? null } : {}),
+      ...(vertical.liftOff ? { frictionCoefficient:contact?.frictionCoefficient ?? 0, stiffness:contact?.normalStiffnessNPerMm ?? null } : {}),
       ...(additionalRestraints.length ? { additionalRestraints } : {}) });
   }
   if (assigned.preset === 'GUIDE_STOP') return restraint('GUIDE','LATERAL',{ additionalRestraints:[restraint('LINESTOP','AXIAL')[1]] });

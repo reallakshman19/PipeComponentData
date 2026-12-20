@@ -123,6 +123,7 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
       preset, tangentAxis:host.axis, stiffnessNPerMm: stiffness,
       gapMm: input?.gapMm ?? r.gap, frictionCoefficient: r.frictionCoefficient,
       normalStiffnessNPerMm: input?.normalStiffnessNPerMm ?? r.normalStiffness, supportLabel: sup.componentId,
+      ...(input?.mappedRest ? { sourceSupportId:sup.id } : {}),
       clearances:clearances?.length ? clearances : undefined, unconfirmedGaps,
     });
     if (res.ok) doc = res.doc;

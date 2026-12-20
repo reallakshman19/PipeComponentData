@@ -2,6 +2,7 @@
 import { importIsoSourceSupports } from './isoSourceSupportHost.js';
 import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
+import { fitImportedIsoElbow, ISO_ELBOW_REPAIR_ATTRIBUTE } from './isoSourceElbowRepair.js';
 import {
   computeElbowArcMeta,
   extractExternalProcessMeta,
@@ -122,6 +123,12 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
   doc = importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale, axesStated });
   for (const elb of g.components ?? []) {
     if (String(elb.type ?? '').toUpperCase() !== 'ELBOW' || elb.segmentIds?.length) continue;
+    if (Object.hasOwn(elb.rawAttributes ?? {},ISO_ELBOW_REPAIR_ATTRIBUTE)) {
+      const repair=fitImportedIsoElbow(doc,g,elb,scale,elb.rawAttributes[ISO_ELBOW_REPAIR_ATTRIBUTE]);
+      if (repair.ok) doc=repair.doc;
+      else (doc.importWarnings ??= []).push(elb.id+': '+repair.error+' Source corner retained.');
+      continue;
+    }
     const roleMap = new Map((elb.anchorIds ?? []).map((aid) => [String(anchorById.get(aid)?.role ?? '').toUpperCase(), aid]));
     const cpPt = readPt(anchorById.get(roleMap.get('CP'))?.point, scale);
     const ep1Pt = readPt(anchorById.get(roleMap.get('EP1'))?.point, scale);

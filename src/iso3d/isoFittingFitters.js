@@ -74,7 +74,7 @@ export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [], sourceSecti
   if (!c2e) return { ok: false, error: 'Selected fitting lacks a positive centerToEndMm dimension.' };
   const [r0, r1] = data.rays;
   if (Math.abs(dot(r0.u, r1.u)) > 0.15) return { ok: false, error: 'Corner pipes must meet cleanly (~90°) to fit elbow C2E.' };
-  if (r0.L <= c2e + 1 || r1.L <= c2e + 1) return { ok: false, error: `Both legs must exceed elbow C2E (${c2e} mm).` };
+  if (r0.L - c2e <= 0.002 || r1.L - c2e <= 0.002) return { ok: false, error: `Both legs must exceed elbow C2E (${Number(c2e.toFixed(3))} mm) to retain straight pipe.` };
 
   // A measured source corner is geometry, not a catalogue fitting selection.
   // An unavailable source section must not prevent reconstructing its tangent geometry,

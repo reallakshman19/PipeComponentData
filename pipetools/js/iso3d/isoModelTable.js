@@ -8,6 +8,7 @@ import { openIsoDrawer } from './isoPresentation.js';
 import { isoModelTableRows } from './isoModelTableRows.js';
 import { filteredTableRows, revealTableSelection, tableViewHtml } from './isoModelTableView.js';
 import { refreshIsoSavedFields } from './isoSavedFields.js';
+import { bindSourceRestForm,restoreSourceRestForm,sourceRestAction } from './isoSourceRestTable.js';
 
 const byPane = new WeakMap();
 const pane = host => host.querySelector('[data-iso-model-table]');
@@ -63,6 +64,8 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   const selection=currentSelection(iso);
   const movedSelection=selection!==ui.selection;
   const stored=iso.tableEditDraft;
+  if (ui.sourceRest && (!iso.editMode || ui.sourceRest.nodes!==doc.nodes || ui.sourceRest.segments!==doc.segments)) ui.sourceRest=null;
+  restoreSourceRestForm(ui,iso);
   if (!ui.nodes && draftIsCurrent(iso,stored)) {
     Object.assign(ui,{open:true,view:stored.view,group:stored.group});
     beginDraft(iso,ui,stored.ids,stored.kind,stored.field);
@@ -72,6 +75,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   const trackDraft=()=>{
     const draft=ui.draft;
     state.iso3d.tableEditDraft=draft && {...draft, view:ui.view, group:ui.group};
+    if (!ui.open || !ui.sourceRest || ui.view!=='restraints') state.iso3d.sourceRestDraft=null;
   };
   const rerender=()=>{trackDraft();refresh();};
   if (ui.nodes && ui.nodes!==doc.nodes) ui.marked.clear();
@@ -88,7 +92,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   host.querySelectorAll('[data-iso-edit-in-table]').forEach(button=>button.onclick=()=>editInTable(button.dataset.isoEditInTable));
   tableButton.onclick=()=>{
     ui.open=!ui.open;
-    if (!ui.open) ui.draft=null;
+    if (!ui.open) { ui.draft=null; ui.sourceRest=null; }
     else { ui.selection=undefined; ui.reveal=true; if (state.iso3d.processPick) state.iso3d={...state.iso3d,processPick:null,infoBanner:null}; }
     rerender();
   };
@@ -99,8 +103,8 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   if (!ui.open) return;
 
   const projected=isoModelTableRows(iso);
-  if (movedSelection && doc.selectedSegmentId) ui.view='pieces';
-  if (movedSelection && doc.selectedNodeId && !(ui.view==='restraints' && projected.restraints.some(r=>r.node?.id===selection))) ui.view='nodes';
+  if (movedSelection && !ui.sourceRest && doc.selectedSegmentId) ui.view='pieces';
+  if (movedSelection && !ui.sourceRest && doc.selectedNodeId && !(ui.view==='restraints' && projected.restraints.some(r=>r.node?.id===selection))) ui.view='nodes';
   const rows=projected[ui.view];
   const lookup=id=>rows.find(row=>row.id===id);
   const selected=()=>rows.find(row=>row.id===selection || row.node?.id===selection);
@@ -130,11 +134,12 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   panel.onclick=event=>{
     const button=event.target.closest('button'), row=lookup(event.target.closest('[data-iso-table-row]')?.dataset.isoTableRow);
     const d=button?.dataset ?? {};
-    if (Object.hasOwn(d,'isoTableClose')) { ui.open=false; ui.draft=null; rerender(); return keepCanvas(host,'[data-iso-table-toggle]'); }
+    if (sourceRestAction(state,ui,button,row,rerender)) return;
+    if (Object.hasOwn(d,'isoTableClose')) { ui.open=false; ui.draft=null; ui.sourceRest=null; rerender(); return keepCanvas(host,'[data-iso-table-toggle]'); }
     if (Object.hasOwn(d,'isoTableExpand')) ui.full=!ui.full;
     if (d.isoTableView || d.isoTableGroup) {
       ui.view=d.isoTableView ?? ui.view; ui.group=d.isoTableGroup ?? ui.group;
-      ui.sort={key:'id',descending:false}; ui.draft=null; ui.reveal=true;
+      ui.sort={key:'id',descending:false}; ui.draft=null; ui.sourceRest=null; ui.marked.clear(); ui.reveal=true;
     }
     if (d.isoTableSort) {
       ui.sort={key:d.isoTableSort,descending:ui.sort.key===d.isoTableSort && !ui.sort.descending};
@@ -148,14 +153,14 @@ export function renderIsoModelTable(host,state,commit,refresh) {
     const hit=rowHit(row,ui.view);
     if (hit && (d.isoTableSelect || d.isoTableCell || d.isoTableFill || !button && !event.target.closest('input'))) {
       state.iso3d=selectIsoCanvasTarget(state.iso3d,hit);
-      ui.draft=null;
+      ui.draft=null; ui.sourceRest=null;
       if (d.isoTableFill) {
         beginFillDown(state.iso3d,ui,filteredTableRows(ui,rows),row.id,d.kind,d.isoTableFill);
         ui.reveal=Boolean(ui.draft);
       } else if (['section','process','designation','nodeName'].includes(d.kind)) beginDraft(state.iso3d,ui,[row.id],d.kind,d.isoTableCell);
       if (['geometry','hardware'].includes(d.kind)) tableAction(host,state,ui,row,'geometry');
     }
-    if (!event.target.matches('[data-iso-table-include], [data-iso-table-input], [data-iso-table-query], [data-iso-table-width], select, [data-iso-table-apply]')) rerender();
+    if (!event.target.closest('[data-iso-source-rest-form]') && !event.target.matches('[data-iso-table-include], [data-iso-table-input], [data-iso-table-query], [data-iso-table-width], select, [data-iso-table-apply]')) rerender();
   };
   panel.oninput=event=>{
     if (event.target.matches('[data-iso-table-width]')) {
@@ -182,8 +187,10 @@ export function renderIsoModelTable(host,state,commit,refresh) {
     } else if (target.matches('[data-iso-table-line], [data-iso-table-type]')) {
       ui[target.matches('[data-iso-table-line]')?'line':'type']=target.value;
       if (ui.draft?.fill) ui.draft=null;
-    } else return;
+    } else if (target.matches('[data-iso-table-rest-status]')) ui.restStatus=target.value;
+    else return;
     rerender();
   };
   bindTableSubmit(panel,state,ui,(doc,msg)=>{trackDraft();commit(doc,msg);},rerender);
+  bindSourceRestForm(panel,state,ui,commit);
 }
