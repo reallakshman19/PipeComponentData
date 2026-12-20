@@ -8,8 +8,8 @@ import { isoSupportLinkEsc as esc } from './isoSupportFocus.js';
 export const isoBulkTabs = {restraints:'Restraints',process:'Process & wall',sections:'Sections',topology:'Topology'};
 const option = (value,label,selected) => `<option value="${esc(value)}" ${selected===value?'selected':''}>${esc(label)}</option>`;
 const check = (name,label,checked) => `<label class="iso-bulk-check"><input type="checkbox" name="${esc(name)}" ${checked?'checked':''}>${esc(label)}</label>`;
-const input = (name,label,value,{numeric=true,min,placeholder}={}) => `<label>${esc(label)}
-  <input name="${esc(name)}" data-iso-bulk-field="${esc(name)}" type="${numeric?'number':'text'}" ${numeric?'step="any" inputmode="decimal"':''}
+const input = (name,label,value,{numeric=true,min,placeholder,scope=''}={}) => `<label>${esc(label)}
+  <input name="${esc(name)}" data-iso-bulk-field="${esc(scope+name)}" type="${numeric?'number':'text'}" ${numeric?'step="any" inputmode="decimal"':''}
     ${min==null?'':`min="${min}"`} value="${esc(value)}" placeholder="${esc(placeholder)}"></label>`;
 const grid = content => `<div class="iso-form-grid">${content}</div>`;
 const note = message => `<small class="iso-muted">${esc(message)}</small>`;
@@ -23,7 +23,8 @@ function processFields(iso,draft) {
   const {groups,ungrouped}=isoBulkProcessGroups(iso.doc);
   const key=groups.some(group=>group.key===draft.groupKey)?draft.groupKey:'';
   const caseId=draft.caseId??'OPE1';
-  const values=draft.processValues?.[isoBulkProcessFormKey(key,caseId)]??{};
+  const scope=isoBulkProcessFormKey(key,caseId);
+  const values=draft.processValues?.[scope]??{};
   const fields=isoBulkProcessFields.filter(({name})=>name!==(caseId==='OPE2'?'hotAllowableMPa':'hot2AllowableMPa'));
   return grid(`<label>Line No or OD / Schedule<select name="groupKey">
     ${option('','Select group',key)}
@@ -35,7 +36,7 @@ function processFields(iso,draft) {
     (key?grid(fields.map(field=>{
       const name=field.name, defaultInstall=name==='tInstall'?isoBulkProcessDefaults.tInstall:'';
       const placeholder=name==='coldAllowableMPa'?'137 screening default':name==='caseAllowableSource'?'137 preset · enter source':'';
-      return input(name,field.label+(field.unit?' ('+field.unit+')':''),values[name]??defaultInstall,{numeric:!field.text,placeholder});
+      return input(name,field.label+(field.unit?' ('+field.unit+')':''),values[name]??defaultInstall,{numeric:!field.text,placeholder,scope});
     }).join('')):note('Select a group to enter its values.'));
 }
 
