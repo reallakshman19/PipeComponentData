@@ -63,7 +63,9 @@ export function applySourcePropertyEdits(graph,edits) {
     for(const {attr,alias,raw,key,value,clear,section} of edits.get(c.id)??[]){
       if (section) { applyManualSourceSection(c,section); continue; }
       if (key==='rating' && c.normalized && typeof c.normalized==='object') c.normalized.classRating=clear?'':value;
-      for(const target of [c.rawAttributes,c.derived?.engineeringAttributes]){
+      const teePorts=Object.values(c.derived?.pipeToolsTeePortProperties??{});
+      if (key==='rating') for (const port of teePorts) if (port.normalized) port.normalized.classRating=clear?'':value;
+      for(const target of [c.rawAttributes,c.derived?.engineeringAttributes,...teePorts.map(port=>port.rawAttributes)]){
         if(!target) continue;
         if(key==='rating') delete target.CLASS;
         if(clear){delete target[attr];delete target[key];if(alias)delete target[alias];continue;}

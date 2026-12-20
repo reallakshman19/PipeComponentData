@@ -1,14 +1,12 @@
 import { planIsoBulkProcess } from '../../../src/iso3d/isoBulkProcess.js';
 import { planIsoBulkRestraints } from '../../../src/iso3d/isoBulkRestraints.js';
 import { planIsoBulkSections } from '../../../src/iso3d/isoBulkSections.js';
-import { planIsoBulkElbows } from '../../../src/iso3d/isoBulkTopology.js';
-import { autoConnectIsoNodes } from '../../../src/iso3d/isoTopology.js';
 import { computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
-import { loadComponentRows } from '../loaders/componentLoader.js';
 import { isoBulkTabs, isoBulkProcessFormKey, readIsoBulkRestChoices, renderIsoBulkFields, renderIsoBulkPreview } from './isoBulkFixViews.js';
 import { isoBulkPopupToggle, updateIsoBulkPopup } from './isoBulkPopup.js';
 import { openIsoDrawer } from './isoPresentation.js';
+import { focusIsoBulkFitting,loadIsoBulkCatalog,planIsoBulkTopologyForm } from './isoBulkTopologyPlan.js';
 
 const available = iso => iso.editMode && iso.job?.status!=='RUNNING';
 const references = doc => ({nodes:doc.nodes,segments:doc.segments,source:doc.sourceMap});
@@ -55,46 +53,14 @@ export function renderIsoBulkPopup(host,iso) {
   updateIsoBulkPopup(host.querySelector('[data-iso-bulk-popup]'),renderIsoBulkFixPanel(iso,true));
 }
 
-function planTopology(doc,data) {
-  if (data.operation!=='ends') {
-    const selected=prefix=>Object.keys(data).filter(key=>key.startsWith(prefix)&&data[key]).map(key=>key.slice(prefix.length));
-    return planIsoBulkElbows(doc,{sourceIds:selected('source:'),cornerIds:selected('corner:'),
-      tolerance:data.elbows,ratioD:data.ratioD==='1'?1:1.5});
-  }
-  const result=autoConnectIsoNodes(doc,data.ends);
-  return {
-    error:result.error,
-    rows:(result.pairs??[]).map(pair=>({id:pair.from,detail:'Connect to '+pair.to+' · '+Number(pair.distance.toFixed(3))+' mm'})),
-    skipped:[],
-    doc:result.ok?{...result.doc,topologyTolerances:{...doc.topologyTolerances,ends:Number(data.ends)}}:null,
-  };
-}
-
 function planFixes(doc,draft,data) {
   if (draft.tab==='restraints') return planIsoBulkRestraints(doc,readIsoBulkRestChoices(doc,data));
   if (draft.tab==='process') return planIsoBulkProcess(doc,{key:data.groupKey,caseId:data.caseId,values:data});
   if (draft.tab==='sections') {
     const springIds=Object.keys(data).filter(key=>key.startsWith('spring:') && data[key]).map(key=>key.slice(7));
-    return planIsoBulkSections(doc,{...data,springIds},draft.catalog??{});
+    return planIsoBulkSections(doc,{...data,springIds},draft.catalogs?.sections??{});
   }
-  return planTopology(doc,data);
-}
-
-function loadSections(state,draft,rerender) {
-  const index=state.dbIndex;
-  if (draft.catalog?.index===index || !index) return;
-  draft.catalog={index,loading:true};
-  const ticket=draft.catalog;
-  void Promise.all(['PIPE','REDUCER'].map(family=>loadComponentRows(family,{root:'..',dbIndex:index}))).then(([pipe,reducer])=>{
-    if (state.iso3d.bulkFixDraft!==draft || draft.catalog!==ticket) return;
-    draft.catalog={index,
-      pipeRows:pipe.issues?.length?[]:pipe.rows,
-      reducerRows:reducer.issues?.length?[]:reducer.rows,
-      warning:pipe.issues?.length || reducer.issues?.length?'Some PipeSpec data is unavailable. No fill uses incomplete catalogue data.':null,
-    };
-    draft.preview=null;
-    if (draft.tab==='sections') rerender();
-  });
+  return planIsoBulkTopologyForm(doc,data,draft.catalogs?.topology);
 }
 
 function formData(form) {
@@ -103,13 +69,20 @@ function formData(form) {
   ]));
 }
 
-export function bindIsoBulkFixPanel(host,state,rerender,commit) {
-  host.querySelectorAll('[data-iso-bulk-open]').forEach(button=>button.onclick=()=>{
-    const iso=state.iso3d,current=draftFor(iso), tab=button.dataset.isoBulkOpen||current?.tab||'restraints';
+export function openIsoBulkFix(state,tab,row=null,operation=null) {
+    const iso=state.iso3d,current=draftFor(iso);
+    tab=tab||current?.tab||'restraints';
     const draft=current??{...references(iso.doc),forms:{},processValues:{},dirty:{}};
     if (draft.tab!==tab) draft.preview=null;
     draft.tab=tab;
+    if (row) focusIsoBulkFitting(draft,row,operation);
+    else if (tab==='topology' && draft.forms.topology?.focusId) delete draft.forms.topology;
     state.iso3d={...(draft.floating?iso:openIsoDrawer(iso,'solver')),bulkFixDraft:draft};
+}
+
+export function bindIsoBulkFixPanel(host,state,rerender,commit) {
+  host.querySelectorAll('[data-iso-bulk-open]').forEach(button=>button.onclick=()=>{
+    openIsoBulkFix(state,button.dataset.isoBulkOpen);
     rerender();
     host.querySelector('[data-iso-bulk-pin]')?.focus({preventScroll:true});
   });
@@ -118,7 +91,7 @@ export function bindIsoBulkFixPanel(host,state,rerender,commit) {
   const processKey=isoBulkProcessFormKey(form.elements.groupKey?.value,form.elements.caseId?.value);
   const dirtyKey=draft.tab==='process'?processKey:draft.tab;
   const apply=form.querySelector('[data-iso-bulk-apply]');
-  if (draft.tab==='sections') loadSections(state,draft,rerender);
+  loadIsoBulkCatalog(state,draft,rerender);
   host.querySelector('[data-iso-bulk-close]').onclick=()=>{
     state.iso3d={...state.iso3d,bulkFixDraft:null};
     rerender();
@@ -138,10 +111,15 @@ export function bindIsoBulkFixPanel(host,state,rerender,commit) {
     state.iso3d={...iso,camera:{...iso.camera,target:[node.x,node.y,node.z],panX:0,panY:0}};
     rerender();
   });
+  const resetFocus=form.querySelector('[data-iso-bulk-clear-focus]');
+  if (resetFocus) resetFocus.onclick=()=>{
+    delete draft.forms.topology.focusId;
+    draft.preview=null;
+    rerender();
+  };
   host.querySelectorAll('[data-iso-bulk-tab]').forEach(button=>button.onclick=()=>{
     draft.tab=button.dataset.isoBulkTab;
     draft.preview=null;
-    if (draft.tab==='sections') loadSections(state,draft,rerender);
     rerender();
   });
   function record() {
@@ -159,6 +137,11 @@ export function bindIsoBulkFixPanel(host,state,rerender,commit) {
     form.querySelector('[data-iso-bulk-review]').replaceChildren();
   };
   form.onchange=event=>{
+    if (draft.tab==='topology' && event.target.matches('[data-iso-topology-refresh]')) {
+      record();
+      rerender();
+      return;
+    }
     if (!['groupKey','caseId'].includes(event.target.name)) return;
     record();
     draft[event.target.name]=event.target.value;

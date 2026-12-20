@@ -3,12 +3,12 @@ import { resolveSupportSpec, supportGapAttributes } from './isoSupportExchange.j
 import { writeIsoAxes } from './isoUxmlAxes.js';
 import { generatedSupportHost } from './isoGeneratedSupportHost.js';
 import { assertIsoSourceCanRegenerate, reconcileIsoSource } from './isoSourceMap.js';
-import { BORE_TO_STD_SECTION } from './isoUxmlAttrHelper.js';
-import { isoLineNo, isoPieceRating } from './isoDesignations.js';
+import { buildAttrs, inferBore } from './isoUxmlWriteAttributes.js';
+import { isoLineNo } from './isoDesignations.js';
 import { ISO_ELBOW_REPAIR_ATTRIBUTE, ISO_ELBOW_REPAIR_TOLERANCE_MM } from './isoSourceElbowRepair.js';
-const rnd = (v, d = 4) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
-const toC = (f) => (Number.isFinite(Number(f)) ? rnd(((Number(f) - 32) * 5) / 9) : null);
-const toKPa = (m) => (Number.isFinite(Number(m)) ? rnd(Number(m) * 1000) : null);
+import { writeIsoCornerReviews } from './isoCornerReviewExchange.js';
+import { writeIsoOutletAttachments,writeIsoTeeAssemblies } from './isoUxmlBranchWrite.js';
+import { writeIsoSourceBranchCatalog } from './isoSourceBranchCatalog.js';
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (v) => { const L = Math.hypot(...v) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
@@ -25,76 +25,10 @@ const SEG_KIND = Object.freeze({
   TEE: ['TEE_MAIN_RUN', 'TEE_RUN_IN', 'TEE_RUN_OUT'],
 });
 
-function inferBore(odMm) {
-  if (!(odMm > 0)) return 200;
-  let best = 200, diff = Infinity;
-  for (const [b, [od]] of Object.entries(BORE_TO_STD_SECTION)) {
-    const d = Math.abs(od - odMm);
-    if (d < diff) { diff = d; best = Number(b); }
-  }
-  return diff < 6 ? best : Math.round(odMm * 0.9);
-}
-
-function buildAttrs(seg, bore, lineRef) {
-  const m = seg.meta ?? {};
-  const od = Number(seg.diameter ?? m.od_mm ?? 0) || null;
-  const wall = Number(seg.thickness ?? m.wall_mm ?? 0) || null;
-  const mat = seg.material || 'Carbon Steel';
-  const raw = {
-    SIZE: String(bore),
-    ...(m.sectionUnavailable ? {'WALL-SPEC-UNAVAILABLE': true} : {}),
-    ...(m.schedule ? { SCHEDULE: String(m.schedule) } : {}),
-    ...(isoPieceRating(seg) ? { RATING: String(isoPieceRating(seg)) } : {}),
-    ...(m.lineNo ? { 'PIPETOOLS-LINE-NO': m.lineNo } : {}),
-    MATERIAL: m.materialBasis==='user' ? mat : m.rawMaterial ?? (/stainless/i.test(mat) ? 'SS304' : 'A106-B'),
-    ...(m.materialBasis==='user' ? { 'PIPETOOLS-MATERIAL-NAME':mat } : {}),
-    ...(m.tOperate != null ? { 'TEMPERATURE-1': toC(m.tOperate) } : {}),
-    ...(m.tInstall != null ? { 'INSTALLATION-TEMPERATURE': toC(m.tInstall) } : {}),
-    ...(m.internalMPa != null ? { 'PRESSURE-1': toKPa(m.internalMPa) } : {}),
-    ...(m.externalMPa != null ? { 'EXTERNAL-PRESSURE': toKPa(m.externalMPa) } : {}),
-    ...(m.allowableMPa != null ? { 'ALLOWABLE-STRESS': toKPa(m.allowableMPa) } : {}),
-    ...(m.source?{'PRESSURE-DESIGN-SOURCE':m.source}:{}),
-    ...(m.axialBasis ? { 'PRESSURE-AXIAL-BASIS': String(m.axialBasis) } : {}),
-    ...(m.corrosionMm != null ? { 'CORROSION-ALLOWANCE': m.corrosionMm } : {}),
-    ...(m.millTolerance != null ? { 'MILL-TOLERANCE': m.millTolerance } : {}),
-    ...(m.qualityFactor != null ? { 'QUALITY-FACTOR': m.qualityFactor } : {}),
-    ...(m.weldStrengthFactor != null ? { 'WELD-STRENGTH-FACTOR': m.weldStrengthFactor } : {}),
-    ...(m.coefficientY != null ? { 'COEFFICIENT-Y': m.coefficientY } : {}),
-    ...(m.insulationMm != null ? { 'INSULATION-THICKNESS': m.insulationMm } : {}),
-    ...(m.insulationDensityKgM3 != null ? { 'INSULATION-DENSITY-KG-M3': m.insulationDensityKgM3 } : {}),
-    ...(m.fluidDensityKgM3 != null ? { 'FLUID-DENSITY-KG-M3': m.fluidDensityKgM3 } : {}),
-    ...(m.densityKgM3 != null ? { 'MATERIAL-DENSITY-KG-M3': m.densityKgM3 } : {}),
-    ...(m.massKgPerM != null ? { catalogueWeightKgPerM: m.massKgPerM } : {}),
-    ...(m.catalogRowId ? { 'CATALOGUE-RECORD-ID': String(m.catalogRowId) } : {}),
-    ...(seg.type==='REDUCER' && m.eccentricFlatSide ? { 'PIPETOOLS-ECCENTRIC-FLAT':m.eccentricFlatSide } : {}),
-    ...(Number.isFinite(m.massKg ?? m.weightKg) ? { 'PIPETOOLS-COMPONENT-MASS-KG':m.massKg ?? m.weightKg } : {}),
-    ...(m.massSource==='manual' ? { 'PIPETOOLS-MANUAL-MASS':'true' } : {}),
-    ...(Number.isFinite(m.faceToFaceMm) ? { 'PIPETOOLS-INSTALLED-LENGTH-MM':m.faceToFaceMm } : {}),
-    ...(m.installedLengthSource==='manual' ? { 'PIPETOOLS-MANUAL-LENGTH':'true' } : {}),
-    ...(m.sectionBasis ? { 'PIPETOOLS-SECTION-BASIS': m.sectionBasis } : {}),
-    ...(m.materialBasis ? { 'PIPETOOLS-MATERIAL-BASIS': m.materialBasis } : {}),
-    ...(m.allowableBasis ? { 'PIPETOOLS-ALLOWABLE-BASIS': m.allowableBasis } : {}),
-    ...(m.service ? { SERVICE: String(m.service) } : {}),
-    ...(m.rigid === true ? { RIGID: true } : {}),
-    ...(seg.type==='RIGID' && m.customRigidName ? { 'PIPETOOLS-CUSTOM-RIGID-NAME':m.customRigidName } : {}),
-    'PIPELINE-REFERENCE': lineRef,
-    SOURCE: 'pipetools-iso3d',
-  };
-  return {
-    raw,
-    norm: { type: seg.type, subtype: String(m.subtype ?? ''), nps: String(bore), dn: '', schedule: String(m.schedule ?? ''), classRating: String(isoPieceRating(seg)), facing: '', endType: '', supportKind: '' },
-    derived: {
-      bore, outletBore: m.outletOdMm ? inferBore(m.outletOdMm) : null, branchBore: null, sourceAnchorRolesExplicit: true,
-      engineeringGeometry: { ...(od ? { odMm: od } : {}), ...(wall ? { wallThicknessMm: wall } : {}), ...(m.outletOdMm ? { reducerSmallOdMm: m.outletOdMm } : {}), ...(m.outletWallMm ? { reducerSmallWallThicknessMm: m.outletWallMm } : {}) },
-      engineeringAttributes: { ...raw },
-      dimensions: { ...(od ? { odMm: od } : {}), ...(wall ? { wallMm: wall, wallThicknessMm: wall } : {}), ...(od && wall ? { boreMm: rnd(od - 2 * wall, 2) } : {}), ...(m.densityKgM3 ? { materialDensityKgM3: m.densityKgM3 } : {}) },
-    },
-  };
-}
-
 /** Convert 3D Iso sketch doc into canonical WT01_C2 piping-adapter/v1 AdapterGraph. */
 export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString() } = {}) {
-  return writeIsoAxes(buildAdapterGraph(doc, now), doc?.sourceMap?.graph);
+  const graph=writeIsoSourceBranchCatalog(doc,buildAdapterGraph(doc,now));
+  return writeIsoCornerReviews(doc,writeIsoAxes(graph,doc?.sourceMap?.graph));
 }
 
 function buildAdapterGraph(doc, now) {
@@ -137,8 +71,11 @@ function buildAdapterGraph(doc, now) {
   }
 
   const components = [], anchors = [], ports = [], segments = [], supports = [];
-
+  const records={components,anchors,ports,segments}, branchOptions={attrs:buildAttrs,boreFor:inferBore};
+  const grouped=writeIsoTeeAssemblies(workSegs,workNodes,records,branchOptions);
+  writeIsoOutletAttachments(doc,workSegs,workNodes,records,branchOptions);
   workSegs.forEach((s) => {
+    if (grouped.has(s.id)) return;
     const lineRef = isoLineNo(s) || defaultLineRef;
     const cid = String(s.id), bore = inferBore(s.diameter ?? nMap.get(s.startNodeId)?.diameter);
     const a1 = `${cid}:a1`, a2 = `${cid}:a2`, [segType, r1, r2] = SEG_KIND[s.type] ?? SEG_KIND.PIPE;

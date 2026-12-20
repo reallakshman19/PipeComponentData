@@ -58,7 +58,7 @@ export function resolveElbowRadiusMm(seg, { ratioD = 1.5, pipeRows = [] } = {}) 
 }
 
 /** Automatically carve a true circular-arc 1.5D/1.0D ELBOW at cornerNodeId when legs permit. */
-export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows = [], atomic = false } = {}) {
+export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows = [], atomic = false, radiusMm } = {}) {
   const corner = doc.nodes.find((n) => n.id === cornerNodeId);
   if (!unrestrained(corner)) return { ok: false, skipped: true, reason: 'Corner restrained or missing.', doc };
   const inc = doc.segments.filter((s) => s.startNodeId === cornerNodeId || s.endNodeId === cornerNodeId);
@@ -80,7 +80,7 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
     return { ok: false, skipped: true, reason: 'Legs collinear or reversed (<5 deg turn).', doc };
   }
 
-  const R = resolveElbowRadiusMm(segA, { ratioD, pipeRows });
+  const R = radiusMm ?? resolveElbowRadiusMm(segA, { ratioD, pipeRows });
   const tDist = R * Math.tan(theta / 2);
   if (La <= tDist + 2 || Lb <= tDist + 2) {
     return { ok: false, skipped: true, reason: `Leg shorter than ${ratioD}D tangent (${Math.round(tDist)} mm).`, doc };

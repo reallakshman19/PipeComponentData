@@ -2,6 +2,7 @@ import { isRigidIsoSegment } from './isoGeometryActions.js';
 import { fitIsoTeeAtNode, isIsoNodeUnrestrained } from './isoFittingFitters.js';
 import { insertInlineComponent, isoComponentSection } from './isoRouteEdits.js';
 import { axisVector, extricateRouteFromNode, pushIsoHistory } from './isoRouteModel.js';
+import { isoTeeSizeRow } from './isoTeeAssembly.js';
 
 const blocked=error=>({ok:false,error});
 const xyz=node=>[node.x,node.y,node.z];
@@ -57,9 +58,8 @@ export function planIsoTeeBranch(doc,{nodeId,branchAxis,branchLength,row},{pipeR
   if (!row) return blocked('Choose a tee from PipeSpec to preview the three cut-back lengths.');
   const routed=extricateRouteFromNode(doc,{fromNodeId:nodeId,axis:branchAxis,lengthMm:length,type:'PIPE'});
   const pipeId=routed.selectedSegmentId;
-  const [largeNps,smallNps]=String(row.nps ?? '').split(/[x×]/i).map(part=>part.trim());
-  const sizeRow=smallNps?{...row,largeNps:row.largeNps ?? largeNps,smallNps:row.smallNps ?? smallNps}:row;
-  const result=fitIsoTeeAtNode(routed,nodeId,sizeRow,{pipeRows});
+  const sizeRow=isoTeeSizeRow(row);
+  const result=fitIsoTeeAtNode(routed,nodeId,sizeRow,{pipeRows,newBranchId:pipeId});
   if (!result.ok) return result;
   const {segments}=result.doc, branchTee=segments.find(seg=>result.fittedSegmentIds.includes(seg.id) && seg.meta?.teeRole==='branch');
   const runTee=segments.find(seg=>result.fittedSegmentIds.includes(seg.id) && seg.meta?.teeRole==='run');
@@ -75,7 +75,8 @@ export function planIsoTeeBranch(doc,{nodeId,branchAxis,branchLength,row},{pipeR
   const different=pipe.diameter!==branchTee.diameter || pipe.thickness!==branchTee.thickness;
   const branchPipe=different ? isoComponentSection(pipe,'PIPE') : pipe;
   const od=branchTee.diameter, wall=branchTee.thickness;
-  const updated={...branchPipe,diameter:od,thickness:wall,meta:{...branchPipe.meta,od_mm:od,wall_mm:wall,pipe:{od_mm:od,wall_mm:wall}}};
+  const updated={...branchPipe,diameter:od,thickness:wall,meta:{...branchPipe.meta,od_mm:od,wall_mm:wall,pipe:{od_mm:od,wall_mm:wall},
+    schedule:branchTee.meta.schedule??branchPipe.meta?.schedule}};
   return {...result,branchPipeId:pipeId,runCutMm:runTee.meta.c2eMm,branchCutMm:branchTee.meta.c2eMm,
     branchRemainderMm:length-branchTee.meta.c2eMm,doc:{...result.doc,history:pushIsoHistory(doc).history,
       activeNodeId:routed.activeNodeId,segments:segments.map(seg=>seg.id===pipeId?updated:seg)}};

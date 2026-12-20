@@ -2,6 +2,7 @@
 
 import { readIsoAxes } from './isoUxmlAxes.js';
 import { buildExternalUxmlDoc } from './isoUxmlExternalAdapter.js';
+import { restoreIsoCornerReviews } from './isoCornerReviewExchange.js';
 
 const SCHEMA_VERSION = 'uxml-topology-v1';
 const PROFILE = 'UXML-TOPOLOGY-FULL';
@@ -92,7 +93,7 @@ export function fromIsoUxmlXml(xmlText) {
   if (!isNative) {
     const doc = buildExternalUxmlDoc(g, { scale, readPt, maxSeqFrom, schemaName: ISO_SOURCE, axesStated:axes.stated });
     if (axes.warning) (doc.importWarnings ??= []).unshift(axes.warning);
-    return doc;
+    return restoreIsoCornerReviews(doc,g);
   }
   const compById = new Map((g.components ?? []).map((c) => [c.id, c]));
   const supByAnchor = new Map((g.supports ?? []).map((s) => [s.supportAnchorId, s]));

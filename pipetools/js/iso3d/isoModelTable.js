@@ -1,15 +1,14 @@
+import { rowHit,tableAction } from './isoModelTableActions.js';
+import { selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { beginDraft, beginFillDown, beginTablePropertyEdit, bindTableSubmit, currentSelection, draftIsCurrent, syncEditor } from './isoModelTableDraft.js';
-import { computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
-import { isRigidIsoSegment } from '../../../src/iso3d/isoGeometryActions.js';
 import { hasDesktopHud } from './isoDesktopHud.js';
-import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
-import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
-import { openIsoDrawer } from './isoPresentation.js';
 import { isoModelTableRows } from './isoModelTableRows.js';
 import { filteredTableRows, revealTableSelection, tableViewHtml } from './isoModelTableView.js';
 import { refreshIsoSavedFields } from './isoSavedFields.js';
 import { bindSourceRestForm,restoreSourceRestForm,sourceRestAction } from './isoSourceRestTable.js';
 import { bindIsoBulkTableLinks } from './isoBulkFixViews.js';
+import { openIsoBulkFix } from './isoBulkFixPanel.js';
+import { isoFittingRows,isIsoFittingSelected } from '../../../src/iso3d/isoFittingRows.js';
 
 const byPane = new WeakMap();
 const pane = host => host.querySelector('[data-iso-model-table]');
@@ -24,41 +23,6 @@ function stateFor(panel) {
 }
 
 export const isIsoModelTableOpen = host => stateFor(pane(host)).open;
-const isHardware = seg=>['VALVE','FLANGE','REDUCER'].includes(seg.type) && !seg.meta?.terminalKind;
-
-function rowHit(row, view) {
-  if (row?.seg) return { kind:'segment',seg:row.seg,t:.5 };
-  if (row?.node) return { kind:view==='restraints'?'support':'node',node:row.node };
-  return null;
-}
-
-function tableAction(host,state,ui,row,action) {
-  const hit=rowHit(row,ui.view);
-  if (!hit) return;
-  const { iso3d:iso }=state;
-  if (action==='show') {
-    const source=iso.overlay.nts ? computeNtsNodePositions(iso.doc) : iso.doc.nodes;
-    const ids=hit.seg ? [hit.seg.startNodeId,hit.seg.endNodeId] : [hit.node.id];
-    const points=source.filter(node=>ids.includes(node.id));
-    if (!points.length) return;
-    const target=['x','y','z'].map(axis=>points.reduce((sum,n)=>sum+n[axis],0)/points.length);
-    ui.full=false;
-    if (!hasDesktopHud()) ui.open=false;
-    state.iso3d={...selectIsoCanvasTarget(iso,hit),camera:{...iso.camera,target,panX:0,panY:0}};
-    return;
-  }
-  let command=action;
-  if (action==='geometry') command=hit.seg ?
-    isHardware(hit.seg)?'hardware':isRigidIsoSegment(hit.seg)||hit.seg.meta?.arc?'geometry':'length':
-    hit.kind==='support'?'editSupport':'node';
-  if (command==='spec' || !hasDesktopHud()) ui.open=false;
-  ui.full=false;
-  const viewport=getIsoCanvasViewport(host.querySelector('#iso3d-canvas-host'));
-  const next=applyIsoCanvasAction(iso,hit,command,viewport);
-  if (command==='editSupport' && row.status==='Stiffness unset') next.gestureDraft=null;
-  state.iso3d=command==='editSupport' && row.status==='Stiffness unset' ? openIsoDrawer(next,'support') : next;
-  if (state.iso3d.activeDrawer==='spec' && command==='geometry') ui.open=false;
-}
 
 export function renderIsoModelTable(host,state,commit,refresh) {
   const panel=pane(host), ui=stateFor(panel), iso=state.iso3d, doc=iso.doc;
@@ -91,7 +55,10 @@ export function renderIsoModelTable(host,state,commit,refresh) {
     rerender();
   };
   host.querySelectorAll('[data-iso-edit-in-table]').forEach(button=>button.onclick=()=>editInTable(button.dataset.isoEditInTable));
-  bindIsoBulkTableLinks(host,ui,rerender);
+  bindIsoBulkTableLinks(host,ui,rerender,id=>{
+    const row=isoFittingRows(state.iso3d.doc).find(item=>item.id===id || item.node?.id===id), hit=rowHit(row,'fittings');
+    if (hit) state.iso3d=selectIsoCanvasTarget(state.iso3d,hit);
+  });
   tableButton.onclick=()=>{
     ui.open=!ui.open;
     if (!ui.open) { ui.draft=null; ui.sourceRest=null; }
@@ -105,11 +72,11 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   if (!ui.open) return;
 
   const projected=isoModelTableRows(iso);
-  if (movedSelection && !ui.sourceRest && doc.selectedSegmentId) ui.view='pieces';
-  if (movedSelection && !ui.sourceRest && doc.selectedNodeId && !(ui.view==='restraints' && projected.restraints.some(r=>r.node?.id===selection))) ui.view='nodes';
+  if (ui.view!=='fittings' && movedSelection && !ui.sourceRest && doc.selectedSegmentId) ui.view='pieces';
+  if (ui.view!=='fittings' && movedSelection && !ui.sourceRest && doc.selectedNodeId && !(ui.view==='restraints' && projected.restraints.some(r=>r.node?.id===selection))) ui.view='nodes';
   const rows=projected[ui.view];
   const lookup=id=>rows.find(row=>row.id===id);
-  const selected=()=>rows.find(row=>row.id===selection || row.node?.id===selection);
+  const selected=()=>rows.find(row=>isIsoFittingSelected(row,selection));
   const grid=panel.querySelector('[data-iso-table-grid]');
   const scroll=grid?{top:grid.scrollTop,left:grid.scrollLeft}:ui.scroll;
   const focus=document.activeElement;
@@ -136,6 +103,11 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   panel.onclick=event=>{
     const button=event.target.closest('button'), row=lookup(event.target.closest('[data-iso-table-row]')?.dataset.isoTableRow);
     const d=button?.dataset ?? {};
+    if (d.isoFitOpen && state.iso3d.editMode) {
+      const fitting=lookup(d.isoFittingTarget);
+      if (fitting) { ui.open=false; openIsoBulkFix(state,'topology',fitting,d.isoFitOpen); rerender(); }
+      return;
+    }
     if (sourceRestAction(state,ui,button,row,rerender)) return;
     if (Object.hasOwn(d,'isoTableClose')) { ui.open=false; ui.draft=null; ui.sourceRest=null; rerender(); return keepCanvas(host,'[data-iso-table-toggle]'); }
     if (Object.hasOwn(d,'isoTableExpand')) ui.full=!ui.full;
@@ -190,6 +162,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
       ui[target.matches('[data-iso-table-line]')?'line':'type']=target.value;
       if (ui.draft?.fill) ui.draft=null;
     } else if (target.matches('[data-iso-table-rest-status]')) ui.restStatus=target.value;
+    else if (['fitLine','fitType','fitStatus'].includes(target.dataset.isoFittingFilter)) ui[target.dataset.isoFittingFilter]=target.value;
     else return;
     rerender();
   };

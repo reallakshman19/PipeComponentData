@@ -11,7 +11,7 @@ const coords = a => Array.isArray(a.point) ? a.point : [a.point?.x, a.point?.y, 
 const close = (a, b) => Math.hypot(...a.map((v,i) => v-b[i])) <= 0.01;
 const byId = items => new Map(items.map(x => [x.id,x]));
 const nodeData = n => {
-  const { nodeName, ...meta } = n.meta ?? {};
+  const { nodeName, isoCornerDecision, sourceBranchCatalog, ...meta } = n.meta ?? {};
   return { restraint:n.restraint, meta };
 };
 const sets = items => new Set(items.map(x=>x.id));

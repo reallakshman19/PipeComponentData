@@ -13,8 +13,11 @@ export function renderIsoTopologyAudit(iso,topo) {
   const values={elbows:ISO_ELBOW_REPAIR_TOLERANCE_MM,...doc.topologyTolerances,...preview?.values};
   return `<div class="iso-edit-sec" data-iso-topology-audit><div class="iso-head-actions"><strong>Topology Audit</strong>
     <button type="button" class="iso-mini-btn" data-iso-bulk-open="topology">Preview bulk fixes</button></div>
-    ${topo.issues.length ? `<div class="iso-warn-box">${topo.issues.map(i=>`<div>• [${esc(i.code)}] ${esc(i.message)}</div>`).join('')}</div>`
+    ${topo.issues.length ? `<div class="iso-warn-box">${topo.issues.map(i=>`<div>• [${esc(i.code)}] ${esc(i.message)}
+      ${i.code==='MISSING_ELBOW'?`<button type="button" class="iso-mini-btn" data-iso-bulk-table="fittings" data-record="${esc(i.nodeId)}">Review ${esc(i.nodeId)}</button>`:''}</div>`).join('')}</div>`
       : '<div class="iso-pill is-ok">Clean connected topology (0 issues)</div>'}
+    ${topo.keptCorners?.map(row=>`<div>${esc(row.nodeId)} · Kept as drawn <button type="button" class="iso-mini-btn"
+       data-iso-bulk-table="fittings" data-record="${esc(row.nodeId)}">Review ${esc(row.nodeId)}</button></div>`).join('')??''}
     ${fields.map(key=>`<div class="iso-form-grid">
       <label>${key==='elbows'?'Elbow':'Connection'} tolerance (mm)<input type="number" min="0" max="500" step="any" inputmode="decimal" value="${esc(values[key])}" data-iso-topology-tolerance="${key}" ${editMode?'':'disabled'}></label>
       <button type="button" class="iso-mini-btn" data-iso-topology-preview="${key}" ${editMode?'':'disabled'}>${label[key]}</button></div>`).join('')}

@@ -1,0 +1,33 @@
+import { tableText as esc } from './isoModelTableRows.js';
+
+export const isoFittingColumns=[
+  ['location','Location'],['status','Review'],['type','Family'],['subtype','Subtype'],['line','Line No'],
+  ['run','Run OD × wall (mm)'],['branch','Branch OD × wall (mm)'],['basis','Geometry basis'],
+];
+
+const labels={source:'Preview repair',corner:'Keep as drawn',reopen:'Reopen review',branch:'Fit branch',bindBranch:'Match PipeSpec'};
+const operation={source:'elbows',corner:'keep',reopen:'reopen',branch:'branches',bindBranch:'branches'};
+
+export function renderFittingTableActions(row) {
+  return `<td data-field="status" class="iso-table-fitting-status"><strong>${esc(row.status)}</strong>
+    ${row.detail?`<small title="${esc(row.detail)}">${esc(row.detail)}</small>`:''}</td>`;
+}
+
+export function fittingTableCommands(row) {
+  if (!row?.action) return '';
+  const open=(action,label)=>`<button type="button" class="iso-mini-btn" data-iso-fit-open="${action}"
+    data-iso-fitting-target="${esc(row.id)}">${label}</button>`;
+  return open(operation[row.action],labels[row.action])+(row.action==='corner'?open('elbows','Preview elbow'):'')+
+    (row.reviewable?open('keep','Keep as drawn'):'');
+}
+
+export function renderFittingTableFilters(rows,ui) {
+  return [['fitLine','Line No','All lines',rows.flatMap(row=>row.lines)],['fitType','Type','All types',rows.map(row=>row.type)],
+    ['fitStatus','Review status','All statuses',rows.map(row=>row.status)]].map(([key,label,all,values])=>
+    `<select data-iso-fitting-filter="${key}" aria-label="${label}">
+    <option value="">${all}</option>${[...new Set(values)].sort().map(value=>
+      `<option value="${esc(value)}" ${ui[key]===value?'selected':''}>${esc(value)}</option>`).join('')}</select>`).join('');
+}
+
+export const matchIsoFittingFilters = (ui,row) => (!ui.fitLine || row.lines.includes(ui.fitLine)) &&
+  (!ui.fitType || row.type===ui.fitType) && (!ui.fitStatus || row.status===ui.fitStatus);

@@ -3,6 +3,7 @@ import { importIsoSourceSupports } from './isoSourceSupportHost.js';
 import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
 import { fitImportedIsoElbow, ISO_ELBOW_REPAIR_ATTRIBUTE } from './isoSourceElbowRepair.js';
+import { importIsoOutletAttachments, importIsoTeeAssembly } from './isoUxmlBranchRead.js';
 import {
   computeElbowArcMeta,
   extractExternalProcessMeta,
@@ -41,6 +42,12 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
   };
   const segments = [];
   const pendingOlets = [];
+  const teeParts=new Map(), teed=new Set();
+  for (const part of g.segments??[]) {
+    if (!String(part.type).startsWith('TEE_')) continue;
+    if (!teeParts.has(part.componentId)) teeParts.set(part.componentId,[]);
+    teeParts.get(part.componentId).push(part);
+  }
   let sIdx = 1;
   const pushSeg = (startNodeId, endNodeId, type, od, wall, mat, meta) => {
     if (!startNodeId || !endNodeId || startNodeId === endNodeId) return;
@@ -61,22 +68,13 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
       ...(type === 'VALVE' || type === 'FLANGE' || type === 'GASKET' ? { rigid: true } : {}),
       ...(c.id ? { sourceComponentId: c.id, sourceSegmentId: s.id, sourceLineRef: c.pipelineRef } : {}),
     };
-    if (type === 'TEE' && Array.isArray(c.anchorIds) && c.anchorIds.length >= 3) {
-      const roleMap = new Map(c.anchorIds.map((aid) => [String(anchorById.get(aid)?.role ?? '').toUpperCase(), aid]));
-      const cpId = roleMap.get('CP');
-      const cpNodeId = ensureNodeForAnchor(cpId);
-      if (cpNodeId) {
-        const cpNode = nodes.find((n) => n.id === cpNodeId);
-        if (cpNode) cpNode.meta = { ...cpNode.meta, fittingKind: 'WELDING_TEE', teeComponentId: c.id };
-        const ep1Node = ensureNodeForAnchor(roleMap.get('EP1') ?? s.startAnchorId);
-        const ep2Node = ensureNodeForAnchor(roleMap.get('EP2') ?? s.endAnchorId);
-        const bpNode = ensureNodeForAnchor(roleMap.get('BP'));
-        const eng = c.derived?.engineeringGeometry ?? {};
-        pushSeg(ep1Node, cpNodeId, 'TEE', od, wall, material, { ...baseMeta, rigid: true });
-        pushSeg(cpNodeId, ep2Node, 'TEE', od, wall, material, { ...baseMeta, rigid: true });
-        if (bpNode) pushSeg(cpNodeId, bpNode, 'TEE', eng.branchOdMm ?? od, eng.branchWallThicknessMm ?? wall, material, { ...baseMeta, rigid: true });
-        continue;
-      }
+    if (type==='TEE' && c.id) {
+      if (teed.has(c.id)) continue;
+      const sourceParts=teeParts.get(c.id)??[], main=sourceParts.find(part=>part.type==='TEE_MAIN_RUN');
+      const explicit=(c.anchorIds??[]).map(id=>anchorById.get(id)?.role);
+      if (main && main!==s && ['CP','EP1','EP2','BP'].every(role=>explicit.includes(role))) continue;
+      if (importIsoTeeAssembly({component:c,source:s,sourceParts,anchorById,ensureNode:ensureNodeForAnchor,
+        nodes,pushSeg,od,wall,material,baseMeta,units})) { teed.add(c.id); continue; }
     }
     const startNodeId = ensureNodeForAnchor(s.startAnchorId);
     const endNodeId = ensureNodeForAnchor(s.endAnchorId);
@@ -113,12 +111,22 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const split = splitClosestSegmentAtPoint(doc, hostPt, 20);
     if (split) {
       doc = split.doc;
-      doc.nodes = doc.nodes.map((n) => (n.id === split.nodeId ? { ...n, meta: { ...n.meta, fittingKind: 'OLET' } } : n));
+      doc.nodes = doc.nodes.map((n) => (n.id === split.nodeId ? { ...n, meta: { ...n.meta, fittingKind: 'OLET',
+        outletSourceComponentId:ol.c.id } } : n));
       if (split.nodeId !== ol.oletStartNodeId) {
         doc.segments.push({ id: `S${doc.nextSegSeq++}`, startNodeId: split.nodeId, endNodeId: ol.oletStartNodeId, type: 'OLET', diameter: ol.od, thickness: ol.wall, material: ol.material, meta: { ...ol.meta, rigid: true } });
       }
     }
   }
+  const outletNodes=new Map();
+  for (const a of g.anchors??[]) {
+    if (a.role!=='OLET_HEADER_TAP' || !compById.get(a.componentId)?.derived?.pipeToolsOutletAttachment) continue;
+    const pt=readPt(a.point??a.coords,scale);
+    const generatedId=a.meta?.isoEditorNodeId;
+    const node=pt&&coordBuckets.get(generatedId?'editor:'+generatedId+':'+ptKey(pt):ptKey(pt));
+    if (node && dist3([node.x,node.y,node.z],pt)<=.002) outletNodes.set(a.id,node.id);
+  }
+  doc=importIsoOutletAttachments(doc,g,id=>outletNodes.get(id));
 
   doc = importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale, axesStated });
   for (const elb of g.components ?? []) {

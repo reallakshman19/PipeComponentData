@@ -27,6 +27,7 @@ import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayRe
 import { bindIsoInspectorLayout } from './isoInspectorLayout.js';
 import { shellSkeletonHtml } from './isoWorkbenchShell.js';
 import { bindIsoBulkFixPanel, renderIsoBulkPopup, syncIsoBulkPopup } from './isoBulkFixPanel.js';
+import { changesOnlyIsoFittingReview } from '../../../src/iso3d/isoFittingReviewPlan.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function disposeIso3d(state) {
@@ -66,7 +67,8 @@ export function renderIso3dStrip(host, state, actions) {
 
 function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false, keepRouting = false } = {}) {
   const nextDoc = normalizeIsoSelection(doc);
-  invalidateIsoResults(state);
+  const reviewOnly=state.iso3d.job?.status!=='RUNNING' && changesOnlyIsoFittingReview(state.iso3d.doc,nextDoc);
+  if (!reviewOnly) invalidateIsoResults(state);
   const iso = state.iso3d;
   state.iso3d = {
     ...clearIsoCanvasAction(iso),
@@ -76,16 +78,14 @@ function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false,
     gestureSupport:iso.gestureSupport?.id === nextDoc.selectedNodeId ? iso.gestureSupport : null,
     bubbleHandleHidden:iso.activeDrawer==='support' && Boolean(nextDoc.selectedNodeId),
     reroutePreview: null,
-    livePreview: null,
     caseProfileDraft:null,
-    job: iso.job?.status === 'DONE' ? { ...iso.job, status: 'STALE' } : iso.job,
     ...(addedComponent && !iso.activeDrawer && !iso.sidePanelHidden ? { lastDrawerTab:'spec' } : {}),
     ...(keepRouting ? { toolMode:'DRAW',drawToolArmed:true,drawType:'PIPE',extendNodeId:nextDoc.activeNodeId } : {}),
   };
   if (keepRouting) state.iso3d.dragPreview = previewRangeInput(state.iso3d);
   actions.updateIso3dSession?.();
   actions.rerender?.(true);
-  scheduleIsoLivePreview(state, nextDoc, () => actions.rerender?.(true));
+  if (!reviewOnly) scheduleIsoLivePreview(state, nextDoc, () => actions.rerender?.(true));
 }
 
 function drawerHtml(iso) {

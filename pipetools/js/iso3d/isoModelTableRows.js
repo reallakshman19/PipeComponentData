@@ -8,6 +8,7 @@ import { isoNodeName, isoPieceRating } from '../../../src/iso3d/isoDesignations.
 import { resolveIsoScreeningSc } from '../../../src/iso3d/isoCaseAllowables.js';
 import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
 import { describeSourceRestMapping } from '../../../src/iso3d/isoSourceRestMapping.js';
+import { isoFittingRows } from '../../../src/iso3d/isoFittingRows.js';
 
 export const tableText = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const numeric = new Intl.NumberFormat('en',{ maximumFractionDigits:3,useGrouping:false });
@@ -93,5 +94,5 @@ export function isoModelTableRows(iso) {
       frame:supportFrame(rows),direction:row?.direction,way:supportWay(rows),stiffness:row?.stiffness,
       friction:row?.frictionCoefficient,status:issue,mapping,needsMapping:true });
   }
-  return { pieces,nodes:nodeRows,restraints };
+  return { pieces,nodes:nodeRows,restraints,fittings:isoFittingRows(doc) };
 }

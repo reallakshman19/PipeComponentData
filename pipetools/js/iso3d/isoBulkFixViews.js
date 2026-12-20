@@ -87,15 +87,15 @@ export function renderIsoBulkFields(iso,draft) {
   if (draft.tab==='process') return processFields(iso,draft);
   const data=draft.forms?.[draft.tab]??{};
   if (draft.tab==='restraints') return restFields(iso,data);
-  if (draft.tab==='sections') return sectionFields(iso,data,draft.catalog);
-  return renderIsoBulkTopologyFields(iso,data);
+  if (draft.tab==='sections') return sectionFields(iso,data,draft.catalogs?.sections);
+  return renderIsoBulkTopologyFields(iso,data,draft.catalogs?.topology);
 }
 
 export function renderIsoBulkPreview(preview,tab) {
   if (!preview) return '';
   const {plan,remaining}=preview;
   const fields=new Map(isoBulkProcessFields.map(field=>[field.name,field]));
-  const tableLink=tab==='restraints'?'restraints':tab==='process'?'process':tab==='sections'?'section':'';
+  const tableLink=tab==='restraints'?'restraints':tab==='process'?'process':tab==='sections'?'section':'fittings';
   function item({id,detail,fields:changes}) {
     const group=tab==='sections' && id.endsWith(':SUPPORT')?'restraints':tableLink;
     return `<li>${group?`<button type="button" class="iso-table-link" data-iso-bulk-table="${group}" data-record="${esc(id)}">${esc(id)}</button>`:
@@ -112,11 +112,13 @@ export function renderIsoBulkPreview(preview,tab) {
   </section>`;
 }
 
-export function bindIsoBulkTableLinks(host,ui,rerender) {
+export function bindIsoBulkTableLinks(host,ui,rerender,selectFitting) {
   host.querySelectorAll('[data-iso-bulk-table]').forEach(button=>button.onclick=()=>{
     const {isoBulkTable:group,record}=button.dataset;
-    Object.assign(ui,{open:true,full:false,view:group==='restraints'?'restraints':'pieces',
-      ...(group==='restraints'?{}:{group}),query:record,line:'',type:'',restStatus:'',draft:null,sourceRest:null,reveal:true});
+    Object.assign(ui,{open:true,full:false,view:['restraints','fittings'].includes(group)?group:'pieces',
+      ...(['process','section'].includes(group)?{group}:{}),query:record,line:'',type:'',restStatus:'',draft:null,sourceRest:null,reveal:true,
+      fitLine:'',fitType:'',fitStatus:''});
+    if (group==='fittings') selectFitting(record);
     ui.marked.clear();
     rerender();
   });

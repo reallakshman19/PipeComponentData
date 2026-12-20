@@ -7,9 +7,14 @@ import { isoVerticalSupport } from './isoVerticalSupport.js';
 import { isoSupportIssues } from './isoSupportIssues.js';
 import { isoSupportStability } from './isoSupportStability.js';
 import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
+import { describeIsoOutletAttachment } from './isoOutletFitting.js';
 
-function geometryNodeMeta(node) {
-  const meta = structuredClone(node.meta ?? {});
+function geometryNodeMeta(node,doc) {
+  const {isoCornerDecision,sourceBranchCatalog,...physical}=node.meta??{};
+  const meta = structuredClone(physical);
+  if (meta.branchFitting?.massKg!=null && describeIsoOutletAttachment(doc,node)) {
+    meta.massKg=(meta.massKg??0)+meta.branchFitting.massKg;
+  }
   if (isoVerticalSupport(meta.isoSupport?.preset)?.liftOff) {
     // Older saved sketches used a down-facing solver normal for a rest.
     for (const c of meta.contacts ?? []) if (c.id === `${node.id}:rest` && c.axis === 'z') c.sign = 1;
@@ -25,7 +30,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     y: n.y,
     z: n.z,
     ...(n.restraint && n.restraint !== 'FREE' ? { restraint: n.restraint } : {}),
-    meta: geometryNodeMeta(n),
+    meta: geometryNodeMeta(n,doc),
   }));
 
   const segments = (doc?.segments ?? []).map((s) => {
@@ -150,8 +155,10 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
     blockers.push('Response spectrum requires at least 2 [T, Sa] spectrum points.');
   }
 
-  const missingElbows = validateIsoTopology(doc).issues.filter(issue => issue.code === 'MISSING_ELBOW');
-  const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)), ...missingElbows.map(issue => issue.message)];
+  const audit=validateIsoTopology(doc);
+  const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)),
+    ...audit.issues.filter(issue=>issue.code==='MISSING_ELBOW').map(issue=>issue.message),
+    ...audit.keptCorners.map(({nodeId,note})=>`${nodeId}: Corner kept as drawn. Local fitting stress is unassessed.${note?' '+note:''}`)];
   const assumedAllowable = geometry.segments.filter(s=>s.meta.allowableBasis==='preliminary' && s.meta.allowableMPa > 0);
   if (assumedAllowable.length) {
     const values = [...new Set(assumedAllowable.map(s=>s.meta.allowableMPa))];

@@ -1,6 +1,8 @@
 /** Pure 3D Iso topology audit, connected groups, Tee main/branch classification, and tolerance auto-connect. */
 
 import { pushIsoHistory } from './isoRouteModel.js';
+import { isoCornerStatus } from './isoCornerReview.js';
+import { classifyIsoBranchPorts } from './isoBranchPorts.js';
 
 const norm = (v) => {
   const L = Math.hypot(v[0], v[1], v[2]);
@@ -56,18 +58,15 @@ export function classifyTeeMainBranch(doc, nodeId) {
     const u = other ? norm([other.x - center.x, other.y - center.y, other.z - center.z]) : [0, 0, 0];
     return { seg, u };
   });
-  const pairs = [[0, 1], [0, 2], [1, 2]]
-    .map(([i, j]) => ({ i, j, colin: Math.abs(dot(rays[i].u, rays[j].u)) }))
-    .sort((a, b) => b.colin - a.colin);
-  const best = pairs[0];
-  const branchIdx = [0, 1, 2].find((k) => k !== best.i && k !== best.j);
+  const ports=classifyIsoBranchPorts(rays.map(ray=>ray.u));
+  if (!ports) return {ok:false,error:'Select one opposing run pair and a distinct branch.'};
   return {
     ok: true,
-    main: [rays[best.i].seg, rays[best.j].seg],
-    branch: rays[branchIdx].seg,
-    mainDirs: [rays[best.i].u, rays[best.j].u],
-    branchDir: rays[branchIdx].u,
-    colinearity: best.colin,
+    main: ports.run.map(i=>rays[i].seg),
+    branch: rays[ports.branch].seg,
+    mainDirs: ports.run.map(i=>ports.directions[i]),
+    branchDir: ports.directions[ports.branch],
+    colinearity: ports.colinearity,
   };
 }
 
@@ -89,7 +88,7 @@ export function validateIsoTopology(doc, { zeroTolMm = 1e-3 } = {}) {
   const nodes = doc?.nodes ?? [], segments = doc?.segments ?? [];
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const byNode = buildIsoAdjacency(segments);
-  const issues = [];
+  const issues = [], keptCorners = [];
 
   for (const s of segments) {
     const a = nodeMap.get(s.startNodeId), b = nodeMap.get(s.endNodeId);
@@ -107,7 +106,12 @@ export function validateIsoTopology(doc, { zeroTolMm = 1e-3 } = {}) {
     if (kind === 'TEE' && deg !== 3) issues.push({ severity: 'error', code: 'INVALID_TEE_DEGREE', message: `Tee ${n.id} expects 3 pipes (has ${deg}).` });
     if (kind === 'OLET' && deg < 2) issues.push({ severity: 'error', code: 'INVALID_OLET_DEGREE', message: `Olet ${n.id} expects >= 2 pipes (has ${deg}).` });
     const bend = missingIsoElbowAngle(n, incident, nodeMap);
-    if (bend !== null) issues.push({ severity: 'warn', code: 'MISSING_ELBOW', nodeId: n.id, message: `Missing elbow at ${n.id}: ${bend}° turn between pipes. Fit an elbow or verify the intended miter.` });
+    if (bend !== null) {
+      const status=isoCornerStatus(n,incident,nodeMap);
+      if (status==='kept') keptCorners.push({nodeId:n.id,angle:bend,note:n.meta.isoCornerDecision.note});
+      else issues.push({severity:'warn',code:'MISSING_ELBOW',nodeId:n.id,angle:bend,reviewStatus:status,
+        message:`Missing elbow at ${n.id}: ${bend}° turn between pipes. Fit an elbow or verify the intended miter.`});
+    }
   }
 
   const groups = findIsoConnectedGroups(nodes, segments);
@@ -119,6 +123,7 @@ export function validateIsoTopology(doc, { zeroTolMm = 1e-3 } = {}) {
   return {
     ok: errorCount === 0,
     issues,
+    keptCorners,
     summary: { groupCount: groups.length, nodeCount: nodes.length, segmentCount: segments.length, errorCount, warningCount },
   };
 }

@@ -1,6 +1,7 @@
 import { isIsoNodeUnrestrained } from './isoFittingFitters.js';
 import { pushIsoHistory } from './isoRouteModel.js';
 import { computeElbowArcMeta, resolveComponentOdWall } from './isoUxmlAttrHelper.js';
+import { isoCornerStatus } from './isoCornerReview.js';
 
 export const ISO_ELBOW_REPAIR_TOLERANCE_MM = 0.01;
 export const ISO_ELBOW_REPAIR_ATTRIBUTE = 'PIPETOOLS-ELBOW-TOLERANCE-MM';
@@ -36,6 +37,9 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
     return at && distance(at,center)<=FLOOR_MM;
   })) return fail('The source corner has a node name, support, equipment or case-specific input that needs review.');
   const members=doc.segments.filter(s=>s.startNodeId===corner.id || s.endNodeId===corner.id);
+  if (isoCornerStatus(corner,members,new Map(doc.nodes.map(node=>[node.id,node])))==='kept') {
+    return fail('Reopen the saved corner decision before fitting this elbow.');
+  }
   if (members.length!==2 || members.some(s=>s.type!=='PIPE' || s.meta?.arc || s.meta?.rigid || s.meta?.manualLock)) {
     return fail('Select a source corner between two editable straight pipes.');
   }
@@ -82,6 +86,12 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
   const diameter=incoming.diameter ?? source.od ?? null;
   const thickness=incoming.meta?.sectionUnavailable || raw['WALL-SPEC-UNAVAILABLE'] ? null : incoming.thickness ?? source.wall ?? null;
   const {sourceComponentId,sourceSegmentId,arc:oldArc,bendFactorMethod,bendPressureCorrection,...meta}=incoming.meta ?? {};
+  const installedMass=raw['PIPETOOLS-COMPONENT-MASS-KG']??component.derived?.dimensions?.weightKg;
+  if (Number.isFinite(installedMass) && installedMass>=0) {
+    delete meta.massKgPerM;
+    delete meta.weightKg;
+    meta.massKg=installedMass;
+  }
   if (Math.abs(arc.arc.sweepRad-Math.PI/2)>1e-6) delete arc.bendFactorMethod;
   const bendId=`S${doc.nextSegSeq}`;
   const absorbedSourceEnds=snapped.map(({seg,other})=>({componentId:seg.meta.sourceComponentId,
