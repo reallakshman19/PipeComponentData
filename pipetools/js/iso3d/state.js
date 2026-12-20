@@ -11,9 +11,10 @@ import { applyAutoFittingsAtNode } from '../../../src/iso3d/isoAutoFitting.js';
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { applySegmentProcessProperties, applyNodeSupport } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { normalizeIsoSelection } from './isoSelection.js';
+import { isoRecoveryRecord, restoreIsoStagedInputs, saveIsoProjectBaseline } from './isoProjectState.js';
 
 export function createInitialIso3dState() {
-  return {
+  return saveIsoProjectBaseline({
     doc: createEmptyIsoDoc(),
     camera: createDefaultCamera(),
     drawingUpAxis: 'Z',
@@ -65,7 +66,7 @@ export function createInitialIso3dState() {
     livePreview: null,
     dragPreview: null,
     reroutePreview: null,
-  };
+  });
 }
 
 /** Build a ready-to-solve 3D Z-Loop sample with 1.5D Elbows, 8" Sch 40 Carbon Steel, 350°F, 1.5 MPa, Anchor + Guide. */
@@ -153,12 +154,13 @@ export function serializeIso3dSession(isoState) {
     colorMode: isoState.overlay?.colorMode ?? 'stress',
     autoFittings: isoState.autoFittings !== false,
     elbowRatioD: isoState.elbowRatioD ?? 1.5,
+    recovery: isoRecoveryRecord(isoState),
   };
 }
 
 export function restoreIso3dSession(saved, baseState = createInitialIso3dState()) {
   if (!saved || saved.schema !== ISO3D_SKETCH_SCHEMA || !saved.doc) return baseState;
-  return {
+  const restored = saveIsoProjectBaseline({
     ...baseState,
     doc: normalizeIsoSelection({ ...createEmptyIsoDoc(), ...saved.doc, history: { past: [], future: [] } }),
     camera: { ...createDefaultCamera(), ...(saved.camera ?? {}) },
@@ -181,5 +183,7 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
     overlay: { ...baseState.overlay, colorMode: saved.colorMode ?? baseState.overlay.colorMode },
     autoFittings: saved.autoFittings !== false,
     elbowRatioD: saved.elbowRatioD === 1 ? 1 : 1.5,
-  };
+  });
+  if (!saved.recovery?.baseline) return restored;
+  return restoreIsoStagedInputs({...restored,savedProject:saved.recovery.baseline},saved.recovery);
 }

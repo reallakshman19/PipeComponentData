@@ -22,6 +22,7 @@ import { createSearchController } from './search/searchController.js';
 import { createInitialSectionDesignerState } from './sectionDesigner/state.js';
 import { applySectionDesignerAction, ensureSectionCatalogLoaded } from './sectionDesigner/ui.js';
 import { applyTheme, loadSettings, resetSettings as resetStoredSettings, saveSettings, toggleTheme as toggleStoredTheme } from './settings/settingsStore.js';
+import { bindIsoUnloadWarning } from './iso3d/isoWorkProtection.js';
 import { persistEngineeringSession, restoreSessionOnBoot } from './storage/sessionRestore.js';
 import { updateUiScope } from './uiScopePatch.js';
 import { bindDelegatedCopyButtons } from './utils/copyHelper.js';
@@ -203,7 +204,9 @@ const searchController = createSearchController({
 });
 
 let sessionSequence=0;
+const syncIsoUnload=bindIsoUnloadWarning(state);
 function persistSession() {
+  syncIsoUnload();
   const sequence=++sessionSequence;
   void persistEngineeringSession(state,pipeSpecState,status=>{if(sequence!==sessionSequence)return;showSessionPersistence(status);});
 }
@@ -227,8 +230,9 @@ async function start() {
     state, disabledModules, createInitialPipeSpecState,
     getPipeSpecState: () => pipeSpecState,
     setPipeSpecState: (next) => { pipeSpecState = next; },
-    reducePipeSpecState, searchController, loadFamilyRows, applyFilters, syncStateFromPipeSpec, requestRender,
+    reducePipeSpecState, searchController, loadFamilyRows, applyFilters, syncStateFromPipeSpec, requestRender, persistSession,
   });
+  syncIsoUnload();
   if (['Section Designer','3D Stress & Network','2D Bundle Calc','Pipe Span'].includes(state.activeModule)) void ensureSectionCatalogLoaded(state,DATA_ROOT,requestRender);
 }
 

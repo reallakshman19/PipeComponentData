@@ -124,11 +124,11 @@ export function bindIsoSupportGesture(form, state, commit, rerender, redraw) {
   });
   for (const key of ['spring','friction','shoe','normal']) input(key)?.addEventListener('input',event=>{
     const iso=state.iso3d, draft=iso.gestureDraft;
-    state.iso3d = { ...iso, gestureDraft:{ ...draft, supportInputs:{ ...draft.supportInputs, [key]:event.target.value } } };
+    state.iso3d = { ...iso, gestureDraft:{ ...draft, recover:true, supportInputs:{ ...draft.supportInputs, [key]:event.target.value } } };
   });
   form.querySelectorAll('[data-iso-gesture-support-choice],[data-iso-gesture-support-axis]').forEach(select=>select.addEventListener('change',()=>{
     const axis = read('support-axis') || state.iso3d.gestureDraft.axis;
-    state.iso3d = { ...state.iso3d, supportGapDraft:null, gestureDraft:{ ...state.iso3d.gestureDraft, choice:read('support-choice'), axis, supportInputs:undefined } };
+    state.iso3d = { ...state.iso3d, supportGapDraft:null, gestureDraft:{ ...state.iso3d.gestureDraft, recover:true, choice:read('support-choice'), axis, supportInputs:undefined } };
     rerender();
   }));
   const apply = () => {

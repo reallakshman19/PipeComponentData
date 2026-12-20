@@ -106,7 +106,7 @@ export function bindIsoGestureEditor(slot, state, commit, rerender, redraw) {
   const movingNodes = form.querySelector('[data-iso-moving-nodes]');
   const update = d => {
     if (!gestureDraftIsCurrent(state.iso3d)) return;
-    state.iso3d = { ...state.iso3d,gestureDraft:d, ...(d.kind==='length' ? {resizeFixedEnd:d.fixedEnd} : {}) };
+    state.iso3d = { ...state.iso3d,gestureDraft:{...d,recover:true}, ...(d.kind==='length' ? {resizeFixedEnd:d.fixedEnd} : {}) };
     const plan = isoGestureGeometryPlan(state.iso3d);
     form.querySelector('[data-iso-gesture-summary]').textContent = geometrySummary(d,plan);
     form.querySelector('[data-iso-gesture-apply]').disabled = !plan?.ok || plan.unchanged;

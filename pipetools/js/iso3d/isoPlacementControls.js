@@ -55,7 +55,7 @@ export function beginIsoPlacement(state, target, rerender) {
 
 export function updateIsoPlacementDraft(state, patch, rerender) {
   const draft = currentIsoPlacement(state.iso3d);
-  if (draft) setDraft(state, { ...draft, ...patch }, rerender);
+  if (draft) setDraft(state, { ...draft, ...patch, recover:true }, rerender);
 }
 
 export function beginIsoComponentTool(state, seg, rerender, snap = 'centre') {
@@ -91,7 +91,7 @@ export function dispatchIsoCanvasCommand(state, hit, action, view, rerender) {
 export function pickIsoPlacementRow(state, seg, row, rerender) {
   const iso = state.iso3d, draft = currentIsoPlacement(iso);
   if (draft) {
-    setDraft(state, { ...draft, row }, rerender);
+    setDraft(state, { ...draft, row,recover:true }, rerender);
     return true;
   }
   const span = ISO_INLINE_COMPONENTS.includes(seg.type) ? isoStraightSpan(iso.doc, seg.id) : null;

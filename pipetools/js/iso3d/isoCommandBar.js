@@ -1,3 +1,4 @@
+import { allowIsoExitEdit, downloadIsoProject, hasUnsavedIsoWork } from './isoWorkProtection.js';
 import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { undoIsoDoc, redoIsoDoc, createEmptyIsoDoc } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
@@ -11,7 +12,8 @@ import { ISO_COMPONENT_TYPES } from './isoPresentation.js';
 import { clearIsoCanvasAction, deleteIsoAction } from './isoCanvasGestureActions.js';
 
 export function toggleIsoEditing(iso) {
-  const next = { ...clearIsoCanvasAction(iso), editMode:!iso.editMode, toolMode:'PICK', errorBanner:null, infoBanner:null };
+  if (!allowIsoExitEdit(iso)) return iso;
+  const next = { ...clearIsoCanvasAction(iso), processDraft:null, tableEditDraft:null, caseProfileDraft:null, editMode:!iso.editMode, toolMode:'PICK', errorBanner:null, infoBanner:null };
   return next.editMode && !next.doc.segments.length ? chooseIsoDrawTool(next,'PIPE') : next;
 }
 
@@ -29,20 +31,22 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
     `<button type="button" class="seg-btn" data-iso-mode="${key}" aria-label="${label}" aria-pressed="${editOn && iso.toolMode===key}" ${editOn?'':'disabled'}>${key==='DRAW'?toolLabel(label,'Extend'):label}</button>`).join('');
   const fittings = ISO_COMPONENT_TYPES.filter(([key])=>key!=='PIPE').map(([key,label])=>
     `<button type="button" class="seg-btn" data-iso-comp="${key}" aria-pressed="${editOn && iso.toolMode==='FITTING' && iso.drawType===key}" ${editOn?'':'disabled'}>${label}</button>`).join('');
+  const unsaved=hasUnsavedIsoWork(iso);
   const edits = command('undo','Undo',editOn && Boolean(history?.past?.length))
     + command('redo','Redo',editOn && Boolean(history?.future?.length))
     + command('delete','Delete selection',editOn && Boolean(iso.doc.selectedNodeId || iso.doc.selectedSegmentId),'Delete')
-    + command('clear','Clear sketch',editOn && hasSketch,'Clear');
+    + command('clear','Clear sketch',editOn && (hasSketch||unsaved),'Clear');
   const files = command('sample','Sample Loop',true,'Sample')
     + command('wt01','WT01 UXML',true,'WT01') + renderRackImportControl(sectionDesigner)
-    + command('import-uxml','Import UXML',true,'Import') + command('export-uxml','Export UXML',hasSketch,'Export');
+    + command('import-uxml','Open project or import UXML',true,'Open') + command('export-uxml','Export UXML',hasSketch,'UXML')
+    + command('save-project','Save project',hasSketch||unsaved,unsaved?'Save project •':'Save project');
   return `<section class="strip iso-strip" data-iso-strip>
     <div class="iso-strip-row" role="toolbar" aria-label="3D Iso Draw toolbar">
       ${group('mode','Mode',toggle+modes)}
       ${group('fittings','Fittings',fittings)}
       ${group('edit','Edit',edits)}
       ${group('sketch','Sketch',files)}
-      <input type="file" accept=".uxml,.xml,text/xml,application/xml" data-iso-uxml-file hidden>
+      <input type="file" accept=".json,.uxml,.xml,application/json,text/xml,application/xml" data-iso-uxml-file hidden>
     </div>
   </section>`;
 }
@@ -100,15 +104,12 @@ export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = o
     if (act === 'sample') {
       const sample = buildSampleZLoopDoc();
       const camera = fitCameraToPoints(sample.doc.nodes.map((n) => [n.x, n.y, n.z]), sample.camera, getIsoCanvasViewport(document.getElementById('iso3d-canvas-host')));
-      state.iso3d = { ...iso, doc: sample.doc, camera, job: { status: 'IDLE', requestId: 0, solverId: null, result: null, error: null } };
-      return onLoadDoc(sample.doc, 'Loaded Sample 3D Z-Loop (8" Sch 40, 350°F, 1.5 MPa)');
+      return onLoadDoc(sample.doc, 'Loaded Sample 3D Z-Loop (8" Sch 40, 350°F, 1.5 MPa)', 'Load Sample Loop', {camera});
     }
     if (act === 'wt01') return void loadWt01MockUxml(state, onLoadDoc, rerender);
-    if (act === 'clear') {
-      const empty = createEmptyIsoDoc();
-      state.iso3d = { ...iso, doc: empty, solverMode: 'AUTO', inputMode: 'AXIS', stepperMode: 'seg', job: { status: 'IDLE', requestId: 0, solverId: null, result: null, error: null }, livePreview: null };
-      return onMutateDoc(empty, 'Cleared 3D isometric sketch');
-    }
+    if (act === 'clear') return onLoadDoc(createEmptyIsoDoc(),'Cleared 3D isometric sketch','Clear sketch',
+      {solverMode:'AUTO',inputMode:'AXIS',stepperMode:'seg'});
+    if (act === 'save-project') return downloadIsoProject(state,downloadText,rerender);
     if (act === 'export-uxml') return downloadIsoExchange(state,downloadText,rerender);
     if (act === 'import-uxml') return host.querySelector('[data-iso-uxml-file]')?.click();
   }));

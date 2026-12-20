@@ -1,5 +1,8 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
+import { restoreIso3dSession } from './state.js';
+import { saveIsoProjectBaseline } from './isoProjectState.js';
+import { allowIsoReplacement, bindIsoFormRecovery } from './isoWorkProtection.js';
 import { previewRangeInput } from './isoRangeEditHelper.js';
 import { rememberIsoInput, restoreIsoInput } from './isoKeyboardViewport.js';
 import {renderIsoGestureSettings,bindIsoGestureSettings} from './isoGestureSettings.js';
@@ -7,7 +10,7 @@ import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoCanvasStage, scheduleIsoCanvasRedraw } from './isoCanvasHandlers.js';
 import { scheduleIsoLivePreview, disposeIso3dWorker, invalidateIsoResults } from './isoSolveJob.js';
-import { renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import { renderIsoCanvasSvg, getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { mountAndBindIsoSpecDrawer, renderIsoSpecDrawerHtml } from './isoSpecPickerDrawer.js';
 import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
 import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from './isoSheets.js';
@@ -37,7 +40,17 @@ export function renderIso3dStrip(host, state, actions) {
   const markup=renderIso3dStripHtml(iso,state.sectionDesigner);
   const strip=host.querySelector('[data-iso-strip]');
   if (strip && host._isoStripMarkup===markup) return;
-  const onLoadDoc = (doc, msg) => commitIsoDoc(state, doc, msg, actions);
+  const onLoadDoc = (doc, msg, action, patch = {}) => {
+    if (!allowIsoReplacement(state.iso3d,action)) return false;
+    const iso=state.iso3d;
+    const base=patch.schema && patch.doc
+      ? restoreIso3dSession({...patch,schema:doc.schema,editMode:iso.editMode},iso)
+      : {...iso,...patch,doc};
+    state.iso3d=saveIsoProjectBaseline({...base,processDraft:null,tableEditDraft:null,caseProfileDraft:null,
+      job:{status:'IDLE',requestId:0,solverId:null,result:null,error:null}});
+    commitIsoDoc(state,doc,msg,actions);
+    return true;
+  };
   const onEditDoc = (doc, msg) => {
     const g = assertIsoEditMode(state.iso3d, 'modify model');
     if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return actions.rerender?.(true); }
@@ -61,6 +74,7 @@ function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false,
     bubbleHandleHidden:iso.activeDrawer==='support' && Boolean(nextDoc.selectedNodeId),
     reroutePreview: null,
     livePreview: null,
+    caseProfileDraft:null,
     job: iso.job?.status === 'DONE' ? { ...iso.job, status: 'STALE' } : iso.job,
     ...(addedComponent && !iso.activeDrawer && !iso.sidePanelHidden ? { lastDrawerTab:'spec' } : {}),
     ...(keepRouting ? { toolMode:'DRAW',drawToolArmed:true,drawType:'PIPE',extendNodeId:nextDoc.activeNodeId } : {}),
@@ -118,6 +132,7 @@ export function renderIso3dMain(state, actions) {
     host.innerHTML = shellSkeletonHtml();
     const canvas = host.querySelector('#iso3d-canvas-host');
     bindIsoCanvasStage(canvas, state, onMutate, rerender);
+    bindIsoFormRecovery(host.querySelector('[data-iso3d-workbench]'),state,actions);
     bindDesktopHudBreakpoint(host, rerender, canvas);
     host.querySelector('[data-iso3d-workbench]').addEventListener('keydown',event=>{
       if (!event.target.closest('[data-iso-bottom-hud], [data-iso-detail-panel]')) return;
@@ -176,13 +191,15 @@ export function renderIso3dMain(state, actions) {
 
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
   const prevDrawerScroll = drawerHost.scrollTop;
+  const prevDrawerMarkup = Boolean(drawerHost.firstElementChild);
   const openedMatches = drawerHost.querySelector('[data-iso-catalog-more][open]')?.dataset.isoCatalogMore;
   const openDetails = new Set([...drawerHost.querySelectorAll('details[open]')].map(el=>el.dataset.isoCaseDetail??(el.hasAttribute('data-iso-stress-list')?'legacy-stress':null)));
   drawerHost.hidden = !drawer;
   drawerHost.innerHTML = drawerHtml(viewIso);
   const matches = drawerHost.querySelector('[data-iso-catalog-more]');
   if (matches && matches.dataset.isoCatalogMore===openedMatches) matches.open = true;
-  for (const detail of drawerHost.querySelectorAll('[data-iso-case-detail],[data-iso-stress-list]')) detail.open=openDetails.has(detail.dataset.isoCaseDetail??'legacy-stress');
+  for (const detail of drawerHost.querySelectorAll('[data-iso-case-detail],[data-iso-stress-list]')) detail.open=openDetails.has(detail.dataset.isoCaseDetail??'legacy-stress') ||
+    Boolean(iso.caseProfileDraft && !prevDrawerMarkup && ['case-inputs','OPE2'].includes(detail.dataset.isoCaseDetail));
 
   bindIsoStageControls(host, state, rerender);
   if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => isoCatalogTarget(state.iso3d), onMutate, rerender);

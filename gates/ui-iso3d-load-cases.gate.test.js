@@ -53,7 +53,7 @@ test('isolated cases use separate loads, signed reactions and case allowables',(
   }
   const {cases}=out.raw.results;
   assert.equal(cases.OPE2.frame.results.elementResults.S1.pressure.internalMPa,0);
-  assert.equal(cases.HYD.frame.results.elementResults.S1.pressure.internalMPa,2);
+  assert.equal(cases.HYD.frame.results.elementResults.S1.pressure.internalMPa,cases.SUS.frame.results.elementResults.S1.pressure.internalMPa);
   assert.equal(views.EXP.from,'SUS');
   assert.equal(views.EXP2.from,'SUS2');
   near(views.EXP.maxDispMm,0);
@@ -65,17 +65,17 @@ test('isolated cases use separate loads, signed reactions and case allowables',(
   assert.equal(views.EXP.elementStresses.S1.caseStress.basis.sc.source.locator,'fixture points');
   assert.equal(views.EXP2.elementStresses.S1.caseStress.allowableMPa,250);
   assert.ok(views.EXP2.warnings.some(w=>w.includes('Sh assumed equal to Sc')));
-  assert.equal(views.HYD.elementStresses.S1.caseStress.allowableMPa,150);
+  assert.equal(views.HYD.elementStresses.S1.caseStress.allowableMPa,views.SUS.elementStresses.S1.caseStress.allowableMPa);
   assert.ok(!views.HYD.warnings.some(w=>w.includes('Sh assumed')));
   const csv=buildIsoResultCsv({cases:views,result:views.OPE1,status:'DONE',raw:out});
-  for (const text of ['"225","100"','"1.25 × (Sc + Sh)"','"Fixture test basis"','"EXP2"','"HYD"']) assert.ok(csv.includes(text));
+  for (const text of ['"225","100"','"1.25 × (Sc + Sh)"','"EXP2"','"HYD"']) assert.ok(csv.includes(text));
 });
 
-test('missing profile inputs, unqualified Sc and unmatched range DOFs leave affected results unassessed',()=>{
+test('legacy HYD inputs, unqualified Sc and unmatched range DOFs leave affected results unassessed',()=>{
   const doc=pipe({...profiles,registry:null,HYD:{...profiles.HYD,fluidDensityKgM3:null}});
   const out=projectIsoCaseResults(runIsoSolver(doc,'ISO_CASES'));
-  assert.equal(out.HYD.ok,false);
-  assert.match(out.HYD.reason,/density/i);
+  assert.equal(out.HYD.ok,true);
+  near(out.HYD.nodeReactions.N1[2],force(1000),1e-4);
   assert.equal(out.EXP.elementStresses.S1.ratio,null);
   assert.equal(out.EXP.allowables.S1.sc.basis,'UNASSESSED');
   assert.equal(out.EXP2.allowables.S1.sh.value,null);
@@ -85,9 +85,7 @@ test('missing profile inputs, unqualified Sc and unmatched range DOFs leave affe
   assert.equal(resolveIsoSc({...seg,meta:{...seg.meta,tInstall:90}},registry).value,null);
   assert.equal(resolveIsoSc({...seg,material:'Stainless'},registry).value,null);
   assert.equal(isoRangeNodeResults({nodeResults:{N1:{}}},{nodeResults:{N2:{}}}),null);
-  const unsourced=projectIsoCaseResults(runIsoSolver(pipe({...profiles,HYD:{...profiles.HYD,allowableSource:''}}),'ISO_CASES'));
-  assert.equal(unsourced.HYD.ok,true);
-  assert.equal(unsourced.HYD.elementStresses.S1.caseStress.allowableMPa,null);
+
 });
 
 test('case edits validate IDs and Undo, and ISO project UXML round-trips authored inputs',()=>{
@@ -103,21 +101,34 @@ test('case edits validate IDs and Undo, and ISO project UXML round-trips authore
   assert.match(buildIsoExchange(doc).warning,/ISO project UXML/);
 });
 
-test('changing OPE2 and a test restraint leaves base cases isolated, and reversing endpoints reverses signed DOFs',()=>{
+test('changing OPE2 and a legacy test restraint leaves base cases isolated, and reversing endpoints reverses signed DOFs',()=>{
   const original=projectIsoCaseResults(runIsoSolver(pipe(),'ISO_CASES'));
   const altered=projectIsoCaseResults(runIsoSolver(pipe({...profiles,
     OPE2:{...profiles.OPE2,tOperate:250},HYD:{...profiles.HYD,nodeOverrides:{N2:{restraint:{z:true}}}},
   }),'ISO_CASES'));
-  for (const id of ['SUS','OPE1']) {
+  for (const id of ['SUS','OPE1','HYD']) {
     assert.deepEqual(altered[id].nodeDisplacements,original[id].nodeDisplacements);
     assert.deepEqual(altered[id].nodeReactions,original[id].nodeReactions);
     assert.deepEqual(altered[id].elementStresses,original[id].elementStresses);
   }
   assert.notDeepEqual(altered.OPE2.nodeDisplacements,original.OPE2.nodeDisplacements);
-  assert.ok(altered.HYD.nodeReactions.N2[2]>0);
   const a={nodeResults:{N1:{displacement:[0,1,0,0,0,0],reaction:[1,0,0,0,0,0]}}};
   const b={nodeResults:{N1:{displacement:[0,3,0,0,0,0],reaction:[4,0,0,0,0,0]}}};
   assert.equal(isoRangeNodeResults(a,b).N1.displacement[1],2);
   assert.equal(isoRangeNodeResults(b,a).N1.displacement[1],-2);
   assert.equal(isoRangeNodeResults(b,a).N1.reaction[0],-3);
+});
+
+test('HYD is available with no profile and equals a separate SUS solve with water-filled pipe',()=>{
+  const source=pipe(undefined);
+  delete source.caseInputs;
+  const water={...source,segments:source.segments.map(seg=>({...seg,meta:{...seg.meta,fluidDensityKgM3:1000}}))};
+  const result=projectIsoCaseResults(runIsoSolver(source,'ISO_CASES'));
+  const comparison=projectIsoCaseResults(runIsoSolver(water,'ISO_CASES'));
+  assert.equal(result.HYD.ok,true);
+  assert.equal(result.HYD.category,'SUSTAINED');
+  assert.deepEqual(result.HYD.nodeReactions,comparison.SUS.nodeReactions);
+  assert.deepEqual(result.HYD.nodeDisplacements,comparison.SUS.nodeDisplacements);
+  assert.deepEqual(result.HYD.elementStresses,comparison.SUS.elementStresses);
+  assert.notDeepEqual(result.HYD.nodeReactions,result.SUS.nodeReactions);
 });

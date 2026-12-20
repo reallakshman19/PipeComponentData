@@ -67,7 +67,7 @@ export function bindIsoSplitHud(canvas,state,commit,rerender,redraw) {
   let drag=null;
   const model=()=>isoSplitPreview(state.iso3d);
   const update=draft=>{
-    state.iso3d={...state.iso3d,gestureDraft:draft};
+    state.iso3d={...state.iso3d,gestureDraft:{...draft,recover:true}};
     const form=canvas.querySelector('.iso-split-hud');
     if (form) syncSplitForm(form,model());
     redraw();

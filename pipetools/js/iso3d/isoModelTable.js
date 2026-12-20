@@ -73,11 +73,22 @@ function reveal(panel,id,field) {
   }
 }
 
-export function renderIsoModelTable(host,state,commit,rerender) {
+export function renderIsoModelTable(host,state,commit,refresh) {
   const panel=pane(host), ui=stateFor(panel), iso=state.iso3d, doc=iso.doc;
   const selection=currentSelection(iso);
   const movedSelection=selection!==ui.selection;
-  if (ui.draft && !draftIsCurrent(iso,ui.draft)) ui.draft=null;
+  const stored=iso.tableEditDraft;
+  if (!ui.nodes && draftIsCurrent(iso,stored)) {
+    Object.assign(ui,{open:true,view:stored.view,group:stored.group});
+    beginDraft(iso,ui,stored.ids,stored.kind,stored.field);
+    if (ui.draft) ui.draft.values=stored.values;
+  }
+  if (!draftIsCurrent(iso,ui.draft)) ui.draft=null;
+  const trackDraft=()=>{
+    const draft=ui.draft;
+    state.iso3d.tableEditDraft=draft && {...draft, view:ui.view, group:ui.group};
+  };
+  const rerender=()=>{trackDraft();refresh();};
   if (ui.nodes && ui.nodes!==doc.nodes) ui.marked.clear();
   ui.nodes=doc.nodes;
   ui.selection=selection;
@@ -170,7 +181,8 @@ export function renderIsoModelTable(host,state,commit,rerender) {
       if (ui.draft?.fill) ui.draft=null;
       rerender();
     } else if (ui.draft && event.target.matches('[data-iso-table-input]')) {
-      ui.draft.values[ui.draft.field]=event.target.value;
+      ui.draft.values={...ui.draft.values,[ui.draft.field]:event.target.value};
+      trackDraft();
       syncEditor(panel,state.iso3d,ui);
     }
   };
@@ -188,5 +200,5 @@ export function renderIsoModelTable(host,state,commit,rerender) {
     } else return;
     rerender();
   };
-  bindTableSubmit(panel,state,ui,commit,rerender);
+  bindTableSubmit(panel,state,ui,(doc,msg)=>{trackDraft();commit(doc,msg);},rerender);
 }

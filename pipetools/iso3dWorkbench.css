@@ -1521,3 +1521,15 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-warn-box a[data-iso-focus-support] { color: var(--iso-pipe,#38bdf8); text-decoration: underline; text-underline-offset: 2px; }
 .iso-canvas-host [data-node-support] { cursor: pointer; }
 .iso-canvas-host [data-node-support]:focus-visible { outline: 2px solid var(--iso-pipe,#38bdf8); }
+.iso-recovery-dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--border, #304765);
+  border-radius: 10px;
+  background: var(--surface, #142236);
+  color: var(--text, #f0f6ff);
+}
+.iso-recovery-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.iso-recovery-dialog h2 { margin: 0; font-size: 1.1rem; }
+.iso-recovery-dialog .iso-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.iso-recovery-dialog button { min-height: 44px; }

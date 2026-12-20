@@ -33,19 +33,14 @@ export function isoCaseAllowables(segments,registry,caseId,profile) {
     const range=caseId.startsWith('EXP');
     const warnings=[];
     let value=sh.value, equation=null;
-    if (caseId==='HYD') {
-      value=positive(profile?.allowableMPa) && profile?.allowableSource ? profile.allowableMPa : null;
-      if (value==null) warnings.push('Enter a test allowable and source to assess HYD utilization.');
-    } else {
-      if (sh.basis==='SC_FALLBACK') warnings.push('Sh assumed equal to Sc. Enter the hot allowable.');
-      if ((range || !positive(hot)) && sc.warning) warnings.push(sc.warning);
-      if (range) {
-        equation=ISO_EXP_BASIS;
-        value=positive(sc.value)&&positive(sh.value)?1.25*(sc.value+sh.value):null;
-      }
-      if (positive(hot) && !sh.source) warnings.push('Sh was entered without a source reference.');
+    if (sh.basis==='SC_FALLBACK') warnings.push('Sh assumed equal to Sc. Enter the hot allowable.');
+    if ((range || !positive(hot)) && sc.warning) warnings.push(sc.warning);
+    if (range) {
+      equation=ISO_EXP_BASIS;
+      value=positive(sc.value)&&positive(sh.value)?1.25*(sc.value+sh.value):null;
     }
-    return [seg.id,{value,sc,sh,equation,warnings,testSource:caseId==='HYD'?profile?.allowableSource??null:null,
+    if (positive(hot) && !sh.source) warnings.push('Sh was entered without a source reference.');
+    return [seg.id,{value,sc,sh,equation,warnings,
       provisional:value!=null && warnings.length>0}];
   }));
 }

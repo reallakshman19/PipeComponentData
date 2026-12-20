@@ -33,7 +33,7 @@ export function isoCanvasSelection(iso) {
 export function clearIsoCanvasAction(iso) {
   return { ...iso, gestureDraft:null, gestureContext:null, gestureSupport:null, extendNodeId:null, bubbleHandleHidden:false,
     gestureReadout:null, peakFocus:null, gestureDimensions:null, gestureJunction:null, gestureStation:null, supportGapDraft:null, dragPreview:null, reroutePreview:null,
-    supportProposal:null, supportInputDraft:null, placementDraft:null, designationDraft:null, processPick:null, drawToolArmed:false, hudMoreKey:null, endpointPicker:null };
+    supportProposal:null, supportInputDraft:null, placementDraft:null, designationDraft:null, sectionDraft:null, processPick:null, drawToolArmed:false, hudMoreKey:null, endpointPicker:null };
 }
 
 export function selectIsoCanvasTarget(iso, hit) {

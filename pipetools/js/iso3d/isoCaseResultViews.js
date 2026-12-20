@@ -41,7 +41,7 @@ export function renderIsoCaseResultTables(iso,res,fresh) {
   if (!res.ok) return `<p role="status">${esc(res.reason)}</p>`;
   const nodes=new Set(iso.doc.nodes.map(node=>node.id));
   const delta=res.from?'Δ ':'';
-  const fallbacks=res.category==='HYDROTEST'?0:Object.values(res.allowables??{}).filter(a=>a.sh.basis==='SC_FALLBACK').length;
+  const fallbacks=Object.values(res.allowables??{}).filter(a=>a.sh.basis==='SC_FALLBACK').length;
   const dispRows=Object.entries(res.nodeDisplacements??{}).filter(([id])=>nodes.has(id)||id===res.maxDispNodeId)
     .map(([id,d])=>`<tr>${row([id,...d.map(v=>fmt(v)),fmt(Math.hypot(...d)),...(res.nodeRotations?.[id]??[]).map(v=>fmt(v,6))])}</tr>`);
   const endpoint = res.endpointReactions??{};
@@ -50,6 +50,7 @@ export function renderIsoCaseResultTables(iso,res,fresh) {
   const endpointRows=Object.entries(endpoint).flatMap(([id,pair])=>(['from','to'].map(side=>
     `<tr>${row([id,res[side],...reaction(pair[side])])}</tr>`)));
   return `${fallbacks?`<div class="iso-banner is-warn" role="status">Sh assumed equal to Sc on ${fallbacks} piece(s). Enter hot allowable in Process.</div>`:''}
+    ${res.caseId==='HYD'?'<p>SUS load basis · fluid density 1,000 kg/m³</p>':''}
     ${table('case-disp',delta+'Displacements',['Node / station','X (mm)','Y (mm)','Z (mm)','Magnitude (mm)','Rx (rad)','Ry (rad)','Rz (rad)'],dispRows)}
     ${table('case-reaction',delta+'Support reactions · support on pipe',loadHdr,reactionRows)}
     ${table('case-endpoints','Endpoint support reactions',['Node','Case',...loadHdr.slice(1)],endpointRows)}

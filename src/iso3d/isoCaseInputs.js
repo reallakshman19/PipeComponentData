@@ -8,19 +8,12 @@ export const ISO_OPERATING_INPUTS = [
   ['fluidDensityKgM3','Fluid density (kg/m³)',0], ['insulationMm','Insulation thickness (mm)',0],
   ['insulationDensityKgM3','Insulation density (kg/m³)',0],
 ];
-export const ISO_HYDRO_INPUTS = [
-  ['internalMPa','Test pressure (MPa)',0,true], ['externalMPa','External test pressure (MPa)',0],
-  ['fluidDensityKgM3','Test fluid density (kg/m³)',0,true], ['tOperate','Test temperature (°F)',null,true],
-  ['allowableMPa','Test allowable (MPa)',0],
-];
 const dofs = ['x','y','z','rx','ry','rz'];
 const groups = {
   restraint:key=>dofs.includes(key), movement:key=>dofs.includes(key),
   springs:key=>dofs.includes(key), loads:key=>dofs.includes(key)||['mx','my','mz'].includes(key),
 };
 const record = value => value && typeof value==='object' && !Array.isArray(value);
-const positiveOnly = key=>key==='allowableMPa';
-const text = value => typeof value==='string' ? value.trim() : '';
 const axialOptions = new Set(['MEMBRANE_ONLY','OPEN_END','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','UNSPECIFIED']);
 
 function checkedNodeOverrides(raw,nodes) {
@@ -42,45 +35,35 @@ function checkedNodeOverrides(raw,nodes) {
   return Object.fromEntries(entries);
 }
 
-export function readIsoCaseProfile(id,raw,nodes,segments=[]) {
-  const hydro = id==='HYD';
-  const fields = hydro ? ISO_HYDRO_INPUTS : ISO_OPERATING_INPUTS;
+export function readIsoCaseProfile(raw,nodes,segments=[]) {
   const profile = {enabled:raw?.enabled===true};
-  const missing=[];
-  for (const [key,label,min,required] of fields) {
+  for (const [key,label,min] of ISO_OPERATING_INPUTS) {
     const entry=raw?.[key];
-    if (entry==null || entry==='') {
-      if (required) missing.push(label);
-      continue;
-    }
+    if (entry==null || entry==='') continue;
     const value = typeof entry==='number' || typeof entry==='string' && entry.trim() ? Number(entry) : NaN;
-    if (!Number.isFinite(value) || min!=null && value<min || positiveOnly(key) && value<=0) {
+    if (!Number.isFinite(value) || min!=null && value<min) {
       throw Error(`Enter a valid ${label.toLowerCase()}.`);
     }
     profile[key]=value;
   }
   profile.nodeOverrides=checkedNodeOverrides(raw?.nodeOverrides,nodes);
-  if (hydro && Object.values(profile.nodeOverrides).some(override=>Object.hasOwn(override,'movement'))) {
-    throw Error('HYD overrides accept restraints, springs and loads. Operating movements are disabled for HYD.');
-  }
-  if (hydro) profile.allowableSource=text(raw?.allowableSource);
   if (raw?.axialBasis) {
     if (!axialOptions.has(raw.axialBasis)) throw Error('Choose a supported case pressure axial basis.');
     profile.axialBasis=raw.axialBasis;
   }
-  if (!hydro && raw?.memberOverrides!=null) {
+  if (raw?.memberOverrides!=null) {
     if (!record(raw.memberOverrides)) throw Error('Enter a piece ID → override object.');
     const allowed=new Set(ISO_OPERATING_INPUTS.map(([key])=>key).concat('axialBasis'));
     profile.memberOverrides=Object.fromEntries(Object.entries(raw.memberOverrides).map(([key,over])=>{
       if (!segments.some(seg=>seg.id===key)||!record(over)||Object.keys(over).some(field=>!allowed.has(field))) {
         throw Error(`Invalid OPE2 overrides for piece ${key}.`);
       }
-      const {profile:values}=readIsoCaseProfile('OPE2',over,[]);
+      const values=readIsoCaseProfile(over,[]);
       const {enabled,nodeOverrides,...patch}=values;
       return [key,patch];
     }));
   }
-  return { profile, missing };
+  return profile;
 }
 
 export function editIsoCaseInputs(doc,id,input) {
@@ -91,7 +74,7 @@ export function editIsoCaseInputs(doc,id,input) {
       if (issues.length) throw Error(issues.join(' · '));
       value=input;
     } else if (id==='operatingRange') value=input===true;
-    else if (id==='OPE2'||id==='HYD') value=readIsoCaseProfile(id,input,doc.nodes,doc.segments).profile;
+    else if (id==='OPE2') value=readIsoCaseProfile(input,doc.nodes,doc.segments);
     else throw Error('Choose a supported case profile.');
   } catch (error) { return {ok:false,error:error.message}; }
   if (JSON.stringify(doc.caseInputs?.[id]??null)===JSON.stringify(value)) return {ok:true,doc};

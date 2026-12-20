@@ -54,6 +54,7 @@ export function renderIsoSpecDrawerHtml(iso) {
   const od = m.pipe?.od_mm ?? basis.diameter ?? '';
   const wt = m.pipe?.wall_mm ?? basis.thickness ?? '';
   const sch = m.schedule ?? '';
+  const section=iso.sectionDraft?.id===seg.id && iso.sectionDraft.segments===iso.doc.segments ? iso.sectionDraft.values : {};
   const downIds = countDownstreamTargets(iso.doc, seg.id);
   const expectedFamily = dbFamilyForIsoType(context.type);
   const familyMismatch = iso.catalog.family !== expectedFamily || iso.catalog.contextKey !== context.key;
@@ -95,9 +96,9 @@ export function renderIsoSpecDrawerHtml(iso) {
     ${iso.gestureDimensions === seg.id ? `<div class="iso-edit-sec" data-iso-fitting-geometry><strong>Fitting geometry</strong>${formatIsoFittingGeometry(seg).map(([label,value])=>`<div>${esc(label)} · ${esc(value)}</div>`).join('')}<small>Choose a compatible fitting below. Branch and bend direction follow the connected pipe geometry.</small></div>` : ''}
     ${draft ? `<p class="iso-muted">${context.valveFace ? `Match ${esc(context.valveFace.valve.id)}${context.valveFace.rating ? ` · Class ${esc(context.valveFace.rating)}` : ''}${context.valveFace.facing ? ` · ${esc(context.valveFace.facing)}` : ''}. ` : context.sizeSource ? `Size from ${esc(context.sizeSource.id)}. ` : ''}Choose a row to preview placement.</p>` : `${renderIsoMemberInputBasis(seg)}
     <div class="iso-manual-row">
-      <label title="Mouse-wheel scrolls standard NPS OD">OD (mm) ⇅<input type="number" step="0.1" min="1" data-iso-spec-od value="${esc(od)}" placeholder="219.08"${isoSavedAttr(od)}></label>
-      <label title="Mouse-wheel steps Wall">Wall (mm)<input type="number" step="0.01" min="0.5" data-iso-spec-wt value="${esc(wt)}" placeholder="8.18"${isoSavedAttr(wt)}></label>
-      <label title="Mouse-wheel scrolls ASME Schedule">Sch ⇅<input type="text" data-iso-spec-sch value="${esc(sch)}" placeholder="40"${isoSavedAttr(sch)}></label>
+      <label title="Mouse-wheel scrolls standard NPS OD">OD (mm) ⇅<input type="number" step="0.1" min="1" data-iso-spec-od value="${esc(section.od ?? od)}" placeholder="219.08"${isoSavedAttr(od)}></label>
+      <label title="Mouse-wheel steps Wall">Wall (mm)<input type="number" step="0.01" min="0.5" data-iso-spec-wt value="${esc(section.wt ?? wt)}" placeholder="8.18"${isoSavedAttr(wt)}></label>
+      <label title="Mouse-wheel scrolls ASME Schedule">Sch ⇅<input type="text" data-iso-spec-sch value="${esc(section.sch ?? sch)}" placeholder="40"${isoSavedAttr(sch)}></label>
       <button type="button" class="iso-apply-btn" data-iso-apply-manual-spec ${dis}>Set section</button>
     </div>
     ${renderIsoLineProperties(iso,seg)}
@@ -125,6 +126,13 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
   if (!host) return;
   bindIsoDesignationControls(host,state,seg,onMutateDoc,rerender);
   if (!seg) return;
+  const sectionInputs=['od','wt','sch'];
+  for (const key of sectionInputs) host.querySelector(`[data-iso-spec-${key}]`)?.addEventListener('input',()=>{
+    const current=state.iso3d;
+    if (!current.editMode) return;
+    const values=Object.fromEntries(sectionInputs.map(field=>[field,host.querySelector(`[data-iso-spec-${field}]`).value]));
+    state.iso3d={...current,sectionDraft:{id:seg.id,segments:current.doc.segments,values}};
+  });
 
   host.querySelectorAll('[data-iso-convert-seg]').forEach((b) => b.addEventListener('click', () => {
     beginIsoComponentTool(state, seg, rerender, b.dataset.isoConvertSeg === 'replace' ? 'replace' : 'centre');
@@ -157,6 +165,7 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
     const schedule = host.querySelector('[data-iso-spec-sch]')?.value;
     const res = applyManualSectionToSegment(state.iso3d.doc, seg.id, { odMm, wallMm, schedule }, { cascade: state.iso3d.cascadeDownstream });
     if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
+    state.iso3d={...state.iso3d,sectionDraft:null};
     onMutateDoc(res.doc, `Set OD ${odMm} × ${wallMm} mm on ${res.updatedSegmentIds.join(', ')}`);
   });
 

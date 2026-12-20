@@ -7,17 +7,6 @@ const physicalIssue = (segments,settings) => {
       Number.isFinite(settings.memberCaseOverrides?.[seg.id]?.tInstall??seg.meta?.tInstall)));
   return missing.length ? `Set operating and installation temperature on ${missing.map(seg=>seg.id).join(', ')}.` : null;
 };
-const settingsForProfile = profile => {
-  const p=profile??{};
-  const casePressure=Object.fromEntries(['internalMPa','externalMPa','axialBasis'].filter(key=>p[key]!=null).map(key=>[key,p[key]]));
-  return {
-    ...(p.tOperate!=null?{caseOperateF:p.tOperate}:{}),
-    ...(p.tInstall!=null?{caseInstallF:p.tInstall}:{}),
-    ...(p.fluidDensityKgM3!=null?{fluidDensityOverrideKgM3:p.fluidDensityKgM3}:{}),
-    ...(Object.keys(casePressure).length?{casePressure}:{}),
-    ...(p.nodeOverrides?{nodeOverrides:p.nodeOverrides}:{}),
-  };
-};
 function operatingSettings(profile,segments) {
   const {enabled,nodeOverrides,memberOverrides,...common}=profile;
   const pairs=segments.map(seg=>{
@@ -34,19 +23,13 @@ function sameMechanics(profile,segments) {
     !Object.values(profile.nodeOverrides).some(o=>o.restraint||o.springs||o.loads) &&
     loadKeys.every(key=>profile[key]==null||segments.every(seg=>seg.meta?.[key]===profile[key]));
 }
-function checkedProfile(doc,id) {
-  const raw=doc.caseInputs?.[id];
-  if (!raw?.enabled) return {reason:`Enable and configure ${id} in Case inputs.`};
+function operatingProfile(doc) {
+  const raw=doc.caseInputs?.OPE2;
+  if (!raw?.enabled) return {reason:'Enable and configure OPE2 in Case inputs.'};
   try {
-    const {profile,missing}=readIsoCaseProfile(id,raw,doc.nodes,doc.segments);
-    return {profile,reason:missing.length?`Enter ${missing.join(', ')}.`:null};
+    return {profile:readIsoCaseProfile(raw,doc.nodes,doc.segments)};
   } catch(error) { return {reason:error.message}; }
 }
-function hydroSettings(profile) {
-  const p={externalMPa:0,...profile,tInstall:profile.tOperate};
-  return {...settingsForProfile(p),thermalEnabled:false,includeMovements:false};
-}
-
 export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows) {
   const {segments}=geometry, registry=doc.caseInputs?.registry;
   // The sketch supplies member temperatures. Optional profiles only override their stated inputs.
@@ -63,10 +46,9 @@ export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows) {
     else cases.push(definition);
   }
   const op1Issue=physicalIssue(segments,{});
-  const operating=checkedProfile(doc,'OPE2');
+  const operating=operatingProfile(doc);
   const op2Settings=operating.profile?operatingSettings(operating.profile,segments):{};
   const op2Issue=operating.reason??physicalIssue(segments,op2Settings);
-  const test=checkedProfile(doc,'HYD');
   add('SUS','SUSTAINED');
   add('OPE1','OPERATING',{reason:op1Issue});
   add('OPE2','OPERATING',{reason:op2Issue,settings:op2Settings,profile:operating.profile});
@@ -78,7 +60,7 @@ export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows) {
   add('EXP','DISPLACEMENT_RANGE',{reason:op1Issue,from:'SUS',to:'OPE1'});
   if (operating.profile) add('EXP2','DISPLACEMENT_RANGE',{reason:op2Issue,from:sus2,to:'OPE2',profile:operating.profile});
   if (doc.caseInputs?.operatingRange) add('EXP12','DISPLACEMENT_RANGE',{reason:op1Issue??op2Issue,from:'OPE1',to:'OPE2',profile:operating.profile});
-  add('HYD','HYDROTEST',{reason:test.reason,settings:test.profile?hydroSettings(test.profile):{},profile:test.profile});
+  add('HYD','SUSTAINED',{settings:{fluidDensityOverrideKgM3:1000}});
   const out=engine.runSolver('piping-load-cases',{geometry,cases,ranges,
     baseSettings:{...baseSettings,engineeringData:registry,caseResultSharing:false}}, {assets:{componentRows}});
   return {...out,isoCaseDefinitions:definitions};
