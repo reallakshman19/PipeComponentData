@@ -27,7 +27,7 @@ export function updateIsoBulkPopup(slot,markup) {
     return;
   }
   const prior=slot.querySelector('.iso-bulk-popup-body');
-  const scroll=prior?.scrollTop??0;
+  const scroll=prior?.querySelector('.iso-bulk-fields')?.scrollTop??0;
   const shown=new Map(Array.from(prior?.querySelectorAll('[data-iso-bulk-detail]')??[],detail=>[detail.dataset.isoBulkDetail,detail.open]));
   slot.innerHTML=`<div class="iso-bulk-popup-body">${markup}</div>
     <button type="button" class="iso-inspector-pop-grip iso-bulk-resize" data-iso-bulk-resize aria-label="Resize bulk editor"
@@ -40,7 +40,8 @@ export function updateIsoBulkPopup(slot,markup) {
     const initialWidth=Math.min(540,Math.max(260,Math.floor(bounds.width*.48)));
     layout.request??={width:initialWidth,height:Math.min(610,Math.floor(bounds.height*.76)),
       x:bounds.width-initialWidth-14,y:Math.min(118,Math.floor(bounds.height*.18))};
-    const rect=fitIsoInspectorPopup(layout.request,bounds);
+    const height=Math.max(Math.min(280,bounds.height-16),layout.request.height);
+    const rect=fitIsoInspectorPopup({...layout.request,height},bounds);
     Object.assign(slot.style,{left:rect.x+bounds.left+'px',top:rect.y+bounds.top+'px',
       width:rect.width+'px',height:rect.height+'px'});
     return rect;
@@ -70,5 +71,5 @@ export function updateIsoBulkPopup(slot,markup) {
   for (const detail of slot.querySelectorAll('[data-iso-bulk-detail]')) {
     if (shown.has(detail.dataset.isoBulkDetail)) detail.open=shown.get(detail.dataset.isoBulkDetail);
   }
-  slot.querySelector('.iso-bulk-popup-body').scrollTop=scroll;
+  slot.querySelector('.iso-bulk-fields').scrollTop=scroll;
 }

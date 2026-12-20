@@ -112,6 +112,8 @@ async function reviewBulkTopologyPopup(page,press,width,out) {
   assert.equal(await popup.evaluate(el=>el.matches(':popover-open')),true);
   await press('[data-iso-bulk-popup] form button[type="submit"]');
   assert.match(await popup.locator('[data-iso-bulk-review]').textContent(),/1 ready.*152\.4 mm/s);
+  const frame=await popup.boundingBox(), apply=await popup.locator('[data-iso-bulk-apply]').boundingBox();
+  assert.ok(apply.y+apply.height<=frame.y+frame.height-20,'Apply stays visible below the scrollable findings');
   assert.equal(await page.locator('#iso3d-svg .iso-elbow-arc').count(),0);
   await page.screenshot({path:path.join(out,`iso-topology-popup-${width}.png`)});
   await press('[data-iso-bulk-popup] [data-iso-bulk-apply]');

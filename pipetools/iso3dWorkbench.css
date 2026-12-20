@@ -1501,7 +1501,7 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
   gap: 5px;
 }
 .iso-bulk-panel header, .iso-bulk-actions { justify-content: space-between; }
-.iso-bulk-panel form { display: grid; gap: 6px; min-width: 0; }
+.iso-bulk-panel form, .iso-bulk-fields { display: grid; gap: 6px; min-width: 0; }
 .iso-bulk-panel p { margin: 0; }
 .iso-bulk-panel small { display: block; overflow-wrap: anywhere; }
 .iso-bulk-panel fieldset, .iso-bulk-group, .iso-bulk-review {
@@ -1536,16 +1536,20 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-bulk-popup-body {
   height: 100%;
   box-sizing: border-box;
-  padding-bottom: 20px;
-  overflow: auto;
+  padding-bottom: 28px;
+  overflow: hidden;
 }
-.iso-bulk-floating .iso-bulk-panel { margin: 0; border: 0; }
-.iso-bulk-floating header {
-  position: sticky;
-  top: -1px;
-  z-index: 2;
-  background: var(--panel);
+.iso-bulk-floating .iso-bulk-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
 }
+.iso-bulk-floating form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.iso-bulk-floating .iso-bulk-fields { flex: 1; overflow: auto; align-content: start; padding-inline-end: 2px; }
+.iso-bulk-floating form > .iso-bulk-actions { flex: none; }
 .iso-bulk-move { touch-action: none; cursor: move; }
 .iso-bulk-floating .iso-bulk-resize {
   position: absolute;
@@ -1570,6 +1574,7 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-bulk-panel [data-iso-bulk-detail] li { margin-block: 4px; }
 @media (max-width: 650px) {
   .iso-bulk-panel :is(button,select,input:not([type=checkbox]),.iso-bulk-check) { min-height: 40px; }
+  .iso-bulk-popup-body { padding-bottom: 34px; }
   .iso-bulk-floating .iso-bulk-resize { width: 40px; height: 32px; }
 }
 

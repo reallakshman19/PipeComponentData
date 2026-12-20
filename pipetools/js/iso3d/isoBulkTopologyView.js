@@ -16,12 +16,12 @@ export function renderIsoBulkTopologyFields(iso,data) {
   const corners=audit.corners.map(row=>choice('corner:'+row.nodeId,row.message,data['corner:'+row.nodeId]??false,row.nodeId));
   const notes=[...audit.warnings,...audit.other.map(issue=>issue.message)];
   return `<div class="iso-form-grid">
-    <label>Operation<select name="operation">${option('elbows','Repair selected elbows',data.operation??'elbows')}
-      ${option('ends','Connect nearby free ends',data.operation)}</select></label>
+    <label>Operation<select name="operation">${option('elbows','Fit elbows',data.operation??'elbows')}
+      ${option('ends','Connect ends',data.operation)}</select></label>
     ${measure('elbows','Elbow tolerance (mm)',data.elbows??values.elbows)}
     ${measure('ends','Connection tolerance (mm)',data.ends??values.ends)}
-    <label>Radius for proposed elbows<select name="ratioD">${option('1.5','1.5D long radius',data.ratioD??'1.5')}
-      ${option('1','1D short radius',data.ratioD)}</select></label>
+    <label>Radius for proposed elbows<select name="ratioD">${option('1.5','1.5D long',data.ratioD??'1.5')}
+      ${option('1','1D short',data.ratioD)}</select></label>
     </div>
     ${sourceRows.length?`<details class="iso-bulk-group" open data-iso-bulk-detail="source"><summary>Imported elbow warnings (${sourceRows.length})</summary><ul>${sourceRows.join('')}</ul></details>`:''}
     ${corners.length?`<details class="iso-bulk-group" open data-iso-bulk-detail="corners"><summary>Missing elbows (${corners.length})</summary>

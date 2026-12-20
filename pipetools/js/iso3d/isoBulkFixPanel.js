@@ -38,8 +38,10 @@ export function renderIsoBulkFixPanel(iso, floating=false) {
       `<button type="button" class="iso-mini-btn" data-iso-bulk-tab="${key}" aria-pressed="${draft.tab===key}">${label}</button>`).join('')}</div>
     ${available(iso)?'':'<p role="status">'+(iso.editMode?'Finish the current check to apply fixes.':'Enable Edit mode to apply fixes.')+'</p>'}
     <form data-iso-bulk-form>
-      ${renderIsoBulkFields(iso,draft)}
-      <div data-iso-bulk-review>${renderIsoBulkPreview(preview,draft.tab)}</div>
+      <div class="iso-bulk-fields">
+        ${renderIsoBulkFields(iso,draft)}
+        <div data-iso-bulk-review>${renderIsoBulkPreview(preview,draft.tab)}</div>
+      </div>
       <div class="iso-bulk-actions">
         <button class="iso-mini-btn" type="submit">Preview changes</button>
         <button class="iso-apply-btn" type="button" data-iso-bulk-apply ${canApply?'':'disabled'}>
