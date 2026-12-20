@@ -215,6 +215,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       }
       await page.locator('[aria-label="Context actions"] [data-iso-canvas-command="process"]').click();
       await page.locator('[data-iso-process-sheet="S1"]').waitFor({ state: 'visible' });
+      await page.locator('[data-iso-proc-sec="pt"]').click();
       await page.locator('[data-proc="tOperate"]').fill('350');
       await page.locator('[data-proc="tInstall"]').fill('70');
       await page.locator('[data-proc="internalMPa"]').fill('1.5');
@@ -435,15 +436,17 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-apply-manual-spec]').click();
         await more();
         await page.locator('[data-iso-quick-open="process"]').click();
+        await page.locator('[data-iso-proc-sec="pt"]').click();
         await page.locator('[data-proc="tOperate"]').fill('350');
         await page.locator('[data-proc="internalMPa"]').fill('1.5');
-        await page.locator('[data-proc="allowableMPa"]').fill('137.9');
         await page.locator('[data-iso-proc-sec="wall"]').click();
+        await page.locator('[data-proc="allowableMPa"]').fill('137.9');
         await page.locator('[data-proc="corrosionMm"]').fill('1.5');
         await page.locator('[data-proc="millTolerance"]').fill('12.5');
         await page.locator('[data-proc="qualityFactor"]').fill('1');
         await page.locator('[data-proc="weldStrengthFactor"]').fill('1');
         await page.locator('[data-proc="coefficientY"]').fill('0.4');
+        await page.locator('[data-proc="source"]').fill('Browser test fixture');
         await page.locator('[data-iso-apply-process]').click();
         // S2: catalogue valve at the +X endpoint with the inherited 8" size.
         await press('[data-iso-mode="DRAW"]');
@@ -514,7 +517,14 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-open="solver"]').click();
         await page.locator('[data-iso-run-solve]').click();
         await page.locator('.iso-result-summary', { hasText: /wall check/i }).waitFor({ state: 'visible', timeout: 10000 });
-        assert.match(await page.locator('.iso-result-summary').textContent(), /PASSED/);
+        const pendingResult = page.waitForEvent('download');
+        await page.locator('[data-iso-export-results]').click();
+        const result = JSON.parse(await readFile(await (await pendingResult).path(), 'utf8'));
+        const wall = result.raw.companionChecks.pressure.results;
+        assert.equal(wall.members.find(member => member.segmentId === 'S1').status, 'PASSED');
+        assert.equal(wall.coverage.applicable, wall.members.length);
+        assert.equal(wall.coverage.applicable, wall.coverage.passed + wall.coverage.failed + wall.coverage.unassessed);
+        assert.match(await page.locator('[data-iso-wall-coverage] summary').textContent(),new RegExp(`${wall.coverage.passed}/${wall.coverage.applicable} passed`));
         await page.screenshot({ path: path.join(out, 'iso3d-390-10seg-thumb.png'), fullPage: true });
       }
       receipts.push({ width, height, theme, kpiText: kpiText.replace(/\s+/g, ' ').trim() });
