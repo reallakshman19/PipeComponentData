@@ -391,7 +391,21 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       if (width === 1440) {
         // Pick the split pipe as the valve host and keep its PipeSpec data until placement starts.
         await page.locator('[data-iso-open="support"]').click();
-        await press('[data-iso-apply-split]');
+        const split = page.locator('[data-iso-support-sheet] [data-iso-apply-split]');
+        const splitDetails = split.locator('xpath=ancestor::details');
+        const segmentCount = page.locator('#iso3d-svg [data-seg-id]');
+        const beforeSplit = await segmentCount.count();
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if ((await splitDetails.getAttribute('open'))===null) await splitDetails.locator('summary').click();
+          try {
+            await split.click({timeout:2000});
+            break;
+          } catch (error) {
+            if (await segmentCount.count()===beforeSplit+1) break;
+            if (attempt===2 || (await splitDetails.getAttribute('open'))!==null) throw error;
+          }
+        }
+        assert.equal(await segmentCount.count(),beforeSplit+1);
         await more();
         await page.locator('[data-iso-step-mode]').click();
         assert.match(await page.locator('.iso-stepper-pill').textContent(),/^S6 · PIPE/);
