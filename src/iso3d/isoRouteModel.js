@@ -79,7 +79,7 @@ function findUpstreamPipeCatalogId(doc, startNodeId) {
     const up = doc.segments.find((s) => s.endNodeId === curId);
     if (!up) break;
     if (up.type === 'REDUCER') break;
-    if (up.type === 'PIPE' && up.meta?.catalogRowId) return up.meta.catalogRowId;
+    if (up.type === 'PIPE') return up.meta?.catalogRowId ?? null;
     curId = up.startNodeId;
   }
   return null;

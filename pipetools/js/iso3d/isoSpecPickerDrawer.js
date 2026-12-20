@@ -119,16 +119,6 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
     beginIsoComponentTool(state, seg, rerender, b.dataset.isoConvertSeg === 'replace' ? 'replace' : 'centre');
   }));
 
-  const context = isoCatalogContext(iso, seg);
-  if (iso.catalog.family !== dbFamilyForIsoType(context.type) || iso.catalog.contextKey !== context.key) {
-    if (!iso.catalog.loading) void ensureIsoCatalogForSegment(state, context.type, rerender);
-    return;
-  }
-
-  const rows = iso.catalog.rows ?? [];
-  bindIsoCatalogFilters(host,state,rows,context.type,rerender);
-  mountQuickOdSchDials(host, { seg, iso, pipeRows: state.iso3d.catalog.pipeRows });
-
   host.querySelector('[data-iso-toggle-cascade]')?.addEventListener('click', () => {
     state.iso3d = { ...state.iso3d, cascadeDownstream: !state.iso3d.cascadeDownstream };
     rerender();
@@ -149,6 +139,16 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
     state.iso3d={...state.iso3d,sectionDraft:null};
     onMutateDoc(res.doc, `Set OD ${odMm} × ${wallMm} mm on ${res.updatedSegmentIds.join(', ')}`);
   });
+
+  const context = isoCatalogContext(iso, seg);
+  if (iso.catalog.family !== dbFamilyForIsoType(context.type) || iso.catalog.contextKey !== context.key) {
+    if (!iso.catalog.loading) void ensureIsoCatalogForSegment(state, context.type, rerender);
+    return;
+  }
+
+  const rows = iso.catalog.rows ?? [];
+  bindIsoCatalogFilters(host,state,rows,context.type,rerender);
+  mountQuickOdSchDials(host, { seg, iso, pipeRows: state.iso3d.catalog.pipeRows });
 
   host.querySelectorAll('[data-iso-fit-node-row]').forEach((btn) => {
     btn.addEventListener('click', () => {

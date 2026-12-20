@@ -109,6 +109,20 @@ test('GATE: zero imports between 3D Iso Draw and main workspace solvers / Three.
   assert.equal(engine.registry.listSolvers().length, 13);
 });
 
+test('manual sections stop inheritance of catalogue provenance from another size', () => {
+  const route = (doc, type) => extricateRouteFromNode(doc, { axis: '+X', lengthMm: 1000, type });
+  const first = route(createEmptyIsoDoc(), 'PIPE');
+  const row = { id: 'PIPE|NPS0+1/8|SCHSTD', componentType: 'PIPE', odMm: 10.3, wallMm: 1.73, schedule: 'STD' };
+  const catalogued = assignCatalogRowToSegment(first, 'S1', row).doc;
+  const manual = applyManualSectionToSegment(route(catalogued, 'PIPE'), 'S2', { odMm: 219.08, wallMm: 8.18, schedule: '40' }).doc;
+  assert.equal(manual.activeDefaults.catalogRowId, null);
+  assert.equal(manual.segments[0].meta.catalogRowId, row.id);
+  const afterValve = route(route(manual, 'VALVE'), 'PIPE').segments.at(-1);
+  assert.equal(afterValve.diameter, 219.08);
+  assert.equal(afterValve.thickness, 8.18);
+  assert.equal(afterValve.meta.catalogRowId, undefined);
+});
+
 test('GATE NEGATIVE FIXTURES: fail closed on invalid routing, mismatches, negative props, missing pressure args, unrestrained & 2D disqualification', () => {
   let doc = createEmptyIsoDoc();
 

@@ -177,7 +177,7 @@ export function propagateSegmentProperties(
     if (sectionPatch.wallMm != null) nextDefaults.thickness = sectionPatch.wallMm;
     if (sectionPatch.schedule !== undefined) nextDefaults.schedule = sectionPatch.schedule;
     if (sectionPatch.material) nextDefaults.material = sectionPatch.material;
-    if (sourceSeg.type === 'PIPE' && sectionPatch.catalogRowId) nextDefaults.catalogRowId = sectionPatch.catalogRowId;
+    if (sourceSeg.type === 'PIPE' && sectionPatch.catalogRowId !== undefined) nextDefaults.catalogRowId = sectionPatch.catalogRowId;
   }
   if (processPatch) {
     nextDefaults.process = { ...(nextDefaults.process ?? {}), ...processPatch };

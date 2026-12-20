@@ -239,6 +239,8 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       } else {
         for (let i=0;i<2;i++) await page.touchscreen.tap(n1Box.x+n1Box.width/2,n1Box.y+n1Box.height/2);
       }
+      const compactSupportDetails = '.iso-compact-support [data-iso-compact-details]';
+      if (await page.locator(compactSupportDetails).isVisible()) await press(compactSupportDetails);
       await page.locator('[data-iso-gesture-support-choice]').selectOption('ANCHOR');
       await page.locator('[data-iso-gesture-editor] button[type="submit"]').click();
       assert.equal(await page.locator('#iso3d-svg [data-node-support="N1"]').count(), 1);
@@ -354,9 +356,15 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await confirmIsoRelocation(page);
       await press('[data-iso-gesture-apply]');
       assert.match(await page.locator('.iso-banner').textContent(), /Resized/);
-      await page.locator('[data-iso-preview-jog]').click();
-      await page.locator('#iso3d-svg .iso-reroute-preview polyline').waitFor({ state: 'attached' });
-      await page.locator('[data-iso-commit-jog]').click();
+      if (width >= 1024) {
+        await press('[data-iso-open-jog]');
+        await page.locator('#iso3d-svg [data-iso-jog-preview]').waitFor({ state: 'attached' });
+        await press('[data-iso-gesture-editor="jog"] [data-iso-gesture-apply]');
+      } else {
+        await press('[data-iso-preview-jog]');
+        await page.locator('#iso3d-svg .iso-reroute-preview polyline').waitFor({ state: 'attached' });
+        await press('[data-iso-commit-jog]');
+      }
       assert.equal(await page.locator('#iso3d-svg [data-seg-id]').count(), segBefore + 4);
       assert.equal(await page.locator('[data-iso-add-leg]').count(), 0, 'Editing the route selects the changed element');
       if (width >= 960) {
@@ -419,7 +427,21 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       }
       if (width === 390) {
         // 8. Full 10-element mobile thumb-only walkthrough (Detents + D-Pad + Stepper + NTS + Node Rail + Grouped Process)
-        await press('[data-iso-action="clear"]');
+        const segments = page.locator('#iso3d-svg [data-seg-id]');
+        const priorCount = await segments.count();
+        assert.ok(priorCount > 0, 'Expected an existing sketch before Clear');
+        for (const decision of ['dismiss', 'accept']) {
+          await Promise.all([
+            page.waitForEvent('dialog').then(async dialog => {
+              const message = dialog.message();
+              await dialog[decision]();
+              assert.match(message, /Unsaved changes will be discarded/);
+            }),
+            press('[data-iso-action="clear"]'),
+          ]);
+          assert.equal(await segments.count(), decision === 'dismiss' ? priorCount : 0);
+        }
+        const savedDoc = () => page.evaluate(() => JSON.parse(localStorage.getItem('pipetools.session.v1'))?.engineering?.iso3d?.doc);
         assert.ok(await page.locator('[data-iso-overlay-btn="nts"].is-on').count() === 1, 'Expected NTS ON by default on 390px mobile');
         // S1: +X 2500mm PIPE + Spec 8" + Process P&T & Code Wall
         await selectAddMode();
@@ -434,6 +456,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await page.locator('[data-iso-spec-wt]').fill('8.18');
         await page.locator('[data-iso-spec-sch]').fill('40');
         await page.locator('[data-iso-apply-manual-spec]').click();
+        await page.locator('.iso-banner', { hasText: /Set OD 219\.08 × 8\.18 mm on S1\b/ }).waitFor();
         await more();
         await page.locator('[data-iso-quick-open="process"]').click();
         await page.locator('[data-iso-proc-sec="pt"]').click();
@@ -452,9 +475,8 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await press('[data-iso-mode="DRAW"]');
         await press('[data-iso-comp="VALVE"]');
         await page.locator('[data-iso-bottom-place]').click();
-        await page.locator('[data-iso-pick-row]').first().waitFor({ state: 'visible', timeout: 8000 });
-        assert.match(await page.locator('[data-iso-pick-row]').first().textContent(), /8"/);
-        await page.locator('[data-iso-pick-row]').first().click();
+        const valve = page.locator('[data-iso-pick-row*="|NPS8|"]').first();
+        await (await revealIsoControl(valve,true)).tap();
         await page.locator('[data-iso-placement-apply]').click();
         // S3 +X 2000, S4 +X 2500, S5 +Z 2000, S6 +Y 2500 (PIPE)
         await press('[data-iso-mode="DRAW"]');
@@ -481,18 +503,36 @@ export async function runIso3dBrowserReview(browser, origin, out) {
         await press('[data-iso-mode="DRAW"]');
         await press('[data-iso-comp="REDUCER"]');
         await page.locator('[data-iso-bottom-place]').click();
-        await page.locator('[data-iso-pick-row]').first().waitFor({ state: 'visible', timeout: 8000 });
-        const reducer = page.locator('[data-iso-pick-row]', { hasText: '8×4' }).first();
+        const inlet = page.locator('[data-iso-catalog-filter="nps"]');
+        await inlet.waitFor();
+        assert.equal(await inlet.inputValue(), '8', 'Reducer defaults to the branch pipe inlet size');
+        await page.locator('[data-iso-catalog-filter="npsBranch"]').selectOption('4');
+        const reducerRowId = 'REDUCER|CONCENTRIC|NPS8|NPS4|SCH40';
+        const reducer = page.locator(`[data-iso-pick-row="${reducerRowId}"]`, { hasText: '8×4' });
         await (await revealIsoControl(reducer,true)).tap();
-        await page.locator('[data-iso-placement-apply]').click();
+        await press('[data-iso-placement-snap="end"]');
+        await press('[data-iso-placement-apply]');
+        const placed = (await savedDoc()).segments.find(piece => piece.type === 'REDUCER');
+        assert.equal(placed?.meta.catalogRowId, reducerRowId);
+        assert.equal(placed.diameter, 219, 'Reducer preserves the PipeSpec inlet OD');
+        assert.equal(placed.meta.outletOdMm, 114, 'Reducer preserves the PipeSpec outlet OD');
+        assert.equal(placed.meta.outletWallMm, 6.02, 'Reducer carries the NPS 4 Sch 40 outlet wall');
         await press('[data-iso-mode="DRAW"]');
         await selectAddMode();
+        await direction('+Y');
         await detent(2000);
         await page.locator('[data-iso-add-leg]').click();
-        // Verify S9 opens Spec pre-filtered to 4" after 8x4 Reducer, pick 4" Sch 40, then add S10
+        const downstream = (await savedDoc()).segments.find(piece => piece.startNodeId === placed.endNodeId);
+        assert.equal(downstream?.type, 'PIPE');
+        assert.equal(downstream.diameter, placed.meta.outletOdMm);
+        assert.equal(downstream.thickness, placed.meta.outletWallMm);
+        // Verify Spec opens pre-filtered to 4" before assigning Sch 40 to the new pipe.
         await more();
         await page.locator('[data-iso-quick-open="spec"]').click();
-        const pipe = page.locator('[data-iso-pick-row]', { hasText: 'Sch 40' }).filter({ hasText: '4"' }).first();
+        const outlet = page.locator('[data-iso-catalog-filter="nps"]');
+        await outlet.waitFor();
+        assert.equal(await outlet.inputValue(), '4');
+        const pipe = page.locator('[data-iso-pick-row*="|NPS4|"]', { hasText: 'Sch 40' }).first();
         await (await revealIsoControl(pipe,true)).tap();
         await selectAddMode();
         await direction('+Z');
