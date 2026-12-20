@@ -41,7 +41,14 @@ export async function runIsoElbowPlacementBrowser(browser,origin,sourceText) {
       await press('[data-iso-table-action="show"]');
       if (await page.locator('[data-iso-model-table]').isVisible()) await press('[data-iso-table-close]');
       await press('[data-iso-comp="ELBOW"]');
-      await press('[data-iso-hit="node"][data-iso-hit-id="N45"]');
+      const target='[data-iso-hit="node"][data-iso-hit-id="N45"]';
+      const hitTest=()=>page.locator(target).evaluate(node=>{
+        const bounds=node.getBoundingClientRect();
+        return document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2)===node;
+      });
+      for (let step=0;step<18 && !await hitTest();step++) await press('[data-iso-zoom="in"]');
+      assert.ok(await hitTest(),'N45 is clear of neighboring node markers at the selected zoom');
+      await press(target);
       await page.locator(`[data-iso-fit-node-row="${elbowRow}"]`).waitFor();
       assert.equal(await page.locator('[data-iso-fit-node-row*="ELBOW_90"]').count(),0);
       await press(`[data-iso-fit-node-row="${elbowRow}"]`);
