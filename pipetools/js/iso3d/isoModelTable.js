@@ -9,6 +9,7 @@ import { bindSourceRestForm,restoreSourceRestForm,sourceRestAction } from './iso
 import { bindIsoBulkTableLinks } from './isoBulkFixViews.js';
 import { openIsoBulkFix } from './isoBulkFixPanel.js';
 import { isoFittingRows,isIsoFittingSelected } from '../../../src/iso3d/isoFittingRows.js';
+import { changeIsoFittingReview } from '../../../src/iso3d/isoFittingReviewPlan.js';
 
 const byPane = new WeakMap();
 const pane = host => host.querySelector('[data-iso-model-table]');
@@ -103,6 +104,14 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   panel.onclick=event=>{
     const button=event.target.closest('button'), row=lookup(event.target.closest('[data-iso-table-row]')?.dataset.isoTableRow);
     const d=button?.dataset ?? {};
+    if (d.isoFitReview && state.iso3d.editMode) {
+      const result=changeIsoFittingReview(state.iso3d.doc,row,d.isoFitReview==='skip');
+      if (result.doc) {
+        ui.focus=`[data-iso-table-row="${CSS.escape(row.id)}"] [data-iso-fit-review]`;
+        commit(result.doc,result.message);
+      }
+      return;
+    }
     if (d.isoFitOpen && state.iso3d.editMode) {
       const fitting=lookup(d.isoFittingTarget);
       if (fitting) { ui.open=false; openIsoBulkFix(state,'topology',fitting,d.isoFitOpen); rerender(); }

@@ -8,9 +8,14 @@ export const isoFittingColumns=[
 const labels={source:'Preview repair',corner:'Keep as drawn',reopen:'Reopen review',branch:'Fit branch',bindBranch:'Match PipeSpec'};
 const operation={source:'elbows',corner:'keep',reopen:'reopen',branch:'branches',bindBranch:'branches'};
 
-export function renderFittingTableActions(row) {
+export function renderFittingTableActions(row,editMode) {
+  const skipped=row.action==='reopen' || row.branchReview?.skipped;
+  const actionable=skipped || row.action==='corner' || row.reviewable || row.branchReview;
+  const label=skipped?'Reopen':'Skip';
+  const button=actionable?`<button type="button" class="iso-mini-btn" data-iso-fit-review="${skipped?'reopen':'skip'}"
+    aria-label="${label} ${esc(row.id)}"${editMode?'':' disabled title="Enable Edit mode to change fitting review"'}>${label}</button>`:'';
   return `<td data-field="status" class="iso-table-fitting-status"><strong>${esc(row.status)}</strong>
-    ${row.detail?`<small title="${esc(row.detail)}">${esc(row.detail)}</small>`:''}</td>`;
+    ${button}${row.detail?`<small title="${esc(row.detail)}">${esc(row.detail)}</small>`:''}</td>`;
 }
 
 export function fittingTableCommands(row) {

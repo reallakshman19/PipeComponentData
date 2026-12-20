@@ -45,6 +45,7 @@ function snapshotOf(doc) {
     exchangeRestraintIssues: cloneData(doc.exchangeRestraintIssues),
     sourceTopologyBaseline: doc.sourceTopologyBaseline,
     topologyTolerances: cloneData(doc.topologyTolerances),
+    branchReviews: cloneData(doc.branchReviews),
   };
 }
 

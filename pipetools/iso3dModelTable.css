@@ -116,6 +116,7 @@
 [data-iso-source-rest-form] small { color: var(--muted); }
 .iso-table-grid td[data-field="status"]:has([data-iso-source-rest-focus]) { white-space: normal; min-width: 190px; }
 .iso-table-grid td.iso-table-fitting-status { white-space: normal; min-width: 200px; max-width: 290px; }
+.iso-table-fitting-status > button { margin-inline-start: 5px; margin-block: 2px; }
 .iso-table-form-actions { margin-inline-start: auto; }
 .iso-workbench:not([data-iso-table="closed"]) .iso-side-col { display: none; }
 

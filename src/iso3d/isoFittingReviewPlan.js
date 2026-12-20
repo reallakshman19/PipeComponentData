@@ -1,6 +1,7 @@
 import { isoCornerRevision } from './isoCornerReview.js';
 import { pushIsoHistory } from './isoRouteModel.js';
 import { buildIsoAdjacency, missingIsoElbowAngle } from './isoTopology.js';
+import { readIsoBranchReviews } from './isoBranchReview.js';
 
 const equal=(a,b)=>a===b || JSON.stringify(a)===JSON.stringify(b);
 const review=(node)=>[node.meta?.isoCornerDecision,node.meta?.sourceBranchCatalog];
@@ -11,11 +12,26 @@ const withoutReview=node=>{
 
 export function changesOnlyIsoFittingReview(before,after) {
   if (before.nodes.length!==after.nodes.length ||
-      !after.nodes.some((node,i)=>!equal(review(node),review(before.nodes[i])))) return false;
+      (equal(before.branchReviews,after.branchReviews) &&
+      !after.nodes.some((node,i)=>!equal(review(node),review(before.nodes[i]))))) return false;
   return before.sourceMap===after.sourceMap && before.sourceTopologyBaseline===after.sourceTopologyBaseline &&
     equal(before.segments,after.segments) && equal(before.caseInputs??null,after.caseInputs??null) &&
     equal(before.importWarnings,after.importWarnings) && equal(before.exchangeRestraintIssues,after.exchangeRestraintIssues) &&
     after.nodes.every((node,i)=>equal(withoutReview(node),withoutReview(before.nodes[i])));
+}
+
+export function changeIsoFittingReview(doc,row,skip) {
+  if (!row) return {error:'Select a fitting review row.'};
+  if (row.branchReview) {
+    const {kind,id,revision,skipped}=row.branchReview;
+    if (skip===skipped) return {};
+    const remaining=readIsoBranchReviews(doc.branchReviews).filter(item=>item.kind!==kind || item.id!==id);
+    const branchReviews=skip?[...remaining,{kind,id,revision}]:remaining;
+    return {doc:{...pushIsoHistory(doc),branchReviews},message:skip?'Skipped branch fitting review':'Reopened branch fitting review'};
+  }
+  if (!row.node || (skip?row.action!=='corner' && !row.reviewable:row.action!=='reopen')) return {};
+  return {...planIsoCornerDecisions(doc,{nodeIds:[row.node.id],action:skip?'keep':'reopen'}),
+    message:skip?'Kept elbow corner as drawn':'Reopened elbow review'};
 }
 
 export function planIsoCornerDecisions(doc,{nodeIds=[],action,note=''}={}) {

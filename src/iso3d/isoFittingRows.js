@@ -4,6 +4,7 @@ import { isoLineNo } from './isoDesignations.js';
 import { buildIsoAdjacency, classifyTeeMainBranch } from './isoTopology.js';
 import { isoNodeFittingContext } from './isoNodeFittingPlan.js';
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
+import { describeIsoBranchReview,readIsoBranchReviews } from './isoBranchReview.js';
 
 const fmt = value => Number.isFinite(value)?Number(value.toFixed(3)):null;
 const size = piece => piece?.diameter>0 ? [fmt(piece.diameter),piece.thickness>0?fmt(piece.thickness):null]
@@ -15,9 +16,12 @@ export function isoFittingRows(doc) {
   const audit=isoBulkTopologyItems(doc), nodes=new Map(doc.nodes.map(node=>[node.id,node]));
   const parts=new Map(doc.segments.map(seg=>[seg.id,seg])), adjacency=buildIsoAdjacency(doc.segments);
   const rows=[], claimedPieces=new Set(), claimedNodes=new Set();
+  const sourceParts=new Map((doc.sourceMap?.graph.components??[]).map(c=>[c.id,c]));
+  const branchReviews=readIsoBranchReviews(doc.branchReviews);
   const add=(row,pieces=[])=>{
     const lines=[...new Set(pieces.map(isoLineNo).filter(Boolean))];
-    rows.push({...row,lines,line:lines.join(' / '),pieceIds:row.pieceIds??pieces.map(piece=>piece.id),
+    const reviewed=describeIsoBranchReview(row,pieces,nodes,sourceParts.get(row.sourceId),branchReviews);
+    rows.push({...reviewed,lines,line:lines.join(' / '),pieceIds:row.pieceIds??pieces.map(piece=>piece.id),
       location:row.node?.id??row.seg?.id??'Unbound',run:row.run??size(pieces[0])});
   };
   for (const row of audit.sourceRows) {

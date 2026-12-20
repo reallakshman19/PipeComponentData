@@ -108,10 +108,9 @@ export async function runIsoFittingReviewBrowser(browser,origin,out,wswText) {
       const identity=await current.first().textContent();
       await press(openTable);
       await press(fitView);
-      await press('[data-iso-table-select="N2"]');
-      await press('[data-iso-fit-open="keep"]');
-      await press(form+' button[type="submit"]');
-      await press(apply);
+      await press(idRow('N2')+' [data-iso-fit-review="skip"]');
+      assert.match(await page.locator(idRow('N2')).textContent(),/Kept as drawn/);
+      await press(openTable);
       assert.equal(await current.first().textContent(),identity);
       assert.match(await page.locator('[data-iso-solver-panel]').textContent(),/Local fitting stress is unassessed/);
     });
@@ -119,6 +118,9 @@ export async function runIsoFittingReviewBrowser(browser,origin,out,wswText) {
     await inSketch(browser,origin,width,toIsoUxmlXml(junctionDoc({branch:false})),async ({page,press,importXml})=>{
       await press(openTable);
       await press(fitView);
+      await press(idRow('N2')+' [data-iso-fit-review="skip"]');
+      assert.match(await page.locator(idRow('N2')).textContent(),/Skipped/);
+      await press(idRow('N2')+' [data-iso-fit-review="reopen"]');
       await press('[data-iso-table-select="N2"]');
       await press('[data-iso-fit-open="branches"]');
       await page.locator('[name="part:N2"] option[value="FITTING|TEE_REDUCING|NPS8x6|SCH40|METRIC"]').waitFor({state:'attached'});

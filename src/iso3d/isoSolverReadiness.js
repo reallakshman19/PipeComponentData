@@ -8,6 +8,7 @@ import { isoSupportIssues } from './isoSupportIssues.js';
 import { isoSupportStability } from './isoSupportStability.js';
 import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
+import { isoFittingRows } from './isoFittingRows.js';
 
 function geometryNodeMeta(node,doc) {
   const {isoCornerDecision,sourceBranchCatalog,...physical}=node.meta??{};
@@ -159,6 +160,8 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)),
     ...audit.issues.filter(issue=>issue.code==='MISSING_ELBOW').map(issue=>issue.message),
     ...audit.keptCorners.map(({nodeId,note})=>`${nodeId}: Corner kept as drawn. Local fitting stress is unassessed.${note?' '+note:''}`)];
+  if (doc.branchReviews?.length) warnings.push(...isoFittingRows(doc).filter(row=>row.branchReview?.skipped)
+    .map(row=>`${row.id}: Branch fitting review skipped. Local fitting stress is unassessed.`));
   const assumedAllowable = geometry.segments.filter(s=>s.meta.allowableBasis==='preliminary' && s.meta.allowableMPa > 0);
   if (assumedAllowable.length) {
     const values = [...new Set(assumedAllowable.map(s=>s.meta.allowableMPa))];

@@ -3,6 +3,7 @@
 import { readIsoAxes } from './isoUxmlAxes.js';
 import { buildExternalUxmlDoc } from './isoUxmlExternalAdapter.js';
 import { restoreIsoCornerReviews } from './isoCornerReviewExchange.js';
+import { readIsoBranchReviews,restoreIsoBranchReviews } from './isoBranchReview.js';
 
 const SCHEMA_VERSION = 'uxml-topology-v1';
 const PROFILE = 'UXML-TOPOLOGY-FULL';
@@ -93,7 +94,7 @@ export function fromIsoUxmlXml(xmlText) {
   if (!isNative) {
     const doc = buildExternalUxmlDoc(g, { scale, readPt, maxSeqFrom, schemaName: ISO_SOURCE, axesStated:axes.stated });
     if (axes.warning) (doc.importWarnings ??= []).unshift(axes.warning);
-    return restoreIsoCornerReviews(doc,g);
+    return restoreIsoBranchReviews(restoreIsoCornerReviews(doc,g),g);
   }
   const compById = new Map((g.components ?? []).map((c) => [c.id, c]));
   const supByAnchor = new Map((g.supports ?? []).map((s) => [s.supportAnchorId, s]));
@@ -159,6 +160,7 @@ export function fromIsoUxmlXml(xmlText) {
     selectedNodeId: saved.selectedNodeId && nodeMap.has(saved.selectedNodeId) ? saved.selectedNodeId : null,
     selectedSegmentId: saved.selectedSegmentId && segments.some((s) => s.id === saved.selectedSegmentId) ? saved.selectedSegmentId : null,
     ...(saved.caseInputs?{caseInputs:structuredClone(saved.caseInputs)}:{}),
+    ...(saved.branchReviews?{branchReviews:readIsoBranchReviews(saved.branchReviews)}:{}),
     activeDefaults: structuredClone(saved.activeDefaults ?? { diameter: null, thickness: null, schedule: null, catalogRowId: null, material: null, process: {} }),
     history: { past: [], future: [] },
   };

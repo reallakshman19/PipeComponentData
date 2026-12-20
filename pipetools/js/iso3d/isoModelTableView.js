@@ -76,7 +76,7 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
     '<button class="iso-table-link" type="button" data-iso-table-select="'+esc(row.id)+'">'+esc(row.id)+'</button></div>'+
     (row.source && row.source!==row.id?'<small title="'+esc(row.sourceId ?? row.source)+'">'+esc(row.source)+(row.shared?' · '+row.shared+' pieces':'')+'</small>':'')+'</th>'+
     columns.slice(1).map(([key,label,kind])=>{
-      if (ui.view==='fittings' && key==='status') return renderFittingTableActions(row);
+      if (ui.view==='fittings' && key==='status') return renderFittingTableActions(row,iso.editMode);
       if (key==='status' && row.mapping) return '<td data-field="status"><small>'+esc(row.needsMapping?'Needs mapping · '+row.status:row.status)+'</small> '+
         (iso.editMode && row.mapping.ok?'<button class="iso-mini-btn" type="button" data-iso-source-rest-map="'+esc(row.id)+'">Map restraint</button> ':
           row.mapping.error?'<small>'+esc(row.mapping.error)+'</small> ':'')+

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { changesOnlyIsoFittingReview, planIsoCornerDecisions } from '../src/iso3d/isoFittingReviewPlan.js';
+import { changeIsoFittingReview, changesOnlyIsoFittingReview, planIsoCornerDecisions } from '../src/iso3d/isoFittingReviewPlan.js';
 import { planIsoBulkBranches } from '../src/iso3d/isoBulkBranchFittings.js';
 import { planIsoBulkElbows } from '../src/iso3d/isoBulkTopology.js';
 import { isoFittingRows } from '../src/iso3d/isoFittingRows.js';
@@ -14,6 +14,29 @@ import { fromIsoUxmlXml,parseIsoUxmlGraph,serializeIsoUxmlGraph,toIsoPipingAdapt
 import { redoIsoDoc,undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
 import { equalTee,junctionDoc,pipeRows,reducingTee,reviewedCornerDoc,weldolet } from '../tests/iso-fitting-review-fixture.mjs';
 import { BEND_ID,tangentElbowXml } from '../tests/iso-import-repair-fixture.mjs';
+
+test('Skip records the review in one edit and retains the model and Check blockers',()=>{
+  const corner=reviewedCornerDoc(), elbow=isoFittingRows(corner).find(row=>row.action==='corner');
+  assert.equal(isoFittingRows(changeIsoFittingReview(corner,elbow,true).doc).find(row=>row.id===elbow.id).status,'Kept as drawn');
+  const doc=junctionDoc(), branch=isoFittingRows(doc).find(row=>row.type==='BRANCH');
+  const skipped=changeIsoFittingReview(doc,branch,true).doc;
+  const find=sketch=>isoFittingRows(sketch).find(row=>row.id===branch.id);
+  assert.equal(find(skipped).status,'Skipped');
+  assert.equal(planIsoBulkBranches(skipped,[{id:branch.id,row:reducingTee}],{pipeRows}).doc,undefined);
+  assert.strictEqual(skipped.segments,doc.segments);
+  assert.deepEqual(evaluateIsoReadiness(skipped).blockers,evaluateIsoReadiness(doc).blockers);
+  assert.ok(evaluateIsoReadiness(skipped).warnings.some(note=>note.includes('Branch fitting review skipped')));
+  assert.equal(find(fromIsoUxmlXml(toIsoUxmlXml(skipped))).status,'Skipped');
+  assert.equal(find(undoIsoDoc(skipped)).status,'Needs review');
+  assert.equal(find(changeIsoFittingReview(skipped,find(skipped),false).doc).status,'Needs review');
+  const graph=parseIsoUxmlGraph(toIsoPipingAdapterUxmlXml(doc));
+  graph.components.push({id:'O1',type:'SOCKOLET',anchorIds:[],segmentIds:[]});
+  const source=fromIsoUxmlXml(serializeIsoUxmlGraph(graph));
+  const outlet=isoFittingRows(source).find(row=>row.id==='O1');
+  assert.equal(outlet.type,'OLET');
+  const hold=changeIsoFittingReview(source,outlet,true).doc;
+  assert.equal(isoFittingRows(fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(hold))).find(row=>row.id==='O1').status,'Skipped');
+});
 
 test('keeping a corner saves a reversible decision while retaining geometry, Check status and source anchors',()=>{
   const native=reviewedCornerDoc(), sourceText=toIsoPipingAdapterUxmlXml(native);

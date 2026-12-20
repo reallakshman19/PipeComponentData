@@ -73,7 +73,7 @@ export function renderIsoBulkTopologyFields(iso,data,catalog={}) {
   const branches=op==='branches'?rows.filter(row=>['branch','bindBranch'].includes(row.action))
     .map(row=>choice('branch:'+row.id,`${row.id} · ${row.basis} · ${row.detail}`,data['branch:'+row.id],row.node?.id,row.id,
       branchFields(row,data,catalog))):[];
-  const inspected=rows.filter(row=>['BRANCH','TEE','OLET'].includes(row.type) && !row.action);
+  const inspected=rows.filter(row=>['BRANCH','TEE','OLET'].includes(row.type) && !row.action && !row.branchReview?.skipped);
   const notes=[...audit.warnings,...audit.other.map(issue=>issue.message)];
   const fields=op==='elbows'?measure('elbows','Elbow tolerance (mm)',data.elbows??values.elbows)+
     select('ratioD','Radius for proposed elbows',[['1.5','1.5D long'],['1','1D short']],data.ratioD??'1.5'):

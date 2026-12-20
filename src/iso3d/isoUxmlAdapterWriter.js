@@ -7,6 +7,7 @@ import { buildAttrs, inferBore } from './isoUxmlWriteAttributes.js';
 import { isoLineNo } from './isoDesignations.js';
 import { ISO_ELBOW_REPAIR_ATTRIBUTE, ISO_ELBOW_REPAIR_TOLERANCE_MM } from './isoSourceElbowRepair.js';
 import { writeIsoCornerReviews } from './isoCornerReviewExchange.js';
+import { writeIsoBranchReviews } from './isoBranchReview.js';
 import { writeIsoOutletAttachments,writeIsoTeeAssemblies } from './isoUxmlBranchWrite.js';
 import { writeIsoSourceBranchCatalog } from './isoSourceBranchCatalog.js';
 const sub = (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z];
@@ -28,7 +29,7 @@ const SEG_KIND = Object.freeze({
 /** Convert 3D Iso sketch doc into canonical WT01_C2 piping-adapter/v1 AdapterGraph. */
 export function isoDocToPipingAdapterGraph(doc, { now = new Date().toISOString() } = {}) {
   const graph=writeIsoSourceBranchCatalog(doc,buildAdapterGraph(doc,now));
-  return writeIsoCornerReviews(doc,writeIsoAxes(graph,doc?.sourceMap?.graph));
+  return writeIsoBranchReviews(doc,writeIsoCornerReviews(doc,writeIsoAxes(graph,doc?.sourceMap?.graph)));
 }
 
 function buildAdapterGraph(doc, now) {
