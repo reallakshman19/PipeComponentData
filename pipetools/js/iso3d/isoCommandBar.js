@@ -13,7 +13,7 @@ import { clearIsoCanvasAction, deleteIsoAction } from './isoCanvasGestureActions
 
 export function toggleIsoEditing(iso) {
   if (!allowIsoExitEdit(iso)) return iso;
-  const next = { ...clearIsoCanvasAction(iso), processDraft:null, tableEditDraft:null, caseProfileDraft:null, sourceRestDraft:null, editMode:!iso.editMode, toolMode:'PICK', errorBanner:null, infoBanner:null };
+  const next = { ...clearIsoCanvasAction(iso), processDraft:null, tableEditDraft:null, caseProfileDraft:null, sourceRestDraft:null, bulkFixDraft:null, editMode:!iso.editMode, toolMode:'PICK', errorBanner:null, infoBanner:null };
   return next.editMode && !next.doc.segments.length ? chooseIsoDrawTool(next,'PIPE') : next;
 }
 

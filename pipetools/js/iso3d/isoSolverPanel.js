@@ -12,6 +12,7 @@ import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureA
 import { bindIsoCaseControls, renderIsoCaseInputViews } from './isoCaseInputViews.js';
 import { renderIsoCaseResultTables, renderIsoCaseSelector, renderLegacyIsoResultTables } from './isoCaseResultViews.js';
 import { bindIsoSupportIssueLinks, isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
+import { bindIsoBulkFixPanel, renderIsoBulkFixPanel } from './isoBulkFixPanel.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 function readinessPill(ok, label, target) {
@@ -42,6 +43,7 @@ export function renderIsoSolverPanelHtml(iso) {
     ${iso.livePreview ? `<div role="status">Screening preview · ${esc(iso.livePreview.solverId)}. Run Check for current reported results.</div>` : ''}
     ${ready.warnings?.length ? `<details class="iso-warn-box"><summary>${ready.warnings.length} input notices</summary><ul>${renderIsoSupportIssueList(ready.warnings,ready.supportLinks)}</ul></details>`:''}
     ${blockers.length ? `<details class="iso-warn-box"><summary>${blockers.length} issues block solving</summary><ul>${renderIsoSupportIssueList(blockers,ready.supportLinks)}</ul></details>` : ''}
+    ${renderIsoBulkFixPanel(iso)}
 
     <div class="iso-solver-controls">
       <select data-iso-solver-select aria-label="Select 3D Iso Solver">
@@ -105,6 +107,7 @@ export function downloadText(filename, content, mime) {
 
 export function bindIsoSolverPanel(host, state, rerender, onMutate) {
   bindIsoCaseControls(host,state,onMutate,rerender); bindIsoSupportIssueLinks(host,state,rerender);
+  bindIsoBulkFixPanel(host,state,rerender,onMutate);
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
     if (!isIsoUiSolverMode(e.target.value)) return;
     invalidateIsoResults(state);

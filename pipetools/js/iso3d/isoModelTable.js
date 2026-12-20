@@ -9,6 +9,7 @@ import { isoModelTableRows } from './isoModelTableRows.js';
 import { filteredTableRows, revealTableSelection, tableViewHtml } from './isoModelTableView.js';
 import { refreshIsoSavedFields } from './isoSavedFields.js';
 import { bindSourceRestForm,restoreSourceRestForm,sourceRestAction } from './isoSourceRestTable.js';
+import { bindIsoBulkTableLinks } from './isoBulkFixViews.js';
 
 const byPane = new WeakMap();
 const pane = host => host.querySelector('[data-iso-model-table]');
@@ -90,6 +91,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
     rerender();
   };
   host.querySelectorAll('[data-iso-edit-in-table]').forEach(button=>button.onclick=()=>editInTable(button.dataset.isoEditInTable));
+  bindIsoBulkTableLinks(host,ui,rerender);
   tableButton.onclick=()=>{
     ui.open=!ui.open;
     if (!ui.open) { ui.draft=null; ui.sourceRest=null; }

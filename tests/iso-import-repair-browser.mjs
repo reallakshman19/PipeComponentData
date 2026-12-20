@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { BEND_ID, REST_IDS,frictionRestXml,tangentElbowXml } from './iso-import-repair-fixture.mjs';
+import { BEND_ID, REST_IDS,frictionRestGraph,frictionRestXml,tangentElbowXml } from './iso-import-repair-fixture.mjs';
 import { pressIsoControl } from './iso-hud-browser-controls.mjs';
-import { fromIsoUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
+import { fromIsoUxmlXml,serializeIsoUxmlGraph } from '../src/iso3d/isoUxmlCodec.js';
 
 async function open(browser,origin,width,xml) {
   const context=await browser.newContext({viewport:{width,height:width===390?844:900},hasTouch:width===390,acceptDownloads:true});
@@ -80,5 +80,58 @@ export async function runIsoImportRepairBrowser(browser,origin,out) {
       await press('[data-iso-action="undo"]');
       assert.equal(await page.locator('#iso3d-svg .iso-elbow-arc').count(),0);
     } finally { await elbows.context.close(); }
+
+    await reviewBulkFixes(browser,origin,out,width);
   }
+}
+
+async function reviewBulkFixes(browser,origin,out,width) {
+  const graph=frictionRestGraph();
+  graph.components.filter(component=>component.type==='PIPE').forEach((pipe,index)=>{
+    if (index<2) pipe.rawAttributes['PIPETOOLS-LINE-NO']='RUN-A';
+    else delete pipe.pipelineRef;
+  });
+  const {context,page,press}=await open(browser,origin,width,serializeIsoUxmlGraph(graph));
+  try {
+    await press('[data-iso-drawer-tabs] [data-iso-open="solver"]');
+    const blockers=page.locator('summary',{hasText:/issues block solving/});
+    const preview=page.locator('[data-iso-bulk-review]');
+    const submit='[data-iso-bulk-form] button[type="submit"]';
+    await press('[data-iso-bulk-open]');
+    assert.match(await blockers.textContent(),/3 issues/);
+    await press(submit);
+    assert.match(await preview.textContent(),/2 ready · 1 skipped · 2 preflight blockers/);
+    assert.match(await blockers.textContent(),/3 issues/);
+    await press('[data-iso-bulk-apply]');
+    assert.match(await blockers.textContent(),/2 issues/);
+    assert.match(await blockers.evaluate(summary=>summary.parentElement.textContent),/Only 2 of 6 independent rigid-body directions/);
+    await press('[data-iso-action="undo"]');
+    assert.match(await blockers.textContent(),/3 issues/);
+    await press('[data-iso-bulk-open]');
+    await press('[data-iso-bulk-tab="process"]');
+    const group=page.locator('[name="groupKey"]');
+    await group.selectOption({label:'Line No RUN-A (2)'});
+    assert.equal(await page.locator('[data-iso-bulk-form] [name="tInstall"]').inputValue(),'21');
+    const pressure=page.locator('[data-iso-bulk-form] [name="internalMPa"]');
+    await pressure.fill('1.5');
+    await pressure.press('Enter');
+    assert.match(await preview.textContent(),/S1.*1\.5 MPa.*S2.*1\.5 MPa/s);
+    assert.equal(await preview.locator('[data-record="S3"]').count(),0);
+    await pressure.fill('2');
+    assert.equal(await page.locator('[data-iso-bulk-apply]').isDisabled(),true);
+    await group.selectOption({label:'114.3 mm OD / Sch 40 (1)'});
+    assert.equal(await pressure.inputValue(),'');
+    await pressure.fill('3');
+    await page.screenshot({path:path.join(out,`iso-bulk-fixes-${width}.png`)});
+    await press(submit);
+    assert.match(await preview.textContent(),/S3.*3 MPa/s);
+    assert.equal(await preview.locator('[data-record="S1"]').count(),0);
+    await press('[data-iso-bulk-apply]');
+    const [download]=await Promise.all([page.waitForEvent('download'),press('[data-iso-action="export-uxml"]')]);
+    const reopened=fromIsoUxmlXml(await readFile(await download.path(),'utf8'));
+    assert.deepEqual(reopened.segments.map(piece=>piece.meta.internalMPa),[undefined,undefined,3]);
+    await press('[data-iso-action="undo"]');
+    const [undone]=await Promise.all([page.waitForEvent('download'),press('[data-iso-action="export-uxml"]')]);
+    assert.ok(fromIsoUxmlXml(await readFile(await undone.path(),'utf8')).segments.every(piece=>piece.meta.internalMPa===undefined));
+  } finally { await context.close(); }
 }

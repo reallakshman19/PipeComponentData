@@ -1486,6 +1486,42 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-case-select select { flex: 1; min-width: 0; }
 .iso-case-inputs output { color: var(--iso-warn,#f59e0b); }
 
+.iso-bulk-panel {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  margin-block: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.iso-bulk-panel header, .iso-bulk-tabs, .iso-bulk-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.iso-bulk-panel header, .iso-bulk-actions { justify-content: space-between; }
+.iso-bulk-panel form { display: grid; gap: 6px; min-width: 0; }
+.iso-bulk-panel p { margin: 0; }
+.iso-bulk-panel small { display: block; overflow-wrap: anywhere; }
+.iso-bulk-panel fieldset, .iso-bulk-group, .iso-bulk-review {
+  min-width: 0;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.iso-bulk-panel .iso-form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.iso-bulk-panel select, .iso-bulk-panel input:not([type=checkbox]) { inline-size: 100%; min-width: 0; }
+.iso-bulk-panel .iso-bulk-check { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.iso-bulk-panel .iso-bulk-check input { flex: none; }
+.iso-bulk-panel details > summary { cursor: pointer; overflow-wrap: anywhere; }
+.iso-bulk-panel ul { margin-block: 4px; padding-inline-start: 19px; overflow-wrap: anywhere; }
+.iso-bulk-panel [data-iso-bulk-review]:empty { display: none; }
+@media (max-width: 650px) {
+  .iso-bulk-panel :is(button,select,input:not([type=checkbox]),.iso-bulk-check) { min-height: 40px; }
+}
+
 .iso-saved-control {
   display: inline-grid;
   position: relative;
