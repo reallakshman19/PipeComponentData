@@ -107,6 +107,29 @@ test('rigid edits reject negative mass and a resize through a fixed end', () => 
   assert.equal(doc.history.past.length,0);
 });
 
+test('converting an external CII rigid replaces the mass and rigid kinematics with a straight frame member',()=>{
+  const doc=importGraph(externalGraph()), rigid=body(doc.segments);
+  const edit=planIsoTableEdit(doc,{ids:[rigid.id],kind:'convertToPipe',values:{}});
+  assert.ok(edit.ok,edit.error);
+  assert.deepEqual(edit.doc.nodes,doc.nodes);
+  const member=body(compileIsoToGeometry(edit.doc).geometry.segments);
+  assert.equal(member.type,'PIPE');
+  for (const key of ['rigid','massKg','massSourceRow','sourceRigidReview']) assert.equal(member.meta[key],undefined);
+  const solved=runIsoSolver(edit.doc,'spatial-frame-3d');
+  assert.ok(solved.ok);
+  assert.equal(solved.raw.results.rigidResults[rigid.id],undefined);
+  assert.ok(solved.raw.results.elementResults[rigid.id]);
+  const xml=toIsoPipingAdapterUxmlXml(edit.doc), graph=parseIsoUxmlGraph(xml);
+  const converted=graph.components.find(c=>c.id==='body');
+  assert.deepEqual([converted.type,converted.rawAttributes['CII-RIGID-TYPE'],converted.rawAttributes['CII-RIGID-WEIGHT-N']],
+    ['PIPE',undefined,undefined]);
+  assert.equal(converted.rawAttributes['CII-ELEMENT-TYPE'],'PIPE');
+  assert.deepEqual(graph.components.find(c=>c.id==='pipe'),doc.sourceMap.graph.components.find(c=>c.id==='pipe'));
+  const reopened=body(fromIsoUxmlXml(xml).segments);
+  assert.deepEqual([reopened.type,reopened.diameter,reopened.thickness],['PIPE',rigid.diameter,rigid.thickness]);
+  assert.deepEqual(undoIsoDoc(edit.doc).segments,doc.segments);
+});
+
 test('unrelated unknown pieces and conflicting rigid provenance are never assigned a rigid mass', () => {
   const unrelated = externalGraph({ 'CII-ELEMENT-TYPE': 'PIPE' });
   const conflict = externalGraph({ WEIGHT: 130 });

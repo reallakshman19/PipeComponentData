@@ -133,6 +133,11 @@ export function renderIsoModelTable(host,state,commit,refresh) {
     if (Object.hasOwn(d,'isoTableClearMarked')) { ui.marked.clear(); ui.draft=null; }
     if (d.isoTableAction==='properties') return editInTable(ui.group);
     if (d.isoTableAction==='rigid') return editInTable('section');
+    if (d.isoTableAction==='convertToPipe') {
+      const row=selected();
+      if (row?.seg) beginDraft(state.iso3d,ui,[row.id],'convertToPipe','type');
+      return rerender();
+    }
     if (d.isoTableAction) tableAction(host,state,ui,selected(),d.isoTableAction);
     const hit=rowHit(row,ui.view);
     if (hit && (d.isoTableSelect || d.isoTableCell || d.isoTableFill || !button && !event.target.closest('input'))) {
@@ -141,7 +146,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
       if (d.isoTableFill) {
         beginFillDown(state.iso3d,ui,filteredTableRows(ui,rows),row.id,d.kind,d.isoTableFill);
         ui.reveal=Boolean(ui.draft);
-      } else if (['section','process','designation','nodeName','material','rigid'].includes(d.kind)) beginDraft(state.iso3d,ui,[row.id],d.kind,d.isoTableCell);
+      } else if (['section','process','designation','nodeName','material','rigid','convertToPipe'].includes(d.kind)) beginDraft(state.iso3d,ui,[row.id],d.kind,d.isoTableCell);
       if (['geometry','hardware'].includes(d.kind)) tableAction(host,state,ui,row,'geometry');
     }
     if (!event.target.closest('[data-iso-source-rest-form]') && !event.target.matches('[data-iso-table-include], [data-iso-table-input], [data-iso-table-query], [data-iso-table-width], select, [data-iso-table-apply]')) rerender();

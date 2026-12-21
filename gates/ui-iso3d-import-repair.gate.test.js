@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import fs from 'node:fs';
+import { isoStraightSpan } from '../src/iso3d/isoRouteEdits.js';
+import { isoPieceRating } from '../src/iso3d/isoDesignations.js';
+import { planIsoTableEdit } from '../src/iso3d/isoModelTableEdit.js';
 import { BEND_ID,REST_IDS,frictionRestGraph,tangentElbowXml } from '../tests/iso-import-repair-fixture.mjs';
 import { fromIsoUxmlXml,parseIsoUxmlGraph,serializeIsoUxmlGraph,toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
 import { describeSourceRestMapping,planSourceRestMapping } from '../src/iso3d/isoSourceRestMapping.js';
@@ -95,4 +99,47 @@ test('installation and screening defaults remain provisional and retain explicit
   assert.equal(compileIsoToGeometry({...doc,segments:[manual]}).geometry.segments[0].meta.tInstall,77);
   assert.equal(resolveIsoScreeningSc(manual).value,153);
   assert.equal(doc.segments[0].meta.tInstall,undefined);
+});
+
+const wt = fs.readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8');
+const bySeg = (doc,id)=>doc.segments.find(seg=>seg.id===id);
+
+test('converting a WT01 elbow builds a straight pipe, preserves source supports and undoes in one step',()=>{
+  const doc=fromIsoUxmlXml(wt);
+  const elbow=doc.segments.find(seg=>seg.type==='ELBOW'), id=elbow.meta.sourceComponentId;
+  const result=planIsoTableEdit(doc,{ids:[elbow.id],kind:'convertToPipe',values:{}});
+  assert.ok(result.ok,result.error);
+  const span=isoStraightSpan(result.doc,elbow.id), pipe=span.seg;
+  assert.deepEqual(result.doc.nodes.map(({id,x,y,z})=>[id,x,y,z]),doc.nodes.map(({id,x,y,z})=>[id,x,y,z]));
+  assert.equal(pipe.type,'PIPE');
+  assert.ok(span.lengthMm<elbow.meta.bendRadiusMm*Math.abs(elbow.meta.arc.sweepRad));
+  for (const key of ['arc','bendFactorMethod','bendRadiusMm','catalogFittingBasis','massKg','massKgPerM']) assert.equal(pipe.meta[key],undefined);
+  assert.deepEqual([pipe.diameter,pipe.thickness,pipe.material,isoPieceRating(pipe),pipe.meta.internalMPa],
+    [elbow.diameter,elbow.thickness,elbow.material,isoPieceRating(elbow),elbow.meta.internalMPa]);
+  const xml=toIsoPipingAdapterUxmlXml(result.doc), graph=parseIsoUxmlGraph(xml);
+  const component=graph.components.find(c=>c.id===id);
+  assert.deepEqual(component.anchorIds.map(a=>graph.anchors.find(row=>row.id===a).role),['EP1','EP2']);
+  assert.deepEqual(graph.supports.map(s=>[s.id,s.restraint]),doc.sourceMap.graph.supports.map(s=>[s.id,s.restraint]));
+  const reopened=fromIsoUxmlXml(xml);
+  const saved=reopened.segments.find(seg=>seg.meta.sourceComponentId===id);
+  assert.deepEqual([saved.type,saved.diameter,saved.thickness,saved.material,isoPieceRating(saved)],
+    ['PIPE',pipe.diameter,pipe.thickness,pipe.material,isoPieceRating(pipe)]);
+  assert.ok(Math.abs(isoStraightSpan(reopened,saved.id).lengthMm-span.lengthMm)<1e-8);
+  assert.equal(reopened.segments.length,doc.segments.length);
+  assert.deepEqual(graph.lossContract,[]);
+  assert.deepEqual(undoIsoDoc(result.doc).segments,doc.segments);
+  assert.deepEqual(undoIsoDoc(result.doc).nodes,doc.nodes);
+});
+
+test('pipe conversion rejects slots with no compatible standalone fitting or source connections',()=>{
+  const doc=fromIsoUxmlXml(wt), elbow=doc.segments.find(seg=>seg.type==='ELBOW');
+  const edit=(model,ids)=>planIsoTableEdit(model,{ids,kind:'convertToPipe',values:{}});
+  assert.equal(edit(doc,['S1']).ok,false);
+  assert.equal(edit(doc,[elbow.id,'S1']).ok,false);
+  const linked=structuredClone(doc);
+  const cp=linked.sourceMap.graph.anchors.find(a=>a.componentId===elbow.meta.sourceComponentId && a.role==='CP');
+  linked.sourceMap.graph.anchors.push({...cp,id:'external-anchor',componentId:'external'});
+  assert.match(edit(linked,[elbow.id]).error,/source connections/);
+  assert.equal(bySeg(linked,elbow.id).type,'ELBOW');
+  assert.equal(linked.history.past.length,0);
 });

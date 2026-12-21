@@ -115,7 +115,7 @@ export function resolveIsoSourceRigids(doc) {
   return segments.map(segment => {
     const meta = segment.meta ?? {};
     const component = components.get(meta.sourceComponentId);
-    if (!component || segment.type !== 'PIPE') return segment;
+    if (!component || segment.type !== 'PIPE' || meta.sourcePipeReplacement) return segment;
     const source = sources.get(meta.sourceSegmentId), baseline = original.get(segment.id);
     const a = xyz(nodes.get(segment.startNodeId)), b = xyz(nodes.get(segment.endNodeId));
     const endpointsMatch = source && baseline?.type === 'PIPE' &&
