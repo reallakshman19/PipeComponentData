@@ -1,19 +1,25 @@
-function contactResiduals(record, forceTolerance, gapTolerance) {
+export function contactResiduals(record, forceTolerance, gapTolerance) {
   const issues = [];
   const add = (message, value, unit) => issues.push({ message, value, unit });
+  const friction = record.frictionN ?? [];
+  const slip = record.slipMm ?? [];
+  if (![record.clearanceMm, record.normalReactionN, record.frictionLimitN, ...friction, ...slip].every(Number.isFinite)) {
+    return [{ message: 'Nonfinite contact result' }];
+  }
   if (!record.active && record.clearanceMm < -gapTolerance) {
     add('Open contact crossed its clearance', -record.clearanceMm, 'mm');
   }
   if (record.active && !record.bilateral && record.normalReactionN < -forceTolerance) {
     add('Contact would need to carry tension', -record.normalReactionN, 'N');
   }
-  const friction = record.frictionN ?? [];
-  const slip = record.slipMm ?? [];
+  const closure = Math.abs(record.clearanceMm + (record.normalStiffnessNPerMm == null ? 0 : record.normalReactionN / record.normalStiffnessNPerMm));
+  if (record.active && closure > gapTolerance) add('Bearing clearance does not match its normal force', closure, 'mm');
   const slipMagnitude = Math.hypot(...slip);
+  if (record.mode === 'STICK' && slipMagnitude > gapTolerance) add('Sticking contact has tangential slip', slipMagnitude, 'mm');
   const excess = Math.hypot(...friction) - record.frictionLimitN;
   if (excess > forceTolerance) {
     add('Friction exceeds its limit by', excess, 'N');
-  } else if (record.mode === 'SLIP' && record.tangentialStiffnessNPerMm == null && slipMagnitude > gapTolerance) {
+  } else if (record.mode === 'SLIP' && slipMagnitude > gapTolerance) {
     const residual = Math.hypot(...slip.map((value,i)=>friction[i]+record.frictionLimitN*value/slipMagnitude));
     if (residual > forceTolerance) add('Sliding friction imbalance', residual, 'N');
   }

@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { runIsoSolver } from '../src/iso3d/isoSolverCompiler.js';
+import { projectIsoCaseResults } from '../src/iso3d/isoCaseResultProjection.js';
+import { solveGeneralContactStep } from '../src/iso3d/solvers/engine/frame/generalContact.js';
+
+const tolN = 1e-6;
+const tolMm = 1e-7;
+const mu = 0.3;
+const gravity = [0, 0, -9806.65];
+
+function rest(id) {
+  return { id: id + ':rest', nodeId: id, axis: 'z', sign: 1, gapMm: 0, frictionCoefficient: mu };
+}
+
+function nearVector(actual, expected, tolerance, label) {
+  assert.equal(actual.length, expected.length, label);
+  for (const [i, value] of actual.entries()) {
+    assert.ok(Math.abs(value - expected[i]) <= tolerance, `${label} component ${i}: ${value} vs ${expected[i]}`);
+  }
+}
+
+function equilibriumFixture() {
+  const nodes = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({ id, x: 1000 * i, y: 0, z: 0 }));
+  const dimension = 6 * nodes.length;
+  const fixed = new Map([[7, 0], [12, 0], [13, 0]]); // B is guided in Y. C has a guide and line stop.
+  const K = Array.from({ length: dimension }, (_, i) =>
+    Array.from({ length: dimension }, (_, j) => i === j ? [3, 8, 15, 1, 1, 1][i % 6] : 0));
+  const spring = (terms, stiffness) => {
+    for (const [i, a] of terms) for (const [j, b] of terms) K[i][j] += stiffness * a * b;
+  };
+  for (let k = 1; k < nodes.length; k++) {
+    const i = 6 * k, j = i - 6;
+    spring([[i, 1], [j, -1]], 22);
+    spring([[i + 1, 1], [j + 1, -1]], 25);
+    spring([[i, 0.6], [i + 1, 0.8], [j, -0.6], [j + 1, -0.8]], 11);
+    spring([[i, 0.3], [i + 1, 0.4], [i + 2, 0.7], [j, -0.3], [j + 1, -0.4], [j + 2, -0.7]], 125);
+  }
+  // Back-substitute an exact solution of the assembled spring system.
+  // A, B and D slide; E sticks; C's guide/stop take its tangent reactions.
+  const travel = [[0.35, -0.2], [0.25, 0], [0, 0], [-0.15, 0.3], [0, 0]];
+  const normal = [100, 200, 300, 150, 175];
+  const tangent = ([x, y], i) => {
+    if (i === 2) return [-40, -35];
+    if (i === 4) return [8, -11];
+    const load = -mu * normal[i] / Math.hypot(x, y);
+    return [x * load, y * load];
+  };
+  const displacement = travel.flatMap(v => [...v, 0, 0, 0, 0]);
+  const reaction = travel.flatMap((v, i) => [...tangent(v, i), normal[i], 0, 0, 0]);
+  const rhs = K.map((row, i) => row.reduce((load, stiffness, j) => load + stiffness * displacement[j], 0) - reaction[i]);
+  return { problem: { K, rhs, fixed, spring: Array(dimension).fill(0), nodes }, contacts: nodes.map(n => rest(n.id)),
+    expected: { displacement, reaction, normal } };
+}
+
+test('coupled ideal friction satisfies equilibrium and every contact law in both support orders', () => {
+  const { problem, contacts, expected } = equilibriumFixture();
+  for (const [order, ordered] of [['forward', contacts], ['reverse', contacts.toReversed()]]) {
+    const result = solveGeneralContactStep({ ...problem, settings: {
+      contacts: ordered, contactMaxIterations: 55, contactToleranceN: tolN, contactToleranceMm: tolMm,
+    } });
+    assert.equal(result.contact.converged, true, `${order} order: ${result.contact.warnings.join('\n')}`);
+    nearVector(result.u, expected.displacement, tolMm, 'displacement');
+    nearVector(result.reactions, expected.reaction, tolN, 'total reaction including the guide and stop');
+    const records = new Map(result.contact.records.map(record => [record.nodeId, record]));
+    for (const [i, node] of problem.nodes.entries()) {
+      const current = records.get(node.id);
+      assert.ok(current.active);
+      nearVector([current.clearanceMm], [0], tolMm, node.id + ' bearing clearance');
+      nearVector([current.normalReactionN], [expected.normal[i]], tolN, node.id + ' normal reaction');
+      assert.ok(Math.hypot(...current.frictionN) <= current.frictionLimitN + tolN);
+      const slip = Math.hypot(...current.slipMm);
+      if (['A', 'B', 'D'].includes(node.id)) {
+        assert.equal(current.mode, 'SLIP');
+        assert.ok(slip > tolMm);
+        const frictionResidual = Math.hypot(...current.frictionN.map((f, j) => f + current.frictionLimitN * current.slipMm[j] / slip));
+        assert.ok(frictionResidual <= tolN, `${node.id} directional friction residual ${frictionResidual} N`);
+      } else {
+        assert.equal(current.mode, 'STICK');
+        nearVector([slip], [0], tolMm, node.id + ' sticking displacement');
+      }
+    }
+  }
+});
+
+function pipingFixture(guided = false) {
+  const nodes = [{ id: 'A', x: 0, y: 0, z: 0, restraint: 'ANCHOR', meta: {} }];
+  for (let i = 1; i <= 4; i++) {
+    const id = 'N' + i;
+    nodes.push({ id, x: i * 1500, y: i > 2 ? 800 : 0, z: 0, meta: {
+      ...(guided && i === 2 ? { sketcherSupport: { restraint: { y: true } } } : {}),
+      contacts: [rest(id)],
+    } });
+  }
+  const segments = nodes.slice(1).map(({ id }, i) => ({
+    id: 'S' + i, startNodeId: nodes[i].id, endNodeId: id, type: 'PIPE',
+    diameter: 219.1, thickness: 8.18, material: 'Carbon Steel',
+    meta: { tOperate: 450, tInstall: 70, internalMPa: 1.5, fluidDensityKgM3: 1000, allowFamilyScreening: true },
+  }));
+  return { nodes, segments };
+}
+
+test('independent Auto solves ordinary axis-aligned friction contacts through the coupled kernel', () => {
+  const model = pipingFixture();
+  const before = structuredClone(model);
+  const solve = runIsoSolver(model, 'AUTO', { accelerationMmS2: gravity, contactBasis: 'INDEPENDENT' });
+  assert.deepEqual(model, before);
+  assert.equal(solve.raw.contactHistories, undefined);
+  const operating = solve.raw.results.cases.OPE1.frame.results;
+  assert.equal(operating.contact.model, 'GENERAL_CONSTRAINT_COUPLED_COULOMB');
+  assert.equal(operating.contactConverged, true);
+  assert.equal(operating.contact.records.length, 4);
+  assert.ok(operating.contact.records.some(row => row.mode === 'SLIP'));
+  assert.ok(operating.contact.records.every(row => Math.hypot(...row.frictionN) <= row.frictionLimitN + tolN));
+});
+
+test('Auto withholds an operating trial and its range when the contact budget is exhausted', () => {
+  const model = pipingFixture(true);
+  const before = structuredClone(model);
+  const solve = runIsoSolver(model, 'AUTO', { accelerationMmS2: gravity, contactMaxIterations: 1, contactThermalSteps: 1 });
+  const cases = projectIsoCaseResults(solve);
+  assert.deepEqual(model, before);
+  assert.equal(cases.SUS.ok, true);
+  assert.equal(cases.OPE1.status, 'UNAVAILABLE');
+  assert.equal(cases.EXP.status, 'UNAVAILABLE');
+  assert.equal(cases.OPE1.maxDispMm, undefined);
+  assert.equal(cases.OPE1.contactFailure.iterations, 1);
+  const contactNodes = new Set(model.nodes.slice(1).map(node => node.id));
+  const violations = cases.OPE1.contactFailure.nodes;
+  const frictionViolation = violations.find(row => contactNodes.has(row.nodeId) && Number.isFinite(row.value) &&
+    row.value > tolN && row.unit === 'N' && ['Friction exceeds its limit by', 'Sliding friction imbalance'].includes(row.message));
+  assert.ok(frictionViolation, JSON.stringify(violations));
+});
