@@ -39,11 +39,19 @@ export function resolveSupportClearances(preset, tangent, input, options = {}) {
     if (!valid(neg) || !valid(pos)) return { error:'Enter a nonnegative gap, Free, or Unset for each side.' };
     if (role === 'rest' && schema[0].pos === 'free' && (pos !== 'free' || neg === 'free')) return { error:'A rest requires a bearing side and allows lift-off.' };
     const key = axis.toLowerCase();
-    if (neg === 0 && pos === 0) { restraint[key] = true; continue; }
+    const frictionCoefficient = role === 'rest' ? options.mappedRestFriction ?? 0 : 0;
+    const normalStiffnessNPerMm = role === 'rest' ? options.normalStiffnessNPerMm : null;
+    const properties = { frictionCoefficient, ...(normalStiffnessNPerMm != null ? { normalStiffnessNPerMm } : {}) };
+    if (neg === 0 && pos === 0) {
+      // A single signed normal models a closed two-way restraint without competing reactions at one plane.
+      if (role === 'rest' && options.mappedRestFriction != null && (frictionCoefficient > 0 || normalStiffnessNPerMm != null)) {
+        contacts.push({ id:`${options.nodeId}:${axis}:bilateral`, nodeId:options.nodeId, axis:key, sign:1, gapMm:0, bilateral:true, ...properties });
+      } else restraint[key] = true;
+      continue;
+    }
     for (const [sign, gap] of [[-1, neg], [1, pos]]) {
       if (!Number.isFinite(gap)) continue;
-      contacts.push({ id:`${options.nodeId}:${axis}:${sign}`, nodeId:options.nodeId, axis:key, sign:-sign, gapMm:gap, frictionCoefficient:0,
-        ...(role === 'rest' && options.normalStiffnessNPerMm != null ? { normalStiffnessNPerMm:options.normalStiffnessNPerMm } : {}) });
+      contacts.push({ id:`${options.nodeId}:${axis}:${sign}`, nodeId:options.nodeId, axis:key, sign:-sign, gapMm:gap, ...properties });
     }
   }
   return { clearances, restraint, contacts };

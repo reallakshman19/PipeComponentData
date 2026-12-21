@@ -30,9 +30,13 @@ export function resolveSupportSpec(node) {
     kind:type, frame:['GUIDE','LINESTOP'].includes(type) ? 'PIPE' : 'GLOBAL', direction, unilateral:false, gap:null, stiffness:null, ...options,
   }];
   if (vertical) {
+    const sides = assigned.clearances?.find(row => row.role === 'rest' && row.axis === 'Z');
+    const gap = sides && assigned.sourceSupportId
+      ? (vertical.liftOff || sides.neg === sides.pos ? sides.neg : null)
+      : contact?.gapMm ?? null;
     const additionalRestraints = [vertical.guide && restraint('GUIDE', 'LATERAL')[1], vertical.stop && restraint('LINESTOP', 'AXIAL')[1]].filter(Boolean);
-    return restraint('REST', 'Z', { unilateral:vertical.liftOff, gap:contact?.gapMm ?? null,
-      ...(vertical.liftOff ? { frictionCoefficient:contact?.frictionCoefficient ?? 0, stiffness:contact?.normalStiffnessNPerMm ?? null } : {}),
+    return restraint('REST', 'Z', { unilateral:vertical.liftOff, gap,
+      ...(vertical.liftOff || assigned.sourceSupportId ? { frictionCoefficient:contact?.frictionCoefficient ?? 0, stiffness:contact?.normalStiffnessNPerMm ?? null } : {}),
       ...(additionalRestraints.length ? { additionalRestraints } : {}) });
   }
   if (assigned.preset === 'GUIDE_STOP') return restraint('GUIDE','LATERAL',{ additionalRestraints:[restraint('LINESTOP','AXIAL')[1]] });

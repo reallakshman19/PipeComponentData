@@ -106,7 +106,7 @@ export function writeSourceRestMapping(graph,node) {
   const restraint = resolveSupportSpec(node)?.[1];
   const source = target?.restraint;
   const kinds = rows=>rows.map(row=>row.kind).sort().join(',');
-  if (!component || restraint?.kind!=='REST' || !restraint.unilateral || !source?.unilateral
+  if (!component || restraint?.kind!=='REST' || source?.kind!=='REST' || restraint.unilateral!==source.unilateral
     || kinds(restraint.additionalRestraints ?? [])!==kinds(source.additionalRestraints ?? [])
     || !node.meta.isoSupport.clearances?.every(row=>row.neg!=null && row.pos!=null)) return false;
   target.restraint = {...source,gap:restraint.gap,frictionCoefficient:restraint.frictionCoefficient,

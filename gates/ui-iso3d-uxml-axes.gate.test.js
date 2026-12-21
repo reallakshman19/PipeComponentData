@@ -5,6 +5,7 @@ import { fromIsoUxmlXml, parseIsoUxmlGraph, serializeIsoUxmlGraph, toIsoPipingAd
 import { createEmptyIsoDoc, extricateRouteFromNode } from '../src/iso3d/isoRouteModel.js';
 import { applyNodeSupport } from '../src/iso3d/isoSupportModel.js';
 import { modelPointFromDrawing } from '../src/iso3d/isoDrawingAxes.js';
+import { solveSpatialFrameKernel } from '../src/iso3d/solvers/engine/frame/solveSpatialFrame.js';
 
 const xml = fs.readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml', import.meta.url), 'utf8');
 const wt01 = () => parseIsoUxmlGraph(xml);
@@ -115,4 +116,65 @@ test('a pre-header PipeTools hold-down keeps its bilateral meaning on upgrade', 
   const reopened = read(upgraded);
   assert.ok(reopened.nodes.some(n=>n.restraint==='VERTICAL'));
   assert.ok(!reopened.nodes.some(n=>n.meta?.contacts?.length));
+});
+
+const clearanceAttribute = 'PIPETOOLS-SUPPORT-CLEARANCES';
+function importedHoldDown({ gap = 0, stiffness = null, sides } = {}) {
+  let doc = extricateRouteFromNode(createEmptyIsoDoc(), {axis:'+X',lengthMm:1000,type:'PIPE'});
+  doc = applyNodeSupport(doc,'N2',{preset:'VERTICAL'}).doc;
+  const graph = bounce(doc);
+  const support = graph.supports[0];
+  Object.assign(support.restraint, {gap,stiffness,frictionCoefficient:0.3});
+  const component = graph.components.find(c=>c.id===support.componentId);
+  if (sides) component.rawAttributes[clearanceAttribute] = JSON.stringify({mappedRest:true,clearances:[{role:'rest',axis:'Z',...sides}]});
+  return read(graph);
+}
+
+test('the canonical two-way Z restraint imports with friction and preserves edited gaps and stiffness in source UXML', () => {
+  const doc=importedHoldDown();
+  assert.deepEqual(doc.exchangeRestraintIssues ?? [], []);
+  const node=doc.nodes.find(n=>n.meta?.isoSupport?.preset==='VERTICAL');
+  assert.deepEqual(node.meta.contacts.map(c=>[c.axis,c.gapMm,c.frictionCoefficient,c.bilateral]), [['z',0,0.3,true]]);
+  assert.deepEqual(node.meta.isoSupport.clearances, [{role:'rest',axis:'Z',neg:0,pos:0}]);
+  const edit = applyNodeSupport(doc,node.id,{preset:'VERTICAL',normalStiffnessNPerMm:500,clearances:[{role:'rest',axis:'Z',neg:2,pos:2}]});
+  assert.ok(edit.ok,edit.error);
+  const exported=bounce(edit.doc);
+  const source=exported.supports[0].restraint;
+  assert.deepEqual([source.unilateral,source.gap,source.stiffness,source.frictionCoefficient], [false,2,500,0.3]);
+  const reopened=read(exported);
+  assert.deepEqual(reopened.exchangeRestraintIssues ?? [], []);
+  const contacts=reopened.nodes.find(n=>n.meta?.isoSupport?.preset==='VERTICAL').meta.contacts;
+  assert.deepEqual(contacts.map(c=>[c.axis,c.sign,c.gapMm,c.normalStiffnessNPerMm,c.frictionCoefficient]), [['z',1,2,500,0.3],['z',-1,2,500,0.3]]);
+
+  const conflict=importedHoldDown({ sides:{neg:0,pos:2} });
+  assert.match(conflict.exchangeRestraintIssues[0],/gap conflicts/);
+  assert.ok(conflict.nodes.every(n=>!n.meta?.contacts?.length));
+});
+
+test('imported closed hold-down resists uplift and gravity with the same Coulomb limit', () => {
+  const doc=importedHoldDown({sides:{neg:0,pos:0}});
+  const imported=doc.nodes.find(n=>n.meta?.isoSupport?.preset==='VERTICAL');
+  assert.ok(imported);
+  const length=1000,modulus=200000,area=Math.PI*(100**2-90**2)/4;
+  const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-6,`${value} vs ${expected}`);
+  for(const load of [-1000,1000,0]) {
+    const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},
+      {...imported,x:length,y:0,z:0,meta:{...imported.meta,loads:{x:1000,z:load}}}],
+      segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:imported.id,diameter:100,thickness:5,
+        meta:{modulusMPa:modulus,thermalStrain:0,massKg:0}}]};
+    for(const contactFriction of [true,false]) {
+      const expectedFriction=contactFriction ? 0.3*Math.abs(load) : 0;
+      const out=solveSpatialFrameKernel(geometry,{accelerationMmS2:[0,0,0],contactFriction});
+      assert.equal(out.status,'CALCULATED',out.warnings.join('\n'));
+      assert.equal(out.results.contactConverged,true);
+      const contact=out.results.contactResults[imported.id];
+      assert.equal(contact.active,true);
+      near(contact.normalReactionN,-load);
+      near(contact.frictionLimitN,expectedFriction);
+      near(contact.frictionGlobalN[0],-expectedFriction);
+      near(out.results.nodeResults[imported.id].displacement[2],0);
+      near(out.results.nodeResults[imported.id].displacement[0],(1000-expectedFriction)*length/(modulus*area));
+      near(out.residualMetrics.contact.normalN,0);
+    }
+  }
 });

@@ -4,7 +4,7 @@ function contactResiduals(record, forceTolerance, gapTolerance) {
   if (!record.active && record.clearanceMm < -gapTolerance) {
     add('Open contact crossed its clearance', -record.clearanceMm, 'mm');
   }
-  if (record.active && record.normalReactionN < -forceTolerance) {
+  if (record.active && !record.bilateral && record.normalReactionN < -forceTolerance) {
     add('Contact would need to carry tension', -record.normalReactionN, 'N');
   }
   const friction = record.frictionN ?? [];

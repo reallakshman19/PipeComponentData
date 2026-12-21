@@ -22,7 +22,9 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   const j=idx.get(c.nodeId),n=c.normal,t=contactBasis(n),ref=c.referenceDisplacementMm;
   if(j==null||!vec(ref))throw Error('Invalid contact node or reference '+c.id);
   const row=v=>v.map((a,k)=>[6*j+k,a]).filter(([,a])=>a!==0);
-  return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,kt:c.tangentialStiffnessNPerMm,active:frozen?frozen[c.id]!=='OPEN':counts.get(c.nodeId)===1,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):c.frictionCoefficient>0?'STICK':'NORMAL',slip:[0,0]};
+  const bilateral=c.bilateral===true;
+  const active=bilateral||(frozen?frozen[c.id]!=='OPEN':counts.get(c.nodeId)===1);
+  return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,bilateral,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,kt:c.tangentialStiffnessNPerMm,active,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):c.frictionCoefficient>0?'STICK':'NORMAL',slip:[0,0]};
  });
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80,cacheSize=settings.factorCacheSize??16;
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
@@ -45,7 +47,8 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
    const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?(c.stiffness==null?s.multipliers.get(c.id+':n'):s.elasticReactions.get(c.id+':n'))??0:0;
    const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>(c.kt==null?s.multipliers:s.elasticReactions).get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
-   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*(dot(u,c.t[0])-c.ref[0])+c.t[1][i]*(dot(u,c.t[1])-c.ref[1])),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0,...(c.kt!=null?tangentialRecord({t:c.t,ref:c.ref,relative:c.t.map((t,k)=>dot(u,t)-c.ref[k]),friction,kt:c.kt,active:c.active,mode:c.mode}):{})};
+   const frictionLimitN=c.mu*(c.bilateral?Math.abs(normal):Math.max(0,normal));
+   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,...(c.bilateral?{bilateral:true}:{}),referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*(dot(u,c.t[0])-c.ref[0])+c.t[1][i]*(dot(u,c.t[1])-c.ref[1])),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN,slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0,...(c.kt!=null?tangentialRecord({t:c.t,ref:c.ref,relative:c.t.map((t,k)=>dot(u,t)-c.ref[k]),friction,kt:c.kt,active:c.active,mode:c.mode}):{})};
   });
   return {...s,reactions,fixed:new Map(fixed),records,elasticRows};
  };
@@ -73,7 +76,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   }
   last=recordTrial(s,load,elasticRows);const records=last.records;
   if(frozen){converged=true;break;}
-  const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
+  const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&!x.c.bilateral&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
   if(tensile.length){const c=tensile[0].c;
    // A tensile *stick trial* can be caused by excessive tangential restraint on a curved pipe.
    // First release the tangential spring, not the normal contact. The zero-friction
