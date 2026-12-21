@@ -1,14 +1,18 @@
 /** Common File and Check exchange route; expose semantic loss before user reopens. */
 import {isoDocToPipingAdapterGraph,serializeIsoUxmlGraph,toIsoUxmlXml} from '../../../src/iso3d/isoUxmlCodec.js';
 import {ISO_CASE_ALLOWABLE_FIELDS} from '../../../src/iso3d/isoCaseAllowables.js';
+import {ISO_CORNER_REVIEW_LOSS} from '../../../src/iso3d/isoCornerReviewExchange.js';
+import {ISO_BRANCH_REVIEW_LOSS} from '../../../src/iso3d/isoBranchReview.js';
 export const hasIsoCaseInputs = doc=>Boolean(doc.caseInputs||doc.segments.some(seg=>
- ISO_CASE_ALLOWABLE_FIELDS.some(key=>seg.meta?.[key]!=null)||seg.meta?.scMaterialId));
+ ISO_CASE_ALLOWABLE_FIELDS.some(key=>seg.meta?.[key]!=null)||seg.meta?.scMaterialId)||doc.nodes.some(node=>node.meta?.isoCornerDecision)||doc.branchReviews?.length);
 export function buildIsoExchange(doc) {
  const graph=isoDocToPipingAdapterGraph(doc);
  const loss=(graph.lossContract??[]).filter(r=>r.code==='SOURCE_RECONSTRUCTION_LIMITED');
  const warnings=[];
  if (loss.length) warnings.push('Exported editable geometry; some source physical identities were regenerated. See UXML LossContract ('+loss[0].affectedIds.length+' affected IDs).');
- if (hasIsoCaseInputs(doc)) warnings.push('Use ISO project UXML to retain case profiles, registry mappings and Sc / Sh inputs.');
+ if (graph.lossContract?.some(entry=>entry.code===ISO_CORNER_REVIEW_LOSS)) warnings.push('Use ISO project UXML to retain corner decisions without a source junction.');
+ if (graph.lossContract?.some(entry=>entry.code===ISO_BRANCH_REVIEW_LOSS)) warnings.push('Use ISO project UXML to retain skipped branch reviews without a source record.');
+ if (doc.caseInputs||doc.segments.some(seg=>ISO_CASE_ALLOWABLE_FIELDS.some(key=>seg.meta?.[key]!=null)||seg.meta?.scMaterialId)) warnings.push('Use ISO project UXML to retain case profiles, registry mappings and Sc / Sh inputs.');
  return {xml:serializeIsoUxmlGraph(graph),warning:warnings.join(' ')||null};
 }
 

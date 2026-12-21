@@ -58,14 +58,14 @@ export function resolveElbowRadiusMm(seg, { ratioD = 1.5, pipeRows = [] } = {}) 
 }
 
 /** Automatically carve a true circular-arc 1.5D/1.0D ELBOW at cornerNodeId when legs permit. */
-export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows = [], atomic = false } = {}) {
+export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows = [], atomic = false, radiusMm, ownerSegmentId } = {}) {
   const corner = doc.nodes.find((n) => n.id === cornerNodeId);
   if (!unrestrained(corner)) return { ok: false, skipped: true, reason: 'Corner restrained or missing.', doc };
   const inc = doc.segments.filter((s) => s.startNodeId === cornerNodeId || s.endNodeId === cornerNodeId);
   if (inc.length !== 2 || inc.some((s) => String(s.type).toUpperCase() !== 'PIPE' || isRigidIsoSegment(s))) {
     return { ok: false, skipped: true, reason: 'Auto-elbow requires 2 straight PIPE legs.', doc };
   }
-  const [segA, segB] = inc;
+  const [segA, segB] = inc[1].id===ownerSegmentId?[inc[1],inc[0]]:inc;
   const nA = doc.nodes.find((n) => n.id === (segA.startNodeId === cornerNodeId ? segA.endNodeId : segA.startNodeId));
   const nB = doc.nodes.find((n) => n.id === (segB.startNodeId === cornerNodeId ? segB.endNodeId : segB.startNodeId));
   if (!nA || !nB) return { ok: false, skipped: true, reason: 'Endpoint missing.', doc };
@@ -80,9 +80,10 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
     return { ok: false, skipped: true, reason: 'Legs collinear or reversed (<5 deg turn).', doc };
   }
 
-  const R = resolveElbowRadiusMm(segA, { ratioD, pipeRows });
-  const tDist = R * Math.tan(theta / 2);
-  if (La <= tDist + 2 || Lb <= tDist + 2) {
+  const R = radiusMm ?? resolveElbowRadiusMm(segA, { ratioD, pipeRows });
+  const tDist = cosTurn === 0 ? R : R * Math.tan(theta / 2);
+  const remaining=radiusMm==null?2:.002;
+  if (La <= tDist + remaining || Lb <= tDist + remaining) {
     return { ok: false, skipped: true, reason: `Leg shorter than ${ratioD}D tangent (${Math.round(tDist)} mm).`, doc };
   }
 
@@ -91,8 +92,7 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
   const normal = scale(crossVec, 1 / cn);
   const arr = add(vC, scale(uBackA, tDist));
   const centerMm = add(arr, scale(cross(normal, dirIn), R));
-  const u = sub(arr, centerMm);
-  const dep = add(centerMm, add(scale(u, Math.cos(theta)), scale(cross(normal, u), Math.sin(theta))));
+  const dep = add(vC, scale(dirOut, tDist));
 
   const base = atomic ? cloneData(doc) : pushIsoHistory(doc);
   let nextN = base.nextNodeSeq, nextS = base.nextSegSeq;

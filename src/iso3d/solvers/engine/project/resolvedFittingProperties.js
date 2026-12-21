@@ -2,6 +2,7 @@
 import {weldingElbowFactors,B31J_ELBOW_METHOD,isB31JElbowMethod} from '../props/bendFactors.js';
 import {resolveMemberConstitutive} from './resolvedMemberProperties.js';
 import {sub,dot,norm,finite,cross,scale,add} from '../flexibility/vector.js';
+import {classifyIsoBranchPorts} from '../../../isoBranchPorts.js';
 const positive=v=>Number.isFinite(v)&&v>0,xyz=n=>[n.x,n.y,n.z];
 const fittingTypes=new Set(['ELBOW','BEND','ARC','TEE','OLET','REDUCER','FLANGE','VALVE']);
 function portDirection(s,a,b,end){
@@ -20,11 +21,9 @@ export function fittingContext(geometry,settings={}){
  for(const l of settings.rigidLinks??geometry.rigidLinks??[])if(l.enabled!==false){rigidNodes.add(l.masterNodeId);rigidNodes.add(l.slaveNodeId);}
  const branches=new Map();
  for(const [node,raw] of ports){if(raw.length<3)continue;const legs=[...raw].sort((a,b)=>String(a.memberId).localeCompare(String(b.memberId)));if(legs.some(p=>!p.direction)){branches.set(node,{nodeId:node,status:'UNRESOLVED_PORTS',ports:legs});continue;}
-  let run=null;const opposing=[];
-  for(let i=0;i<legs.length;i++)for(let j=i+1;j<legs.length;j++)if(dot(legs[i].direction,legs[j].direction)<-1+1e-8)opposing.push([i,j]);
-  if(legs.length===3&&opposing.length===1)run=opposing[0];
-  if(!run){branches.set(node,{nodeId:node,status:'UNRESOLVED_PORTS',ports:legs});continue;}
-  const branch=legs.find((_,i)=>!run.includes(i)),a=legs[run[0]],b=legs[run[1]],n=cross(a.direction,branch.direction),length=norm(n);
+  const classification=classifyIsoBranchPorts(legs.map(port=>port.direction));
+  if(!classification){branches.set(node,{nodeId:node,status:'UNRESOLVED_PORTS',ports:legs});continue;}
+  const branch=legs[classification.branch],[a,b]=classification.run.map(i=>legs[i]),n=cross(a.direction,branch.direction),length=norm(n);
   branches.set(node,{nodeId:node,status:length>1e-8?'THREE_PORT':'UNRESOLVED_PORTS',run:[a,b],branch,planeNormal:length>1e-8?scale(n,1/length):null,branchAngleDeg:Math.acos(Math.min(1,Math.abs(dot(a.direction,branch.direction))))*180/Math.PI});
  }
  return {rigidNodes,branches};

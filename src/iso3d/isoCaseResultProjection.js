@@ -31,7 +31,8 @@ function projectCase(out,definition,cases,ranges,baseSupportIds) {
   const reason=definition.reason??(!raw?.members||!nodes||!Object.keys(nodes).length
     ? raw?.warnings?.join(' ') || (isRange?'Both endpoint states must solve with matching node and member DOFs.':'This case has no calculated frame.') : null);
   const base={caseId:id,category,from,to,allowables,reason};
-  if (reason) return {...base,ok:false,status:'UNAVAILABLE',warnings:[reason]};
+  if (reason) return {...base,ok:false,status:'UNAVAILABLE',warnings:[reason],
+    ...(raw?.contactFailure ? {contactFailure:raw.contactFailure} : {})};
   const coldContact=isRange?contactModes(cold):null, hotContact=isRange?contactModes(hot):null;
   const supportChanges=isRange?[...new Set([...Object.keys(coldContact),...Object.keys(hotContact)])]
     .filter(key=>coldContact[key]!==hotContact[key]):[];
@@ -62,7 +63,8 @@ function projectHistorySteps(out) {
     const base = { caseId: id, category: id === 'SUS' ? 'SUSTAINED' : 'OPERATING' };
     if (!step?.frame?.results?.contactConverged) {
       const reason = step?.warnings?.join(' ') || `Contact history did not reach a converged ${id} state.`;
-      return [id, { ...base, ok:false, status:'UNAVAILABLE', reason, warnings:[reason] }];
+      return [id, { ...base, ok:false, status:'UNAVAILABLE', reason, warnings:[reason],
+        ...(out.raw.failure ? {contactFailure:out.raw.failure} : {}) }];
     }
     const warnings = [...new Set([...(out.warnings ?? []), ...(step.frame.warnings ?? [])])];
     return [id, { ...projectIsoSolveResult({...out,status:step.status,warnings},{frame:step.frame.results}),

@@ -4,9 +4,13 @@ import {
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { tableText as esc, tableValue } from './isoModelTableRows.js';
 import { isIsoSavedValue, isoSavedAttr, isoSavedTick } from './isoSavedFields.js';
+import { renderSourceRestForm } from './isoSourceRestTable.js';
+import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
+import { fittingTableCommands, isoFittingColumns, matchIsoFittingFilters, renderFittingTableActions, renderFittingTableFilters } from './isoFittingTableView.js';
+import { isIsoFittingSelected } from '../../../src/iso3d/isoFittingRows.js';
 
 const GROUPS={ geometry:'Geometry',section:'Section',process:'Process',wall:'Wall & loads' };
-const VIEWS={ pieces:'Pieces',nodes:'Nodes',restraints:'Restraints' };
+const VIEWS={ pieces:'Pieces',nodes:'Nodes',restraints:'Restraints',fittings:'Fittings' };
 const fields=(source,action)=>source.map(([key,label,unit])=>[key,unit?label+' ('+unit+')':label,action]);
 const COLUMNS={
   geometry:[['from','From'],['to','To'],['type','Type'],['length','Length (mm)','geometry']],
@@ -15,6 +19,7 @@ const COLUMNS={
   wall:[['scEffective','Sc effective (MPa)'],...fields(ISO_TABLE_WALL_FIELDS,'process'),['effectiveWall','Effective wall (mm)'],['mass','Component mass (kg)','hardware']],
   nodes:[...fields(ISO_TABLE_NODE_FIELDS,'nodeName'),['source','Source name'],['x','X (mm)','geometry'],['y','Y (mm)','geometry'],['z','Z (mm)','geometry'],['connections','Pieces'],['restraint','Restraint']],
   restraints:[['type','Type','geometry'],['host','Host'],['frame','Frame'],['direction','Direction / gap'],['way','Action'],['stiffness','Stiffness (N/mm)'],['friction','Friction'],['status','Source status']],
+  fittings:isoFittingColumns,
 };
 
 const options=(values,current)=>values.map(value=>'<option value="'+esc(value)+'" '+(value===current?'selected':'')+'>'+esc(value)+'</option>').join('');
@@ -26,14 +31,16 @@ const bulkAllowed = ui=>ui.view==='pieces' && ['process','wall'].includes(ui.gro
 
 export function tableColumns(ui) {
   return ui.view==='pieces' ? [['id','Piece'],...fields(ISO_TABLE_DESIGNATION_FIELDS,'designation'),...COLUMNS[ui.group]]
-    : [['id','Node / support'],...COLUMNS[ui.view]];
+    : [['id',ui.view==='fittings'?'Fitting / source':'Node / support'],...COLUMNS[ui.view]];
 }
 
 export function filteredTableRows(ui, rows) {
   const query=ui.query.toLowerCase();
-  const data=rows.filter(row=> (!query || [row.id,row.source,row.sourceId,row.line,row.rating,row.nodeName,row.type,row.node?.id,row.from,row.to]
+  const data=rows.filter(row=> (!query || [row.id,row.source,row.sourceId,row.line,row.rating,row.nodeName,row.type,row.subtype,row.node?.id,row.from,row.to]
       .some(value=>String(value ?? '').toLowerCase().includes(query)))
-    && (ui.view!=='pieces' || (!ui.line || ui.line===row.line) && (!ui.type || ui.type===row.type)));
+    && (ui.view!=='pieces' || (!ui.line || ui.line===row.line) && (!ui.type || ui.type===row.type))
+    && (ui.view!=='restraints' || !ui.restStatus || (ui.restStatus==='Applied' ? row.status==='Applied' : row.status!=='Applied'))
+    && (ui.view!=='fittings' || matchIsoFittingFilters(ui,row)));
   const { key, descending }=ui.sort;
   return data.sort((a,b)=>{
     const x=a[key] ?? '', y=b[key] ?? '';
@@ -57,7 +64,7 @@ function fillSources(ui,rows) {
 }
 
 function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
-  const selected=row.id===selection || row.node?.id===selection;
+  const selected=isIsoFittingSelected(row,selection);
   const action=(key,kind)=>{
     if (!iso.editMode || !kind || kind==='section' && !canEditIsoTableSection(row.seg)) return false;
     if (kind==='designation' && key==='rating' && row.seg?.type!=='PIPE') return false;
@@ -65,11 +72,18 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
     return Boolean(row.seg || row.node);
   };
   return '<tr data-iso-table-row="'+esc(row.id)+'" class="'+(selected?'is-selected':'')+'"'+(selected?' aria-current="true"':'')+'>'+
-    '<th scope="row"><div class="iso-table-id">'+(bulk?'<input type="checkbox" aria-label="Include '+esc(row.id)+' in batch" data-iso-table-include="'+esc(row.id)+'" '+(ui.marked.has(row.id)?'checked':'')+'>':'')+
+    '<th scope="row"><div class="iso-table-id">'+(bulk||iso.editMode&&row.mapping?.ok?'<input type="checkbox" aria-label="Include '+esc(row.id)+' in batch" data-iso-table-include="'+esc(row.id)+'" '+(ui.marked.has(row.id)?'checked':'')+'>':'')+
     '<button class="iso-table-link" type="button" data-iso-table-select="'+esc(row.id)+'">'+esc(row.id)+'</button></div>'+
     (row.source && row.source!==row.id?'<small title="'+esc(row.sourceId ?? row.source)+'">'+esc(row.source)+(row.shared?' · '+row.shared+' pieces':'')+'</small>':'')+'</th>'+
     columns.slice(1).map(([key,label,kind])=>{
-      if (!action(key,kind)) return cell(key,row[key]);
+      if (ui.view==='fittings' && key==='status') return renderFittingTableActions(row,iso.editMode);
+      if (key==='status' && row.mapping) return '<td data-field="status"><small>'+esc(row.needsMapping?'Needs mapping · '+row.status:row.status)+'</small> '+
+        (iso.editMode && row.mapping.ok?'<button class="iso-mini-btn" type="button" data-iso-source-rest-map="'+esc(row.id)+'">Map restraint</button> ':
+          row.mapping.error?'<small>'+esc(row.mapping.error)+'</small> ':'')+
+        (row.mapping.xyz?'<button class="iso-mini-btn" type="button" data-iso-source-rest-focus="'+esc(row.id)+'">Show on canvas</button>':'')+'</td>';
+      const fallback=row.defaultFields?.includes(key);
+      const defaultLabel=key==='coldAllowableMPa'?'Override default':'Project default';
+      if (!action(key,kind)) return cell(key,fallback?`${row[key]} · ${defaultLabel}`:row[key]);
       const value=isoTableFieldValue(row.seg ?? {},key);
       const saved=kind==='geometry'||kind==='hardware'||kind==='nodeName'?row[key]:value;
       const showSaved=isIsoSavedValue(saved) && (ui.view!=='restraints'||row.status==='Applied');
@@ -81,7 +95,7 @@ function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
       return '<td data-field="'+key+'"'+(proposed?' class="iso-table-fill-target"':'')+'><div class="iso-table-cell-tools">'+
         '<button type="button" class="iso-table-cell" data-iso-table-cell="'+key+'" data-kind="'+kind+
         '" aria-label="'+esc(label+' · '+row.id+': '+tableValue(row[key])+(showSaved?' · Saved':''))+'">'+fmt(row[key])+
-        (showSaved?isoSavedTick:'')+'</button>'+icon+'</div></td>';
+        (showSaved?isoSavedTick:fallback?'<small> · '+defaultLabel+'</small>':'')+'</button>'+icon+'</div></td>';
     }).join('')+'</tr>';
 }
 
@@ -112,7 +126,7 @@ function formHtml(draft) {
   if (draft.fill) return fillFormHtml(draft,label,unit);
   const old=[...new Set(draft.targets.map(seg=>isoTableFieldValue(seg,key) ?? null))];
   const value=Object.hasOwn(draft.values,key)?draft.values[key]:old.length===1?old[0] ?? '':'';
-  const before=old.length>1?'Mixed values':tableValue(old[0]);
+  const before=old.length>1?'Mixed values':tableValue(old[0] ?? ISO_PROCESS_DEFAULTS[key]);
   const ids=draft.targets.map(seg=>seg.id);
   const saved=old.length===1?isoSavedAttr(old[0]):'';
   const input=key==='axialBasis'?
@@ -155,11 +169,11 @@ export function tableViewHtml(ui,iso,projected,selection) {
   const unique=key=>['',...new Set(all.map(row=>row[key]).filter(Boolean))];
   const filter=(key,label)=>'<select data-iso-table-'+key+' aria-label="'+label+'">'+options(unique(key),ui[key])
     .replace(/<option value="" ([^>]*)><\/option>/,'<option value="" $1>All '+label.toLowerCase()+'s</option>')+'</select>';
-  const selected=all.find(row=>row.id===selection || row.node?.id===selection);
+  const selected=all.find(row=>isIsoFittingSelected(row,selection));
   const shown=rows.includes(selected);
   const kind=selected?.seg?.type;
   const props=selected?.seg ? toggle('action','spec','Properties',false) : '';
-  const edit=iso.editMode && selected ? toggle('action','geometry',selected.seg?
+  const edit=iso.editMode && selected && ui.view!=='fittings' ? toggle('action','geometry',selected.seg?
     kind==='PIPE'?'Edit length':['VALVE','FLANGE','REDUCER'].includes(kind)?'Installed dimensions':'Fitting geometry':
     ui.view==='restraints'?'Edit restraint':'Coordinates',false) : '';
   return '<header class="iso-table-header"><strong>Model and inputs</strong><div>'+
@@ -167,16 +181,19 @@ export function tableViewHtml(ui,iso,projected,selection) {
     toggle('expand','',ui.full?'Split view':'Full width',ui.full)+toggle('close','','Canvas',false)+'</div></header>'+
     '<div class="iso-table-nav"><div role="group" aria-label="Table view">'+Object.entries(VIEWS).map(([k,v])=>toggle('view',k,v,ui.view===k)).join('')+'</div>'+
     (ui.view==='pieces'?'<div role="group" aria-label="Piece fields">'+Object.entries(GROUPS).map(([k,v])=>toggle('group',k,v,ui.group===k)).join('')+'</div>':'')+'</div>'+
-    '<div class="iso-table-filters"><input type="text" aria-label="Find piece or node" placeholder="Find ID or source" data-iso-table-query value="'+esc(ui.query)+'">'+
-    (ui.view==='pieces'?filter('line','Line')+filter('type','Type'):'')+'</div>'+
+    '<div class="iso-table-filters"><input type="text" aria-label="'+(ui.view==='fittings'?'Find fitting or source':'Find piece or node')+'" placeholder="Find ID or source" data-iso-table-query value="'+esc(ui.query)+'">'+
+    (ui.view==='pieces'?filter('line','Line')+filter('type','Type'):ui.view==='restraints'?
+      '<select data-iso-table-rest-status aria-label="Restraint mapping status"><option value="">All restraints</option>'+
+      options(['Needs mapping','Applied'],ui.restStatus)+'</select>':ui.view==='fittings'?renderFittingTableFilters(all,ui):'')+'</div>'+
     '<div class="iso-table-grid" data-iso-table-grid tabindex="0" role="region" aria-label="Model rows">'+
     (rows.length?'<table><thead><tr>'+columns.map(([key,label])=>'<th scope="col" aria-sort="'+(ui.sort.key===key?(ui.sort.descending?'descending':'ascending'):'none')+
       '">'+toggle('sort',key,label+(ui.sort.key===key?(ui.sort.descending?' ↓':' ↑'):''),ui.sort.key===key)+'</th>').join('')+
       '</tr></thead><tbody>'+rows.map(row=>rowHtml(row,columns,ui,iso,selection,bulk,fill)).join('')+'</tbody></table>':'<p>No matching rows.</p>')+'</div>'+
-    formHtml(ui.draft)+'<footer class="iso-table-footer"><output>'+rows.length+' of '+all.length+' '+VIEWS[ui.view].toLowerCase()+
-    (selected?' · '+esc(selection)+(shown?' selected':' outside filter'):'')+'</output>'+
-    (selected?toggle('action','show','Show on 3D',false)+edit+props:'')+
-    (iso.editMode && selected?.seg ? toggle('action','properties','Edit properties',false) : '')+
+    formHtml(ui.draft)+renderSourceRestForm(ui,iso)+'<footer class="iso-table-footer"><output>'+rows.length+' of '+all.length+' '+VIEWS[ui.view].toLowerCase()+
+    (selected?' · '+esc(selection)+(shown?(ui.view==='fittings'?' · '+esc(selected.status):' selected'):' outside filter'):'')+'</output>'+
+    (selected&&(selected.node||selected.seg)?toggle('action','show',ui.view==='fittings'?'Show on canvas':'Show on 3D',false)+edit+props:'')+
+    (iso.editMode && selected?.seg && ui.view!=='fittings'?toggle('action','properties','Edit properties',false):'')+
+    (iso.editMode && ui.view==='fittings' && shown?fittingTableCommands(selected):'')+
     (bulk && ui.marked.size?toggle('bulk','', 'Edit '+ui.marked.size+' selected',false)+toggle('clear-marked','','Clear selection',false):'')+
     '</footer>';
 }

@@ -149,6 +149,7 @@ test('GATE: Pipe Rack importer -> WT01 piping-adapter UXML export/round-trip + n
       },
     }],
   }, 'LP');
+  assert.equal(physDoc.segments[0].meta.tInstall,undefined,'An unset rack installation temperature uses the project default at solve time');
   assert.equal(physDoc.segments.length, 2);
 
   for (const doc of [l1, l3]) {

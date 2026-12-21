@@ -5,6 +5,8 @@ import { compileIsoToGeometry, evaluateIsoReadiness } from './isoSolverReadiness
 import { runIsoCaseSuite } from './isoCaseSolver.js';
 import { runIsoContactHistory } from './isoContactCases.js';
 import { checkIsoWallCoverage } from './isoPressureCoverage.js';
+import { isoContactBasis } from './isoContactControls.js';
+import { describeContactFailure } from './solvers/engine/frame/contactFailure.js';
 import { frozenSupportSettings } from './solvers/engine/frame/frameCaseInputs.js';
 
 export { compileIsoToGeometry, evaluateIsoReadiness };
@@ -102,8 +104,11 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
   const pipe0 = geometry.segments.find((s) => s.type === 'PIPE') ?? geometry.segments[0];
 
   const useCases = mode === 'ISO_CASES' || mode === 'AUTO' && sid === 'piping-load-cases';
-  const out = useCases ? runIsoCaseSuite(engine,doc,geometry,baseSettings,componentRows,{ contactHistory: mode === 'AUTO' })
+  const basis = useCases ? isoContactBasis(mode,solverConfig) : sid === 'contact-history' ? 'HISTORY' : 'STATIC';
+  const out = useCases
+    ? runIsoCaseSuite(engine,doc,geometry,{...baseSettings,requireContactEquilibrium:true},componentRows,{contactHistory:basis==='HISTORY'})
     : runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
+  const contactFailure = describeContactFailure(out,baseSettings);
   const companionChecks = {};
   if (mode === 'AUTO') {
     if (sid !== 'straight-pipe-pressure-design' && (checklist.pressureOk || Number(solverConfig.pressureMPa) > 0)) {
@@ -128,10 +133,12 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
     solverId: sid,
     requestedMode: mode,
     allowableMPa: mode === 'AUTO' ? baseSettings.allowableMPa ?? null : allow ?? null,
-    status: out.status,
+    status: contactFailure ? 'UNAVAILABLE' : out.status,
     warnings: [...readiness.warnings, ...(out.warnings ?? [])],
     readiness,
     raw: out,
+    ...(checklist.contactsCount ? {contactSolve:{basis,friction:baseSettings.contactFriction!==false}} : {}),
+    ...(contactFailure ? {contactFailure} : {}),
     ...(Object.keys(companionChecks).length ? { companionChecks } : {}),
   };
 }

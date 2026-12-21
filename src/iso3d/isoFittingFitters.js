@@ -4,6 +4,7 @@ import { pushIsoHistory } from './isoRouteModel.js';
 import { isRigidIsoSegment } from './isoGeometryActions.js';
 import { extractSpecBindingFromRow } from './isoCatalogBinding.js';
 import { classifyTeeMainBranch } from './isoTopology.js';
+import { checkIsoTeeSections, isoTeeMassMeta, isoTeeSizeRow, isoTeeTakeouts } from './isoTeeAssembly.js';
 
 const cloneData = (v) => structuredClone(v);
 const roundMm = (v) => Math.round(v * 1000) / 1000;
@@ -74,7 +75,7 @@ export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [], sourceSecti
   if (!c2e) return { ok: false, error: 'Selected fitting lacks a positive centerToEndMm dimension.' };
   const [r0, r1] = data.rays;
   if (Math.abs(dot(r0.u, r1.u)) > 0.15) return { ok: false, error: 'Corner pipes must meet cleanly (~90°) to fit elbow C2E.' };
-  if (r0.L <= c2e + 1 || r1.L <= c2e + 1) return { ok: false, error: `Both legs must exceed elbow C2E (${c2e} mm).` };
+  if (r0.L - c2e <= 0.002 || r1.L - c2e <= 0.002) return { ok: false, error: `Both legs must exceed elbow C2E (${Number(c2e.toFixed(3))} mm) to retain straight pipe.` };
 
   // A measured source corner is geometry, not a catalogue fitting selection.
   // An unavailable source section must not prevent reconstructing its tangent geometry,
@@ -109,7 +110,8 @@ export function fitIsoElbowAtNode(doc, nodeId, row, { pipeRows = [], sourceSecti
 }
 
 /** Carve exact run C2E & branch C2E legs at an orthogonal 3-pipe TEE junction. */
-export function fitIsoTeeAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
+export function fitIsoTeeAtNode(doc, nodeId, row, { pipeRows = [], newBranchId = null } = {}) {
+  if (!row || row.catalogIdentityConflict) return {ok:false,error:'Choose a unique PipeSpec tee.'};
   const data = incidentRays(doc, nodeId);
   if (!data || !isIsoNodeUnrestrained(data.node) || data.rays.length !== 3) {
     return { ok: false, error: 'Select an unrestrained junction connecting 3 straight pipes.' };
@@ -118,14 +120,14 @@ export function fitIsoTeeAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
   if (!cls.ok || cls.colinearity < 0.99 || cls.mainDirs.some((d) => Math.abs(dot(d, cls.branchDir)) > 0.15)) {
     return { ok: false, error: 'Tee requires 2 collinear run pipes perpendicular to 1 branch pipe.' };
   }
-  const runC2e = numAt(row, ['centerToEndMm', 'c2eMm', 'c2e_mm']);
-  const brC2e = numAt(row, ['branchCenterToEndMm', 'branchC2eMm', 'branchC2e_mm']) ?? runC2e;
+  row=isoTeeSizeRow(row);
+  const {run:runC2e,branch:brC2e}=isoTeeTakeouts(row);
   if (!runC2e || !brC2e) return { ok: false, error: 'Selected tee row lacks centerToEndMm / branchCenterToEndMm.' };
 
   const ordered = [cls.main[0], cls.main[1], cls.branch].map((seg, i) => ({
     ray: data.rays.find((r) => r.seg.id === seg.id),
     c2e: i < 2 ? runC2e : brC2e,
-    role: i < 2 ? 'run' : 'branch',
+    port: ['EP1','EP2','BP'][i],
   }));
   if (ordered.some((o) => !o.ray || o.ray.L <= o.c2e + 1)) return { ok: false, error: 'Adjacent pipes must exceed Tee C2E distances.' };
 
@@ -133,6 +135,8 @@ export function fitIsoTeeAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
   if (!spec.ok) return spec;
   const sizeOk = checkSizeCompatibility(ordered[0].ray.seg, row, spec.patch);
   if (!sizeOk.ok) return sizeOk;
+  const error=checkIsoTeeSections(doc,data.node,ordered,row,spec.patch,newBranchId,pipeRows);
+  if (error) return {ok:false,error};
 
   const base = pushIsoHistory(doc);
   let nextN = doc.nextNodeSeq, nextS = doc.nextSegSeq;
@@ -141,18 +145,22 @@ export function fitIsoTeeAtNode(doc, nodeId, row, { pipeRows = [] } = {}) {
   const segments = base.segments.map(cloneData);
   const teeIds = [];
 
-  for (const { ray, c2e, role } of ordered) {
+  for (const { ray, c2e, port } of ordered) {
     const pid = `N${nextN++}`, lid = `S${nextS++}`;
     nodes.push({ id: pid, x: roundMm(v[0] + ray.u[0] * c2e), y: roundMm(v[1] + ray.u[1] * c2e), z: roundMm(v[2] + ray.u[2] * c2e), meta: { fittingKind: 'TEE_PORT' } });
     const targetSeg = segments.find((s) => s.id === ray.seg.id);
     if (targetSeg.startNodeId === nodeId) targetSeg.startNodeId = pid;
     else targetSeg.endNodeId = pid;
-    const isBranch = role === 'branch';
+    const isBranch = port === 'BP';
     const d = isBranch && spec.patch.outletOdMm ? spec.patch.outletOdMm : spec.patch.odMm;
     const t = isBranch && spec.patch.outletWallMm ? spec.patch.outletWallMm : spec.patch.wallMm;
     segments.push({
       id: lid, startNodeId: nodeId, endNodeId: pid, type: 'TEE', diameter: d, thickness: t, material: spec.patch.material ?? ray.seg.material,
-      meta: makeFittingMeta(ray.seg.meta, row, { ...spec.patch, odMm: d, wallMm: t }, 'CATALOGUE_TEE_C2E', { teeRole: role, c2eMm: c2e, component: spec.patch.componentMeta }),
+      meta: makeFittingMeta(isoTeeMassMeta(ray.seg.meta,'ISO-TEE:'+nodeId,spec.patch.componentMeta.massKg,port),
+        row,{...spec.patch,odMm:d,wallMm:t,schedule:isBranch?row.smallSchedule??spec.patch.schedule:spec.patch.schedule},'CATALOGUE_TEE_C2E',{
+          teeRole:isBranch?'branch':'run',teePortRole:port,teeSectionVerified:true,c2eMm:c2e,subtype:row.subtype,
+          component:spec.patch.componentMeta,
+        }),
     });
     teeIds.push(lid);
   }

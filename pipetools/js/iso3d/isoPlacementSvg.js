@@ -1,4 +1,5 @@
 import { isoStraightSpan } from '../../../src/iso3d/isoRouteEdits.js';
+import { isoArcScreenPolyline } from '../../../src/iso3d/isoArcGeometry.js';
 import { currentIsoPlacement } from './isoCatalogContext.js';
 import { isoInlineMarkSvg } from './isoInlineMarks.js';
 
@@ -28,6 +29,9 @@ export function renderIsoPlacementSvg(iso, rendered, project, fittingPoints = []
     const isPart = fittings.has(seg.id);
     if (!isPart && prev && prev.startNodeId === a.id && prev.endNodeId === b.id && samePosition(a, original.get(a.id)) && samePosition(b, original.get(b.id))) return '';
     const from = toCanvas(a), to = toCanvas(b);
+    const curve=isPart && isoArcScreenPolyline(seg,a,([x,y,z])=>toCanvas({x,y,z}));
+    if (curve) return `<polyline data-iso-preview-elbow points="${curve.map(p=>p.x+','+p.y).join(' ')}" fill="none"
+      stroke="#34d399" stroke-width="8" stroke-dasharray="9 4" stroke-linecap="round"/>`;
     if (isPart && ['VALVE','FLANGE','REDUCER','RIGID'].includes(seg.type)) {
       if (draft.compact) fittingPoints.push(...[0,.25,.5,.75,1].map(t=>({x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t})));
       return isoInlineMarkSvg(seg,from,to,8,'#34d399',undefined,'#34d399') +

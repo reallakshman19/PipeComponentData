@@ -4,7 +4,8 @@ import { restoreIsoSolverMode } from './isoUiModes.js';
 
 const PROJECT_SCHEMA = 'pipetools-iso3d-project/v1';
 const projectFields = ['drawingUpAxis','defaultPipeClass','solverMode','solverConfig'];
-const draftFields = ['processDraft','designationDraft','supportInputDraft','supportGapDraft','sectionDraft','gestureDraft','placementDraft','tableEditDraft','caseProfileDraft'];
+const draftFields = ['processDraft','designationDraft','supportInputDraft','supportGapDraft','sectionDraft','gestureDraft','placementDraft','tableEditDraft','caseProfileDraft','sourceRestDraft'];
+const bulkDraftFields = ['tab','forms','processValues','groupKey','caseId','dirty'];
 const emptyHistory = () => ({past:[],future:[]});
 const entries = (value,keys) => Object.fromEntries(keys.filter(key=>value[key]!=null).map(key=>[key,value[key]]));
 const record = value => value && typeof value==='object' && !Array.isArray(value);
@@ -64,6 +65,10 @@ export function isoStagedInputs(iso) {
     if (nodes && nodes!==iso.doc.nodes || segments && segments!==iso.doc.segments) continue;
     output[key]=values;
   }
+  const bulk=iso.bulkFixDraft;
+  if (bulk && bulk.nodes===iso.doc.nodes && bulk.segments===iso.doc.segments && Object.keys(bulk.dirty??{}).length) {
+    output.bulkFixDraft=entries(bulk,bulkDraftFields);
+  }
   return Object.keys(output).length?output:null;
 }
 
@@ -77,6 +82,9 @@ export function isoRecoveryRecord(iso) {
 
 export function restoreIsoStagedInputs(iso,recovery) {
   const drafts=entries(recovery?.drafts??{},draftFields);
+  if (record(recovery?.drafts?.bulkFixDraft)) {
+    drafts.bulkFixDraft={...entries(recovery.drafts.bulkFixDraft,bulkDraftFields),source:iso.doc.sourceMap};
+  }
   if (!Object.keys(drafts).length) return iso;
   for (const key of Object.keys(drafts)) {
     const refs={nodes:iso.doc.nodes,segments:iso.doc.segments};

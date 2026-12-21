@@ -1,4 +1,5 @@
 import { resolveSourceProperty } from './solvers/engine/props/engineeringData.js';
+import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
 
 export const ISO_EXP_BASIS = '1.25 × (Sc + Sh)';
 export const ISO_CASE_ALLOWABLE_FIELDS = ['coldAllowableMPa','hotAllowableMPa','hot2AllowableMPa'];
@@ -6,11 +7,12 @@ const positive = value => Number.isFinite(value) && value>0;
 
 export function resolveIsoSc(seg,registry,coldTemperature) {
   const m=seg.meta??{};
-  const temperatureF=coldTemperature??(Number.isFinite(m.tInstall)?m.tInstall:null);
+  const temperatureF=coldTemperature??(Number.isFinite(m.tInstall)?m.tInstall:ISO_PROCESS_DEFAULTS.tInstall);
   if (positive(m.coldAllowableMPa)) {
     const reference=m.caseAllowableSource?.trim();
+    const sourced=reference && reference!==ISO_PROCESS_DEFAULTS.caseAllowableSource;
     return {value:m.coldAllowableMPa,basis:'USER_ENTERED',temperatureF,source:reference??null,
-      warning:reference?null:'Sc was entered without a source reference.'};
+      warning:sourced?null:'Sc was entered without an engineering source reference.'};
   }
   const selected=m.scMaterialId && m.scMaterialBasis===(seg.material ?? null) ? m.scMaterialId : seg.material;
   const matched=resolveSourceProperty(registry,selected,'basicAllowable',temperatureF,
@@ -23,10 +25,16 @@ export function resolveIsoSc(seg,registry,coldTemperature) {
     warning:'Sc unavailable. Set installation temperature and match a sourced material, or enter Sc with a reference.'};
 }
 
+export function resolveIsoScreeningSc(seg,registry,coldTemperature) {
+  const sc = resolveIsoSc(seg,registry,coldTemperature);
+  return sc.value==null ? {...sc,value:ISO_PROCESS_DEFAULTS.coldAllowableMPa,basis:'PROJECT_DEFAULT',
+    source:ISO_PROCESS_DEFAULTS.caseAllowableSource,warning:'Sc uses the 137 MPa project screening default. Confirm the material allowable.'} : sc;
+}
+
 export function isoCaseAllowables(segments,registry,caseId,profile) {
   return Object.fromEntries(segments.map(seg=>{
     const op2=['OPE2','SUS2','EXP2','EXP12'].includes(caseId);
-    const sc=resolveIsoSc(seg,registry,op2?(profile?.memberOverrides?.[seg.id]?.tInstall??profile?.tInstall):null), m=seg.meta??{};
+    const sc=resolveIsoScreeningSc(seg,registry,op2?(profile?.memberOverrides?.[seg.id]?.tInstall??profile?.tInstall):null), m=seg.meta??{};
     const hot=op2?m.hot2AllowableMPa:m.hotAllowableMPa;
     const sh=positive(hot)?{value:hot,basis:'USER_ENTERED',source:m.caseAllowableSource??null}
       : {value:sc.value,basis:sc.value==null?'UNASSESSED':'SC_FALLBACK'};
@@ -39,7 +47,7 @@ export function isoCaseAllowables(segments,registry,caseId,profile) {
       equation=ISO_EXP_BASIS;
       value=positive(sc.value)&&positive(sh.value)?1.25*(sc.value+sh.value):null;
     }
-    if (positive(hot) && !sh.source) warnings.push('Sh was entered without a source reference.');
+    if (positive(hot) && (!sh.source || sh.source.trim()===ISO_PROCESS_DEFAULTS.caseAllowableSource)) warnings.push('Sh was entered without an engineering source reference.');
     return [seg.id,{value,sc,sh,equation,warnings,
       provisional:value!=null && warnings.length>0}];
   }));

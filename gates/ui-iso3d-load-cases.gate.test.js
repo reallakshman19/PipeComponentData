@@ -71,14 +71,15 @@ test('isolated cases use separate loads, signed reactions and case allowables',(
   for (const text of ['"225","100"','"1.25 × (Sc + Sh)"','"EXP2"','"HYD"']) assert.ok(csv.includes(text));
 });
 
-test('legacy HYD inputs, unqualified Sc and unmatched range DOFs leave affected results unassessed',()=>{
+test('legacy HYD inputs, provisional project screening Sc and unmatched range DOFs',()=>{
   const doc=pipe({...profiles,registry:null,HYD:{...profiles.HYD,fluidDensityKgM3:null}});
   const out=projectIsoCaseResults(runIsoSolver(doc,'ISO_CASES'));
   assert.equal(out.HYD.ok,true);
   near(out.HYD.nodeReactions.N1[2],force(1000),1e-4);
-  assert.equal(out.EXP.elementStresses.S1.ratio,null);
-  assert.equal(out.EXP.allowables.S1.sc.basis,'UNASSESSED');
-  assert.equal(out.EXP2.allowables.S1.sh.value,null);
+  assert.equal(out.EXP.elementStresses.S1.caseStress.allowableMPa,1.25*(137+80));
+  assert.equal(out.EXP.allowables.S1.sc.basis,'PROJECT_DEFAULT');
+  assert.equal(out.EXP.allowables.S1.provisional,true);
+  assert.equal(out.EXP2.allowables.S1.sh.value,137);
   const seg=pipe().segments[0];
   assert.equal(resolveIsoSc({...seg,type:'VALVE'},registry).value,null);
   assert.equal(resolveIsoSc({...seg,thickness:11},registry).value,null);

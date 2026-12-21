@@ -40,7 +40,7 @@ function renderStressRows(iso,res,fresh) {
 
 export function renderIsoCaseResultTables(iso,res,fresh) {
   if (!res?.caseId) return '';
-  if (!res.ok) return `<p role="status">${esc(res.reason)}</p>`;
+  if (!res.ok) return res.contactFailure ? '' : `<p role="status">${esc(res.reason)}</p>`;
   const nodes=new Set(iso.doc.nodes.map(node=>node.id));
   const delta=res.from?'Δ ':'';
   const fallbacks=Object.values(res.allowables??{}).filter(a=>a.sh.basis==='SC_FALLBACK').length;

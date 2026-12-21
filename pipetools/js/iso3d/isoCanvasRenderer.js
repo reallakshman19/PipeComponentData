@@ -7,6 +7,7 @@ import { resolveSelectionColor } from '../../../src/iso3d/isoEditGuard.js';
 import { isoInlineHardwareLabel, resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { missingIsoElbowAngle } from '../../../src/iso3d/isoTopology.js';
+import { isoCornerStatus } from '../../../src/iso3d/isoCornerReview.js';
 import { isoDeflectionScaleLabel, renderIsoOverlayDefs, renderIsoResultsOverlaySvgs } from './isoOverlaySvg.js';
 import { junctionSymbolSvg, segmentBodyAndGlyphSvg, renderIsoNodeSupportGlyph } from './isoSymbols.js';
 import { renderIsoCanvasLabels } from './isoCanvasLabels.js';
@@ -146,14 +147,15 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
       const support = isoSupportPresentation(n, up);
       const supported = support.kind !== 'FREE';
       const bend=missingIsoElbowAngle(realMap.get(n.id),inc,realMap);
+      const kept=bend!==null && isoCornerStatus(realMap.get(n.id),inc,realMap)==='kept';
       const label = [n.id+(!supported?tagSuffix:''),n.meta?.nodeName,supported && (selected ? support.label : support.name)].filter(Boolean).join(' · ');
       const hasGap = support.unconfirmedGaps.length || support.rows.some(row => row.neg === null || row.pos === null || row.neg > 0 || row.pos > 0);
       if ((supported && (colorMode === 'support' || hasGap)) || (overlay.labels && !isWeldPort)) labels.push({ id:n.id,x:p.x+16,anchorY:p.y,y:p.y-(supported ? 25 : 9),
-        text:bend===null || !selected ? label : `${label} · Missing elbow`,
+        text:bend===null || !selected ? label : `${label} · ${kept?'Kept as drawn':'Missing elbow'}`,
         hit:supported ? 'support' : 'nodeLabel',priority:selected?6:active?4:bend!==null||supported?3:0 });
       return `<g class="iso-node" data-node-id="${esc(n.id)}">
         ${jSvg}
-        ${bend===null?'':`<circle data-iso-missing-elbow="${esc(n.id)}" cx="${p.x}" cy="${p.y}" r="${rPt+4}" fill="none" stroke="var(--iso-warn)" stroke-width="2" stroke-dasharray="3 2"><title>Missing elbow at ${esc(n.id)} · ${bend}° pipe turn</title></circle>`}
+        ${bend===null||kept?'':`<circle data-iso-missing-elbow="${esc(n.id)}" cx="${p.x}" cy="${p.y}" r="${rPt+4}" fill="none" stroke="var(--iso-warn)" stroke-width="2" stroke-dasharray="3 2"><title>Missing elbow at ${esc(n.id)} · ${bend}° pipe turn</title></circle>`}
         ${selected ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${rPt + 4}" fill="none" stroke="${selCol}" stroke-width="2.4" stroke-opacity="0.9"/>` : ''}
         ${renderIsoNodeSupportGlyph(isoState,n,p,supportBasis,up,support,selected)}
         <circle data-iso-hit="node" data-iso-hit-id="${esc(n.id)}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${supported ? Math.min(rPt, 4) : rPt}" fill="${supported?support.color:selected ? selCol : active ? '#38bdf8' : '#cbd5e1'}" stroke="#0f172a" stroke-width="1.8"/>

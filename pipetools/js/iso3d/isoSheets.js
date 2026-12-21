@@ -13,6 +13,7 @@ import { bindIsoSupportActions } from './isoSupportActions.js';
 import { renderIsoSupportPropertyFields } from './isoSupportPropertyFields.js';
 import { markIsoField } from './isoSavedFields.js';
 import { selectedIsoSegment, isoSupportNode } from './isoSelection.js';
+import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const valOf = (v) => v == null ? '' : String(v);
 export function renderProcessSheetHtml(iso) {
@@ -23,6 +24,7 @@ export function renderProcessSheetHtml(iso) {
   const pUnit = iso.solverConfig?.pressureUnit ?? 'MPa';
   const draft=getIsoProcessDraft(iso,seg.id), display=key=>Object.hasOwn(draft,key)?draft[key]:isoProcessDisplay(key,m[key],{tempUnit:tUnit,pressureUnit:pUnit});
   const sec = iso.procSection ?? 'pt';
+  const installDefault = isoProcessDisplay('tInstall',iso.solverConfig?.tInstall ?? ISO_PROCESS_DEFAULTS.tInstall,{tempUnit:tUnit});
   const dis = iso.editMode === true ? '' : 'disabled';
   return `<div class="iso-sheet" data-iso-process-sheet="${esc(seg.id)}">
     <div class="iso-drawer-head">
@@ -43,7 +45,7 @@ export function renderProcessSheetHtml(iso) {
     ${renderIsoProcessPainter(iso,seg.id)}
     <div class="iso-form-grid">
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Operate (°${esc(tUnit)})<input type="number" step="any" data-proc="tOperate" value="${esc(valOf(display('tOperate')))}" placeholder="350"></label>
-      <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Install (°${esc(tUnit)})<input type="number" step="any" data-proc="tInstall" value="${esc(valOf(display('tInstall')))}" placeholder="70"></label>
+      <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>T Install (°${esc(tUnit)})<input type="number" step="any" data-proc="tInstall" value="${esc(valOf(display('tInstall')))}" placeholder="${esc(installDefault)}">${m.tInstall==null?'<small>Default '+esc(installDefault)+' °'+esc(tUnit)+'</small>':''}</label>
       <label data-sec="pt" ${sec !== 'pt' ? 'hidden' : ''}>P Internal (${esc(pUnit)})<input type="number" step="any" min="0" data-proc="internalMPa" value="${esc(valOf(display('internalMPa')))}" placeholder="1.5"></label>
       ${renderIsoMemberAllowables(iso,seg,sec,display)}
       <label data-sec="${isoUsesCaseInputs(iso.solverMode)?'wall':'pt'}" ${sec !== (isoUsesCaseInputs(iso.solverMode)?'wall':'pt') ? 'hidden' : ''}>${isoUsesCaseInputs(iso.solverMode)?'Pressure design allowable':'Allowable'} (MPa)<input type="number" step="any" min="0.1" data-proc="allowableMPa" value="${esc(valOf(display('allowableMPa')))}" placeholder="137.9"></label>

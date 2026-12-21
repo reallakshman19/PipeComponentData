@@ -113,6 +113,7 @@ export function isoDocToUxmlGraph(doc, { idNamespace = 'iso3d' } = {}) {
         selectedNodeId: doc.selectedNodeId ?? null,
         selectedSegmentId: doc.selectedSegmentId ?? null,
         ...(doc.caseInputs?{caseInputs:doc.caseInputs}:{}),
+        ...(doc.branchReviews?.length?{branchReviews:doc.branchReviews}:{}),
         activeDefaults: doc.activeDefaults ?? { diameter: null, thickness: null, schedule: null, catalogRowId: null, material: null, process: {} },
       },
     }),

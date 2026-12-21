@@ -1,0 +1,44 @@
+function contactResiduals(record, forceTolerance, gapTolerance) {
+  const issues = [];
+  const add = (message, value, unit) => issues.push({ message, value, unit });
+  if (!record.active && record.clearanceMm < -gapTolerance) {
+    add('Open contact crossed its clearance', -record.clearanceMm, 'mm');
+  }
+  if (record.active && !record.bilateral && record.normalReactionN < -forceTolerance) {
+    add('Contact would need to carry tension', -record.normalReactionN, 'N');
+  }
+  const friction = record.frictionN ?? [];
+  const slip = record.slipMm ?? [];
+  const slipMagnitude = Math.hypot(...slip);
+  const excess = Math.hypot(...friction) - record.frictionLimitN;
+  if (excess > forceTolerance) {
+    add('Friction exceeds its limit by', excess, 'N');
+  } else if (record.mode === 'SLIP' && record.tangentialStiffnessNPerMm == null && slipMagnitude > gapTolerance) {
+    const residual = Math.hypot(...slip.map((value,i)=>friction[i]+record.frictionLimitN*value/slipMagnitude));
+    if (residual > forceTolerance) add('Sliding friction imbalance', residual, 'N');
+  }
+  if (record.reactionSharing === 'INDETERMINATE') {
+    issues.push({ message:'Individual contact reactions are indeterminate' });
+  }
+  return issues;
+}
+
+export function describeContactFailure(frame, settings = {}, context = {}) {
+  const result = frame?.results;
+  if (result?.contactConverged !== false && !context.reason) return null;
+  const contact = result?.contact;
+  const iterationLimit = settings.contactMaxIterations ?? 80;
+  const tolerances = [settings.contactToleranceN ?? 1e-6, settings.contactToleranceMm ?? 1e-7];
+  const nodes = (contact?.records ?? []).flatMap(record => contactResiduals(record,...tolerances)
+    .map(issue=>({...issue,nodeId:record.nodeId,contactId:record.id})));
+  const reason = context.reason || (contact?.iterations >= iterationLimit
+    ? 'Reached the contact iteration limit.' : contact?.warnings?.at(-1) || 'Support contact did not converge.');
+  return {
+    reason,
+    iterations: contact?.iterations ?? null,
+    iterationLimit,
+    ...(context.thermalFactor != null ? { thermalFactor:context.thermalFactor } : {}),
+    ...(context.lastConvergedStep ? { lastConvergedStep:context.lastConvergedStep } : {}),
+    nodes,
+  };
+}

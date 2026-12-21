@@ -56,12 +56,24 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
   let engineRestraint = 'FREE';
   let supportTag = kind;
   const vertical = isoVerticalSupport(kind);
+  const sourceSupportId = supportInput.sourceSupportId ?? node.meta?.isoSupport?.sourceSupportId;
+  const sourceVertical = isoVerticalSupport(node.meta?.isoSupport?.preset);
+  const bearing = node.meta?.contacts?.find(c => c.axis === 'z');
+  const restFriction = numOrBlank(supportInput.frictionCoefficient ?? bearing?.frictionCoefficient) ?? 0;
+  if (sourceSupportId && (!vertical || sourceVertical && vertical.liftOff !== sourceVertical.liftOff
+    || !Number.isFinite(restFriction) || restFriction < 0)) {
+    return { ok:false, error:'An imported vertical restraint needs nonnegative friction and its original support type.' };
+  }
   let clearances;
-  if (supportInput.clearances !== undefined || kind === 'GUIDE_STOP') {
+  const inputClearances = supportInput.clearances ?? (sourceSupportId ? node.meta?.isoSupport?.clearances : undefined);
+  if (inputClearances !== undefined || kind === 'GUIDE_STOP') {
     if (vertical?.liftOff && vertical.stop && tangentAxis === 'Z') return { ok:false, error:'An axial stop on a vertical pipe prevents lift-off. Use Hold down with a line stop.' };
-    const normalStiffnessNPerMm = numOrBlank(supportInput.normalStiffnessNPerMm);
+    const stiffnessInput = supportInput.normalStiffnessNPerMm === undefined && sourceSupportId ? bearing?.normalStiffnessNPerMm : supportInput.normalStiffnessNPerMm;
+    const normalStiffnessNPerMm = numOrBlank(stiffnessInput);
     if (normalStiffnessNPerMm !== null && !(normalStiffnessNPerMm > 0)) return { ok:false, error:'Normal stiffness must be positive.' };
-    const resolved = resolveSupportClearances(kind, tangentAxis, supportInput.clearances ?? defaultSupportClearances(kind,tangentAxis), { nodeId, normalStiffnessNPerMm });
+    const resolved = resolveSupportClearances(kind, tangentAxis, inputClearances ?? defaultSupportClearances(kind,tangentAxis), {
+      nodeId, normalStiffnessNPerMm, mappedRestFriction:sourceSupportId ? restFriction : null,
+    });
     if (resolved.error) return { ok:false, error:resolved.error };
     clearances = resolved.clearances;
     nextMeta.sketcherSupport = { ...nextMeta.sketcherSupport, restraint:resolved.restraint };
@@ -125,10 +137,17 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
     tag: supportTag,
     tangentAxis,
     supportCatalogId: supportInput.supportCatalogId ?? null,
-    supportLabel: supportInput.supportLabel ?? null,
+    supportLabel: supportInput.supportLabel ?? (sourceSupportId ? node.meta?.isoSupport?.supportLabel : null),
+    ...(sourceSupportId ? { sourceSupportId } : {}),
     ...(clearances ? { clearances } : {}),
     ...(supportInput.unconfirmedGaps?.length ? { unconfirmedGaps:supportInput.unconfirmedGaps } : {}),
   };
+  if (sourceSupportId) {
+    const sides = clearances?.find(row => row.role === 'rest' && row.axis === 'Z');
+    if (!Number.isFinite(sides?.neg) || (vertical.liftOff ? sides.pos !== 'free' : !Number.isFinite(sides.pos))) {
+      return { ok:false, error:'Confirm the vertical clearance on each restrained side.' };
+    }
+  }
   node.restraint = engineRestraint;
   node.meta = nextMeta;
 

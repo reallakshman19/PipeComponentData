@@ -1,6 +1,7 @@
 import { assignCatalogRowToSegment } from '../../../src/iso3d/isoCatalogBinding.js';
 import { isoCatalogInlineLength, readIsoCatalogMeasure } from '../../../src/iso3d/isoCatalogDimensions.js';
-import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../../../src/iso3d/isoFittingFitters.js';
+import { fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../../../src/iso3d/isoFittingFitters.js';
+import { planIsoCornerElbow } from '../../../src/iso3d/isoBulkTopology.js';
 import { autoClassifyAndFitBranch } from '../../../src/iso3d/isoAutoFitting.js';
 import { classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
 import { extricateRouteFromNode, pushIsoHistory } from '../../../src/iso3d/isoRouteModel.js';
@@ -14,10 +15,7 @@ import { isIsoBlindFlange, isoCatalogContext, isoCatalogTarget } from './isoCata
 function fitJunction(iso, draft) {
   const { doc, catalog: { pipeRows } } = iso, { type, nodeId, row } = draft;
   const options = { pipeRows };
-  if (type === 'ELBOW') {
-    const angle = readIsoCatalogMeasure(row, ['angleDeg']) ?? Number(String(row.subtype ?? '').match(/(?:^|_)(45|90|180)(?:_|$)/)?.[1] ?? 90);
-    return angle === 90 ? fitIsoElbowAtNode(doc, nodeId, row, options) : { ok:false, error:'Choose a 90° elbow for this corner fitter.' };
-  }
+  if (type==='ELBOW') return planIsoCornerElbow(doc,nodeId,{row,pipeRows,ownerSegmentId:draft.elbowOwner});
   if (type === 'TEE') return fitIsoTeeAtNode(doc, nodeId, row, options);
   if (type === 'CAP' || type === 'FLANGE') return fitIsoTerminalAtNode(doc, nodeId, row, { ...options, kind: type === 'CAP' ? 'CAP' : 'FLANGE_BLIND' });
   const tee = classifyTeeMainBranch(doc, nodeId);

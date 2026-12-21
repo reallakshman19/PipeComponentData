@@ -166,9 +166,7 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       }
 
       // 3. Tap (Mobile) / Left-Click (Desktop) segment S1 -> PipeSpec DB drawer (5-row dial + wheel scroll) -> cascade OD & wall!
-      const s1Line = page.locator('#iso3d-svg [data-seg-id="S1"] line').first();
-      const s1Box = await bbox(s1Line);
-      await page.mouse.click(s1Box.x + s1Box.width / 2, s1Box.y + s1Box.height / 2);
+      await clickPipeBody('S1');
       await page.locator('[data-iso-bubble="length"]').or(page.locator('[data-iso-gesture-editor="length"]')).first().waitFor();
       await more();
       await page.locator('[data-iso-canvas-command="spec"]').click();
@@ -393,7 +391,21 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       if (width === 1440) {
         // Pick the split pipe as the valve host and keep its PipeSpec data until placement starts.
         await page.locator('[data-iso-open="support"]').click();
-        await press('[data-iso-apply-split]');
+        const split = page.locator('[data-iso-support-sheet] [data-iso-apply-split]');
+        const splitDetails = split.locator('xpath=ancestor::details');
+        const segmentCount = page.locator('#iso3d-svg [data-seg-id]');
+        const beforeSplit = await segmentCount.count();
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if ((await splitDetails.getAttribute('open'))===null) await splitDetails.locator('summary').click();
+          try {
+            await split.click({timeout:2000});
+            break;
+          } catch (error) {
+            if (await segmentCount.count()===beforeSplit+1) break;
+            if (attempt===2 || (await splitDetails.getAttribute('open'))!==null) throw error;
+          }
+        }
+        assert.equal(await segmentCount.count(),beforeSplit+1);
         await more();
         await page.locator('[data-iso-step-mode]').click();
         assert.match(await page.locator('.iso-stepper-pill').textContent(),/^S6 · PIPE/);

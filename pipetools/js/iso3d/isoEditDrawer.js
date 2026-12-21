@@ -4,7 +4,8 @@ import { isoSavedAttr } from './isoSavedFields.js';
 import { isRigidIsoSegment, previewOffsetReroute, commitOffsetReroute } from '../../../src/iso3d/isoGeometryActions.js';
 import { planIsoNodeMove } from '../../../src/iso3d/isoGestureEdits.js';
 import { drawingPointFromModel, modelPointFromDrawing } from '../../../src/iso3d/isoDrawingAxes.js';
-import { validateIsoTopology, autoConnectIsoNodes, classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
+import { validateIsoTopology, classifyTeeMainBranch } from '../../../src/iso3d/isoTopology.js';
+import { bindIsoTopologyAudit,renderIsoTopologyAudit } from './isoTopologyAudit.js';
 import { toggleBranchFittingKind } from '../../../src/iso3d/isoAutoFitting.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { hasDesktopHud } from './isoDesktopHud.js';
@@ -89,13 +90,7 @@ export function renderIsoEditDrawerHtml(iso) {
     ${doc.importWarnings?.length ? `<section class="iso-edit-sec">
       <strong>Sketch warnings</strong><ul>${doc.importWarnings.map(message=>`<li>${esc(message)}</li>`).join('')}</ul>
     </section>` : ''}
-    <div class="iso-edit-sec">
-      <div class="iso-drawer-head">
-        <strong>Topology Audit</strong>
-        <button type="button" class="iso-mini-btn" data-iso-auto-connect ${dis}>Auto-Connect 1 mm</button>
-      </div>
-      ${topo.issues.length ? `<div class="iso-warn-box">${topo.issues.map((i) => `<div>• [${esc(i.code)}] ${esc(i.message)}</div>`).join('')}</div>` : `<div class="iso-pill is-ok">Clean connected topology (0 issues)</div>`}
-    </div>
+    ${renderIsoTopologyAudit(iso,topo)}
   </div>`;
 }
 
@@ -158,12 +153,7 @@ export function bindIsoEditDrawer(host, state, onMutateDoc, rerender) {
     onMutateDoc(res.doc, `Moved ${node.id} rigidly (${res.movedCount} node(s))`);
   });
 
-  root.querySelector('[data-iso-auto-connect]')?.addEventListener('click', () => {
-    if (!reqEdit('auto-connect nodes')) return;
-    const res = autoConnectIsoNodes(state.iso3d.doc, 1.0);
-    if (!res.ok) { state.iso3d = { ...state.iso3d, errorBanner: res.error }; rerender(); return; }
-    onMutateDoc(res.doc, `Auto-connected ${res.merged.join(', ')}`);
-  });
+  bindIsoTopologyAudit(root,state,onMutateDoc,rerender);
   root.querySelector('[data-iso-toggle-branch]')?.addEventListener('click', () => {
     if (!reqEdit('toggle Tee/Weldolet')) return;
     const res = toggleBranchFittingKind(state.iso3d.doc, node?.id, state.iso3d.catalog?.pipeRows ?? []);
