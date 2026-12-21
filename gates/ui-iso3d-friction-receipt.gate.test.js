@@ -9,6 +9,7 @@ import { contactTrialActivity } from '../src/iso3d/solvers/engine/frame/contactT
 import { buildIsoResultJson } from '../pipetools/js/iso3d/isoResultReceipt.js';
 import { renderIsoContactAnalysis } from '../pipetools/js/iso3d/isoSolveAssessmentView.js';
 import { createInitialIso3dState,restoreIso3dSession,serializeIso3dSession } from '../pipetools/js/iso3d/state.js';
+import { startIsoSolveJob } from '../pipetools/js/iso3d/isoSolveJob.js';
 
 const kt = 100000, E = 200000, diameter = 114.3, thickness = 6.02, length = 2000;
 const near = (actual,expected,tolerance) =>
@@ -109,6 +110,32 @@ test('invalid overrides block at readiness, and finite defaults respect double-a
   const invalid = runIsoSolver(doc,'AUTO',{contactDefaultTangentialStiffnessNPerMm:-30,contactSustainedFriction:'off'});
   assert.equal(invalid.ok,false);
   assert.match(invalid.warnings.join(' '),/initial sustained step.*Default tangential stiffness/);
+});
+
+test('the accepted browser worker receipt includes source mappings without cloning the source graph', t => {
+  const prior = globalThis.Worker;
+  t.after(()=>{ if (prior) globalThis.Worker = prior; else delete globalThis.Worker; });
+  const doc = model();
+  doc.nodes[1].meta.isoSupport = {preset:'REST',sourceSupportId:'IMPORTED'};
+  doc.sourceMap = {graph:{supports:[{id:'IMPORTED',restraint:{kind:'REST',unilateral:true,frictionCoefficient:0.3,gap:null}}]}};
+  const state = {iso3d:{...createInitialIso3dState(),doc}};
+  globalThis.Worker = class {
+    addEventListener(kind,handler) { if (kind==='message') this.done=handler; }
+    terminate() {}
+    postMessage(payload) {
+      assert.equal(payload.doc.sourceMap,undefined);
+      const out=runIsoSolver(payload.doc,payload.solverMode,payload.solverConfig);
+      const cases=projectIsoCaseResults(out);
+      assert.deepEqual(out.contactAnalysis.sourceMappingChanges,[]);
+      this.done({data:{id:payload.id,kind:payload.kind,inputFingerprint:payload.inputFingerprint,
+        ok:true,out,cases,projected:cases.OPE1}});
+    }
+  };
+  startIsoSolveJob(state,()=>{});
+  const receipt = JSON.parse(buildIsoResultJson(state.iso3d.job)).contactAnalysis;
+  assert.deepEqual(receipt.sourceMappingChanges,[{
+    nodeId:'B',sourceSupportId:'IMPORTED',changes:[{field:'bearingGapMm',source:null,mapped:0}],
+  }]);
 });
 
 test('failure diagnostics distinguish bearing changes, slide reversals and a cap violation', () => {

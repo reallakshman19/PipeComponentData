@@ -3,6 +3,7 @@ import { isIsoUiSolverMode } from './isoUiModes.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { isoStagedInputs } from './isoProjectState.js';
 import { resolveIsoSourceRigids } from '../../../src/iso3d/isoSourceRigid.js';
+import { isoContactSourceChanges } from '../../../src/iso3d/isoContactSourceReceipt.js';
 
 const jobs = new WeakMap();
 const runtime = state => {
@@ -78,6 +79,9 @@ function run(state, kind, rerender) {
       }
       return;
     }
+    // Keep the source graph on the main thread and compare it with the accepted contact inputs.
+    const contactAnalysis = msg.out?.contactAnalysis;
+    if (contactAnalysis?.contacts) contactAnalysis.sourceMappingChanges = isoContactSourceChanges(iso.doc,contactAnalysis.contacts);
     const job={status:msg.ok&&msg.out?.ok?'DONE':'ERROR',requestId:id,
       solverId:msg.projected?.solverId??iso.solverMode,result:msg.ok?msg.projected:null,cases:msg.cases,
       error:msg.ok?(msg.out?.ok?null:msg.out?.warnings?.[0]??'Check missing inputs'):msg.error,

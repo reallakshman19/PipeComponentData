@@ -66,7 +66,7 @@ export function summarizeIsoContactRun(doc,geometry,settings,out,basis,staticFai
   return {
     basis, friction:settings.contactFriction!==false,
     contacts:specs.map(c=>({
-      id:c.id,nodeId:c.nodeId,normal:c.normal,gapMm:c.gapMm,settlementMm:c.settlementMm,
+      id:c.id,nodeId:c.nodeId,axis:c.axis,sign:c.sign,normal:c.normal,gapMm:c.gapMm,settlementMm:c.settlementMm,
       initialReferenceMm:c.referenceDisplacementMm,frictionCoefficient:c.frictionCoefficient,
       normalStiffnessNPerMm:c.normalStiffnessNPerMm,tangentialStiffnessNPerMm:c.tangentialStiffnessNPerMm,
       tangentialStiffnessSource:c.tangentialStiffnessNPerMm==null?null:c.tangentialStiffnessSource??'SUPPORT_INPUT',
