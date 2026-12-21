@@ -81,7 +81,7 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
   }
 
   const R = radiusMm ?? resolveElbowRadiusMm(segA, { ratioD, pipeRows });
-  const tDist = R * Math.tan(theta / 2);
+  const tDist = cosTurn === 0 ? R : R * Math.tan(theta / 2);
   const remaining=radiusMm==null?2:.002;
   if (La <= tDist + remaining || Lb <= tDist + remaining) {
     return { ok: false, skipped: true, reason: `Leg shorter than ${ratioD}D tangent (${Math.round(tDist)} mm).`, doc };
@@ -92,8 +92,7 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
   const normal = scale(crossVec, 1 / cn);
   const arr = add(vC, scale(uBackA, tDist));
   const centerMm = add(arr, scale(cross(normal, dirIn), R));
-  const u = sub(arr, centerMm);
-  const dep = add(centerMm, add(scale(u, Math.cos(theta)), scale(cross(normal, u), Math.sin(theta))));
+  const dep = add(vC, scale(dirOut, tDist));
 
   const base = atomic ? cloneData(doc) : pushIsoHistory(doc);
   let nextN = base.nextNodeSeq, nextS = base.nextSegSeq;
