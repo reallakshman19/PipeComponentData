@@ -200,7 +200,7 @@ function cellValue(row, field) {
   }
   if (field === 'source') return row.source ? displaySourceText(String(row.source).split('/').pop()) : '—';
   if (PROPERTY_FIELDS.has(field)||field.startsWith(exactFieldPrefix)) return '—';
-  if (field === 'material') return row.materialFamily ?? row.material ?? '—';
+  if (field === 'material') return row.material ?? row.materialFamily ?? '—';
   if (field === 'largeNps' || field === 'smallNps') return displayNps(row[field]);
   if (field === 'schedule') return catalogRating(row) ? `Class ${catalogRating(row)}` : catalogSchedule(row) ?? '—';
   if (field === 'branchNps') return displayNps(row.branchNps ?? row.smallNps ?? row.nps ?? '—');

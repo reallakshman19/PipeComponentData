@@ -5,6 +5,7 @@ import {collectSourcePropertyEdits,applySourcePropertyEdits} from './isoSourcePr
 import {reconcilePhysicalSourceGeometry} from './isoSourceGeometryEdit.js';
 import {sourceRestNodeDelta,writeSourceRestMapping} from './isoSourceRestMapping.js';
 import {includeIsoInsertedElbows,ISO_ELBOW_REPAIR_ATTRIBUTE} from './isoSourceElbowRepair.js';
+import {projectIsoSourcePipeReplacements} from './isoSourcePipeReplacement.js';
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const xyz = n => [n.x, n.y, n.z];
 const coords = a => Array.isArray(a.point) ? a.point : [a.point?.x, a.point?.y, a.point?.z];
@@ -40,6 +41,7 @@ export function captureIsoSourceMap(graph, doc, scale, explicitAnchors = new Map
 
 export function assertIsoSourceCanRegenerate(doc,source) {
   if (!doc.sourceMap) return;
+  if (source?.replacementError) throw Error('Cannot preserve the imported connections for converted piece '+source.replacementError+'.');
   if (doc.exchangeRestraintIssues?.length) {
     throw Error('UXML_SUPPORT_UNRESOLVED: Regenerating geometry would discard these source restraints: '+doc.exchangeRestraintIssues.join(' '));
   }
@@ -57,10 +59,15 @@ export function assertIsoSourceCanRegenerate(doc,source) {
  * Source-backed export for unchanged topology, safe straight endpoint movements and appends.
  * Unsupported edits are not replayed: caller emits editable regenerated geometry with a loss receipt.
  */
-export function reconcileIsoSource(doc, generate) {
+export function isoSourceBaseline(doc) {
   const baseline=doc.sourceTopologyBaseline;
-  const source = baseline && doc.sourceMap ? {...doc.sourceMap,...baseline,
+  return baseline && doc.sourceMap ? {...doc.sourceMap,...baseline,
     graph:includeIsoInsertedElbows(doc.sourceMap.graph,baseline.insertedElbows)} : doc.sourceMap;
+}
+
+export function reconcileIsoSource(doc, generate) {
+  const {source,errorId}=projectIsoSourcePipeReplacements(isoSourceBaseline(doc),doc);
+  if (errorId) return {replacementError:errorId};
   if (!source?.graph) return null;
   const stations=findSourceVirtualStations(source,doc);
   if(stations.length){

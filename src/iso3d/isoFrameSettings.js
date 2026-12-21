@@ -1,7 +1,10 @@
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
-import { isB31JElbowMethod } from './solvers/engine/props/bendFactors.js';
+import { B31J_ELBOW_METHOD, isB31JElbowMethod } from './solvers/engine/props/bendFactors.js';
 
 export const ISO_BEND_PRESSURE_CHOICES = Object.freeze(['YES', 'NO']);
+export const ISO_DEFAULT_BEND_PRESSURE_CORRECTION = 'YES';
+export const needsIsoElbowPressureChoice = warnings =>
+  Boolean(warnings?.includes('Select whether to apply the B31J pressure correction.'));
 
 const present = value => value != null && value !== '';
 
@@ -19,7 +22,7 @@ export function validateIsoFrameSettings(config = {}) {
   return issues;
 }
 
-export function applyIsoMemberFrameSettings(meta, config) {
+export function applyIsoMemberFrameSettings(meta, config, type) {
   const axialDefault = PRESSURE_AXIAL_BASIS_OPTIONS.includes(config.pressureAxialBasis) ? config.pressureAxialBasis : null;
   const explicitAxialBasis = [meta.axialBasis, meta.pressure?.axialBasis].find(present);
   const hasScalarPressure = meta.internalMPa != null || meta.externalMPa != null;
@@ -36,11 +39,19 @@ export function applyIsoMemberFrameSettings(meta, config) {
     };
   }
 
-  if (!meta.arc || !isB31JElbowMethod(meta.bendFactorMethod)) return;
+  if (!meta.arc) return;
+  if (!present(meta.bendFactorMethod) && ['ELBOW','BEND','ARC'].includes(type)
+    && ![meta.bendFactors,meta.bendingFlexibility,meta.bendingStressFactor].some(present)) {
+    meta.bendFactorMethod = B31J_ELBOW_METHOD;
+  }
+  if (!isB31JElbowMethod(meta.bendFactorMethod)) return;
   if (present(meta.bendPressureCorrection)) {
     meta.bendPressureCorrectionSource = 'MEMBER';
   } else if (ISO_BEND_PRESSURE_CHOICES.includes(config.bendPressureCorrection)) {
     meta.bendPressureCorrection = config.bendPressureCorrection;
     meta.bendPressureCorrectionSource = 'SOLVER_INPUT';
+  } else {
+    meta.bendPressureCorrection = ISO_DEFAULT_BEND_PRESSURE_CORRECTION;
+    meta.bendPressureCorrectionSource = 'PROJECT_DEFAULT';
   }
 }

@@ -157,13 +157,18 @@ export function bindIsoPointerController(host, getCtx, handlers) {
       handlers.onSingle(current.hit);
       return;
     }
-    handlers.onSelect(current.hit);
+    // Selection can expand the HUD and move the canvas before the second touch lands.
+    const deferSelect = current.type==='touch' && !second;
+    if (!deferSelect) handlers.onSelect(current.hit);
     if (second) { handlers.onDouble(current.hit); return; }
     const timer = setTimeout(() => {
       pending = null;
       const latest = getCtx().iso;
       if (latest.editMode === current.editMode && latest.toolMode === current.toolMode &&
-          latest.doc.nodes === current.nodes && latest.doc.segments === current.segments) handlers.onSingle(current.hit);
+          latest.doc.nodes === current.nodes && latest.doc.segments === current.segments) {
+        if (deferSelect) handlers.onSelect(current.hit);
+        handlers.onSingle(current.hit);
+      }
     }, current.settings.doubleTapMs);
     pending = { key, x, y, type:current.type, timer };
   });

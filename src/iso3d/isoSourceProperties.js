@@ -3,6 +3,7 @@ import {
   applyManualSourceSection, canReconcileManualSection, collectManualSection, materialChanged,
   withoutManualSection, withoutUserMaterial, writeUserMaterial,
 } from './isoSourceSectionProperties.js';
+import { applySourceRigidEdit, collectSourceRigidEdit, withoutSourceRigidEdits } from './isoSourceRigid.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const temp=(x,u)=>String(u).toUpperCase().startsWith('C')?(x-32)*5/9:String(u).toUpperCase().startsWith('F')?x:NaN;
 const pressure=(x,u)=>({kpa:1000,mpa:1,bar:10,psi:145.03773773,pa:1e6}[String(u).toLowerCase()]??NaN)*x;
@@ -40,9 +41,11 @@ export function collectSourcePropertyEdits(source, doc) {
     const after=current.get(before.id), parent=before.meta?.sourceComponentId;
     const manual = canReconcileManualSection(before,after);
     const changed = materialChanged(before,after);
+    const rigid = before.type==='RIGID' && after?.type==='RIGID';
     const compare = seg => {
       const props=manual ? withoutManualSection(seg) : seg;
-      return withoutProcess(changed ? withoutUserMaterial(props) : props);
+      const material=changed ? withoutUserMaterial(props) : props;
+      return withoutProcess(rigid ? withoutSourceRigidEdits(material) : material);
     };
     if(!after||!eq(compare(before),compare(after))) {lossIds.push(before.id);continue;}
     if(!parent) {if(!eq(before,after)) lossIds.push(before.id);continue;}
@@ -52,6 +55,9 @@ export function collectSourcePropertyEdits(source, doc) {
     const section=collectManualSection(pairs);
     if (section?.invalid) { lossIds.push(parent); continue; }
     if (section) edits.set(parent,[{section}]);
+    const rigid=collectSourceRigidEdit(pairs);
+    if (rigid?.invalid) { lossIds.push(parent); continue; }
+    if (rigid) edits.set(parent,[...(edits.get(parent)??[]),rigid]);
     if(pairs.some(([before,after])=>materialChanged(before,after))){
       const material=pairs[0][1].material??null;
       if(!pairs.every(([,after])=>(after.material??null)===material&&after.meta?.materialBasis==='user')){
@@ -75,9 +81,11 @@ export function collectSourcePropertyEdits(source, doc) {
 }
 export function applySourcePropertyEdits(graph,edits) {
   for(const c of graph.components){
-    for(const {kind,material,attr,alias,raw,key,value,clear,section} of edits.get(c.id)??[]){
+    for(const edit of edits.get(c.id)??[]){
+      const {kind,material,attr,alias,raw,key,value,clear,section}=edit;
       if (section) { applyManualSourceSection(c,section); continue; }
       if (kind==='material') { writeUserMaterial(c,material); continue; }
+      if (kind==='rigid') { applySourceRigidEdit(c,edit); continue; }
       if (key==='rating' && c.normalized && typeof c.normalized==='object') c.normalized.classRating=clear?'':value;
       const teePorts=Object.values(c.derived?.pipeToolsTeePortProperties??{});
       if (key==='rating') for (const port of teePorts) if (port.normalized) port.normalized.classRating=clear?'':value;

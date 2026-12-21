@@ -1,6 +1,7 @@
 import { PSI_TO_MPA } from '../units.js';
 import { MATERIAL_MODULUS,MATERIAL_EXPANSION } from './materialCurves.js';
 import {resolveSourceProperty,materialSourceRecord} from './engineeringData.js';
+import { STAINLESS_PIPE_GRADES } from '../../../../db/stainlessPipeGrades.js';
 
 export const B313_EXPANSION_IN_PER_100FT = Object.freeze({
   'Carbon Steel': [[-20, -0.70], [70, 0.0], [100, 0.23], [150, 0.61], [200, 0.99], [250, 1.40], [300, 1.82], [350, 2.26], [400, 2.70], [450, 3.16], [500, 3.62], [550, 4.11], [600, 4.60], [650, 5.11], [700, 5.63], [750, 6.16], [800, 6.70]],
@@ -32,7 +33,7 @@ const stainlessCurve='Austenitic steels (TP304, 310, 316, 321, 347)';
 const gradeCurve = name => {
  const s=String(name??'').trim();
  if(/^(?:ASTM\s*)?(?:SA|A)[-\s]?106\s*(?:GR\.?\s*)?[-\s]?B$/i.test(s))return steelCurve;
- if(/^(?:(?:ASTM\s*)?(?:SA|A)[-\s]?312\s*(?:TP\s*)?|(?:TP|SS)[-\s]*)?(?:304|310|316|321|347)$/i.test(s))return stainlessCurve;
+ if(/^(?:(?:ASTM\s*)?(?:SA|A)[-\s]?312\s*(?:TP\s*)?|(?:TP|SS)[-\s]*)?(?:304L?|310|316L?|321|347)$/i.test(s))return stainlessCurve;
  return null;
 };
 export function resolveMaterialTableKey(name){
@@ -60,19 +61,19 @@ export function normalizeMaterialKey(name = '') {
   return null;
 }
 
-/** Screening choices backed by both repository tables. This does not supply stress allowables. */
+/** Repository screening families and selectable pipe material designations. */
 export function isoBundleMaterialChoices(){
  const groupNames=repositoryMaterialKeys().filter(key=>expansionKeys.has(key));
- return ['A106 Gr B',...['304','310','316','321','347'].map(grade=>'A312 TP'+grade),...groupNames];
+ return ['A106 Gr B',...STAINLESS_PIPE_GRADES.SS,'A312 TP310','A312 TP321','A312 TP347',
+   ...STAINLESS_PIPE_GRADES.DSS,...STAINLESS_PIPE_GRADES.SDSS,...groupNames];
 }
 
 /** Default dry density for the isolated sketch solver, following 3D Calc's weight defaults. */
 export function isoScreeningMaterialDensity(seg,settings){
- const meta=seg.meta??{};
+ const meta=seg.meta??{}, material=String(seg.material??'').trim();
  if(settings.isoMaterialMassScreening!==true || meta.rigid || meta.dryMassUnavailable ||
-   !(meta.sourceComponentId||meta.materialBasis==='user') ||
+   !(meta.sourceComponentId||meta.materialBasis==='user'||meta.materialBasis==='catalogue'&&STAINLESS_PIPE_GRADES.SS.includes(material)) ||
    !['PIPE','ELBOW','REDUCER','TEE'].includes(seg.type))return null;
- const material=String(seg.material??'').trim();
  if(materialSourceRecord(settings.engineeringData,material))return null;
  const family=material?normalizeMaterialKey(material):'Carbon Steel';
  const carbon=['Carbon Steel',steelCurve,'Carbon steels, C > 0.3%'].includes(family);

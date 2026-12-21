@@ -13,7 +13,7 @@ export function syncEditor(panel,iso,ui) {
   const result=planIsoTableEdit(iso.doc,ui.draft);
   const apply=form.querySelector('[data-iso-table-apply]');
   form.querySelector('[data-iso-table-feedback]').textContent=result.ok
-    ? ui.draft.fill ? result.unchanged ? 'All matching rows already have this value.' : ''
+    ? ui.draft.kind==='convertToPipe' ? '' : ui.draft.fill ? result.unchanged ? 'All matching rows already have this value.' : ''
       : result.unchanged ? '' : Object.keys(ui.draft.values).length+' field(s) · '+result.targets.length+(ui.draft.kind==='nodeName'?' node':' piece(s)')
     : result.error;
   apply.disabled=!result.ok || result.unchanged===true;
@@ -25,7 +25,7 @@ export function beginDraft(iso,ui,ids,kind,field) {
   const targets=kind==='nodeName'?doc.nodes.filter(node=>ids.includes(node.id)):isoTableEditTargets(doc,ids);
   ui.draft={ kind,ids,field,values:{},targets,nodes:doc.nodes,segments:doc.segments,
     selection:currentSelection(iso) };
-  ui.focus='[data-iso-table-input]';
+  ui.focus=kind==='convertToPipe'?'[data-iso-table-cancel]':'[data-iso-table-input]';
 }
 
 export function beginTablePropertyEdit(iso,ui,request) {
@@ -37,8 +37,8 @@ export function beginTablePropertyEdit(iso,ui,request) {
   if (group==='wall') field='corrosionMm';
   if (fromSheet && iso.procSection==='fluid') field='fluidDensityKgM3';
   if (group==='section') {
-    kind=canEditIsoTableSection(seg) && seg.diameter>0 && seg.thickness>0 ? 'section' : 'designation';
-    field=kind==='section'?'odMm':'lineNo';
+    kind=seg.type==='RIGID'?'rigid':canEditIsoTableSection(seg) && seg.diameter>0 && seg.thickness>0 ? 'section' : 'designation';
+    field=kind==='rigid'?'customRigidName':kind==='section'?'odMm':'lineNo';
   }
   Object.assign(ui,{open:true,view:'pieces',group,query:'',line:'',type:'',reveal:true});
   ui.marked.clear();
@@ -69,6 +69,12 @@ export function bindTableSubmit(panel,state,ui,commit,rerender) {
     ui.draft=null;
     ui.marked.clear();
     ui.focus='[data-iso-table-row].is-selected [data-iso-table-select]';
+    if (d.kind==='convertToPipe') {
+      ui.type='';
+      ui.query='';
+      ui.reveal=true;
+      return commit(result.doc,'Converted '+result.targets[0].id+' to pipe');
+    }
     const message=d.fill ? 'Filled down from '+d.fill.sourceId+' · '+d.targets.length+' piece(s)'
       : 'Updated '+result.targets.map(seg=>seg.id).join(', ');
     commit(result.doc,message);

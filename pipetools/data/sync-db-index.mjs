@@ -181,6 +181,8 @@ function compactSearchEntry(family, row = {}) {
   if (row.outletClassRating != null) entry.ocls = String(row.outletClassRating);
   if (row.dn != null) entry.dn = Number(row.dn);
   if (sch != null) entry.sch = String(sch).toUpperCase();
+  if (family==='PIPE' && row.materialFamily) entry.mf = row.materialFamily;
+  if (family==='PIPE' && row.material) entry.mat = row.material;
   if (row.sourceSeries && row.pressureRating != null) entry.pr = String(row.pressureRating);
   const std = row.standard ?? row.provenance?.standard;
   if (std) entry.std = String(std);

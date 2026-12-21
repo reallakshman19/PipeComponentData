@@ -3,6 +3,7 @@ import { defaultSupportClearances, supportClearanceLabels, supportSideLabel } fr
 import { isoVerticalSupport } from '../../../src/iso3d/isoVerticalSupport.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { isoSavedAttr, refreshIsoSavedFields } from './isoSavedFields.js';
+import { applyIsoUndefinedSupportGapDefault } from '../../../src/iso3d/isoSupportGapDefaults.js';
 
 const roleNames = { guide:'Guide', stop:'Line stop', rest:'Vertical bearing' };
 const isGap = v => Number.isFinite(v);
@@ -15,6 +16,8 @@ export function renderIsoGapControls(iso, node, support, disabled, { commitButto
   const draft = iso.supportGapDraft?.key === draftKey(node.id, support.kind) ? iso.supportGapDraft : null;
   const rows = draft?.rows ?? support.rows.map(row => support.unconfirmedGaps.some(g => g.role === row.role) ? { ...row, neg:null, pos:null } : row);
   const committed=isoSupportPresentation(node,up);
+  const assumed=iso.solverConfig?.assumeUndefinedSupportGaps === true
+    ? applyIsoUndefinedSupportGapDefault(node.id,node.meta ?? {}).assumedZeroSupportGaps ?? [] : [];
   const field = (row, side, value, linked, showStates, imported) => {
     const mode = draft?.modes?.[`${row.role}:${row.axis}:${side}`] ?? stateOf(value);
     const stored=committed.unconfirmedGaps.some(item=>item.role===row.role)?null:
@@ -35,8 +38,13 @@ export function renderIsoGapControls(iso, node, support, disabled, { commitButto
       const single = row.role === 'rest' && isoVerticalSupport(support.kind)?.liftOff;
       const imported=support.unconfirmedGaps.find(g=>g.role===row.role)?.mm;
       const focused=iso.gestureSupport?.id===node.id && iso.gestureSupport?.role===row.role;
+      const assumedRow=assumed.find(item=>item.role===row.role && item.axis===row.axis);
+      const assumedSides=assumedRow && order.filter(side=>side==='neg' ? assumedRow.negative : assumedRow.positive)
+        .map(side=>supportSideLabel(row.axis,side==='neg'?-1:1,up)).join(' / ');
       return `<fieldset class="iso-gap-axis" data-iso-gap-axis="${row.axis}" data-iso-gap-role="${row.role}" ${focused?'data-iso-gap-focused':''}>
-        <legend>${roleNames[row.role]} clearance</legend>${Number.isFinite(imported)&&!disabled?'<small>Confirm each side, then apply the gaps.</small>':''}
+        <legend>${roleNames[row.role]} clearance</legend>
+        ${assumedSides?`<small data-iso-assumed-zero-gap>Check assumes 0 mm on ${assumedSides}.</small>`:
+          Number.isFinite(imported)&&!disabled?'<small>Confirm each side, then apply the gaps.</small>':''}
         <div class="iso-gap-sides">${(single ? ['neg'] : order).map((side, i) => field(row, side, row[side], i > 0 && draft?.linked?.includes(row.axis), !single, imported)).join('')}</div>
         ${single ? `<small>${supportSideLabel(row.axis, 1, up)} Free · allows lift-off</small>` : `<label class="iso-gap-link"><input type="checkbox" data-iso-gap-link ${draft?.linked?.includes(row.axis) ? 'checked' : ''} ${disabled}>Link sides</label>`}
         <output data-iso-gap-summary>${supportClearanceLabels(row, up).join(' / ') || 'Both sides free'}</output>

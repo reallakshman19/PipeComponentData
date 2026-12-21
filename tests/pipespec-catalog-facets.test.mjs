@@ -88,7 +88,14 @@ test('CF02 every reducing tee is selectable by the exact pair and run size',()=>
   }
 });
 test('CF03 pipe type and unknown reducer records are reachable',()=>{
-  assert.equal(filterPipeSpecRows(catalogs.get('PIPE'),{subtype:'PIPE'}).length,489);
+  const pipes=catalogs.get('PIPE');
+  assert.equal(filterPipeSpecRows(pipes,{subtype:'PIPE',materialFamily:'CS'}).length,489);
+  assert.equal(filterPipeSpecRows(pipes,{subtype:'PIPE'}).length,1129);
+  for(const [materialFamily,count] of [['SS',320],['DSS',160],['SDSS',160]]){
+    const filters={component:'PIPE',materialFamily};
+    assert.equal(filterPipeSpecRows(pipes,filters).length,count);
+    assert.equal(filterPipeSpecRows(search,filters).length,count);
+  }
   assert.equal(filterPipeSpecRows(catalogs.get('REDUCER'),{subtype:'UNKNOWN'}).length,6);
 });
 test('GF01 RF lug remains selectable and incompatible filters reconcile by latest intent',()=>{

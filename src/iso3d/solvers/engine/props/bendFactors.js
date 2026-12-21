@@ -15,7 +15,8 @@ export function weldingElbowFactors({odMm,wallMm,bendRadiusMm,sweepRad,pressureC
  const option=flexibilityOption??'STANDARD_165';
  if(!['STANDARD_165','NOTE3_130'].includes(option))return unavailable('Unknown elbow flexibility option.');
  if(rigidEnds&&(!rigidCorrection||rigidCorrection.edition!=='ASME B31J-2017'||rigidCorrection.ends!==rigidEnds||!String(rigidCorrection.source??'').trim()||![rigidCorrection.k,rigidCorrection.i].every(v=>finite(v)&&v>0)))return unavailable('Attached rigid ends require supplied ASME B31J-2017 k and i corrections for the actual end count; no correction assumed.');
- if(!['YES','NO'].includes(pressureCorrection))return unavailable('Select whether to apply the B31J pressure correction.');
+ if(!['YES','NO'].includes(pressureCorrection))return unavailable(pressureCorrection==null
+  ?'Select whether to apply the B31J pressure correction.':'The elbow pressure-correction input must be Yes or No.');
  const r=(odMm-wallMm)/2,h=wallMm*bendRadiusMm/r**2;
  let divisorK=1,divisorI=1;
  if(pressureCorrection==='YES'){

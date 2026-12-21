@@ -1,5 +1,5 @@
 import { ISO_CONTACT_BASES, ISO_CONTACT_NUMBERS, isoContactBasis, validateIsoContactControls } from '../../../src/iso3d/isoContactControls.js';
-import { ISO_BEND_PRESSURE_CHOICES, validateIsoFrameSettings } from '../../../src/iso3d/isoFrameSettings.js';
+import { ISO_BEND_PRESSURE_CHOICES, ISO_DEFAULT_BEND_PRESSURE_CORRECTION, validateIsoFrameSettings } from '../../../src/iso3d/isoFrameSettings.js';
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { invalidateIsoResults } from './isoSolveJob.js';
 import { isoSupportLinkEsc as esc, renderIsoSupportIssue } from './isoSupportFocus.js';
@@ -15,13 +15,15 @@ const PRESSURE_BASIS_LABELS = {
 };
 const FRAME_CHOICES = [
   { key: 'pressureAxialBasis', label: 'Default pressure axial basis', choices: PRESSURE_AXIAL_BASIS_OPTIONS, labels: PRESSURE_BASIS_LABELS },
-  { key: 'bendPressureCorrection', label: 'Default elbow pressure correction', choices: ISO_BEND_PRESSURE_CHOICES, labels: { YES:'Yes', NO:'No' } },
+  { key: 'bendPressureCorrection', label: 'Default elbow pressure correction', choices: ISO_BEND_PRESSURE_CHOICES, labels: { YES:'Yes', NO:'No' }, defaultValue:ISO_DEFAULT_BEND_PRESSURE_CORRECTION },
   { key: 'structuralWallBasis', label: 'Structural wall basis', choices: ['NOMINAL'], labels: { NOMINAL:'Nominal wall' }, defaultLabel:'Effective wall with allowances' },
 ];
 
-function frameChoice({key,label,choices,labels,defaultLabel='Use model basis'}, config) {
-  const options = choices.map(value=>`<option value="${value}" ${config[key]===value?'selected':''}>${labels[value]}</option>`);
-  return `<label>${label}<select name="${key}"><option value="">${defaultLabel}</option>${options.join('')}</select></label>`;
+function frameChoice({key,label,choices,labels,defaultLabel='Use model basis',defaultValue}, config) {
+  const selected = config[key] || defaultValue;
+  const options = choices.map(value=>`<option value="${value}" ${selected===value?'selected':''}>${labels[value]}</option>`);
+  const empty=defaultValue?'':`<option value="">${defaultLabel}</option>`;
+  return `<label>${label}<select name="${key}">${empty}${options.join('')}</select></label>`;
 }
 
 function numericField({key,label,min,max,placeholder,integer}, config, disabled) {
@@ -30,30 +32,37 @@ function numericField({key,label,min,max,placeholder,integer}, config, disabled)
 }
 
 export function renderIsoContactSettings(iso) {
-  if (iso.solverMode === 'gc3d-cantilever') return '';
   const config = iso.solverConfig ?? {};
+  const screening = iso.solverMode === 'gc3d-cantilever';
   const caseMode = CASE_MODES.includes(iso.solverMode);
   const independent = !caseMode || isoContactBasis(iso.solverMode,config)==='INDEPENDENT';
   return `<details class="iso-case-inputs" data-iso-contact-settings ${iso.contactSettingsOpen?'open':''}>
-    <summary>Contact settings · ${config.contactFriction===false?'Without friction':'With friction'}</summary>
+    <summary>${screening?'Elbow settings':`Contact settings · ${config.contactFriction===false?'Without friction':'With friction'}`}</summary>
     <form data-iso-contact-config>
-      <label class="iso-case-check"><input type="checkbox" name="contactFriction" ${config.contactFriction!==false?'checked':''}> Include support friction</label>
+      ${screening?'':`<label class="iso-case-check"><input type="checkbox" name="contactFriction" ${config.contactFriction!==false?'checked':''}> Include support friction</label>`}
       ${caseMode?'<label class="iso-case-check" data-iso-sustained-friction'+(independent?' hidden':'')+'><input type="checkbox" name="contactSustainedFriction" '+
         (config.contactSustainedFriction!==false?'checked ':'')+(independent||config.contactFriction===false?'disabled':'')+'> Include friction in the initial SUS step</label>':''}
       <div class="iso-form-grid">
         ${caseMode?`<label>Load-case basis<select name="contactBasis">${ISO_CONTACT_BASES.map(([value,label])=>
           `<option value="${value}" ${(config.contactBasis??'DEFAULT')===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}
-        ${ISO_CONTACT_NUMBERS.filter(row=>caseMode||row.key!=='contactThermalSteps').map(row=>numericField(row,config,independent&&row.key==='contactThermalSteps')).join('')}
-        ${FRAME_CHOICES.map(row=>frameChoice(row,config)).join('')}
+        ${screening?'':ISO_CONTACT_NUMBERS.filter(row=>caseMode||row.key!=='contactThermalSteps').map(row=>numericField(row,config,independent&&row.key==='contactThermalSteps')).join('')}
+        ${FRAME_CHOICES.filter(row=>!screening||row.key==='bendPressureCorrection').map(row=>frameChoice(row,config)).join('')}
       </div>
       ${caseMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Automatic increments retry a failed hot step in four smaller steps.</small>`:''}
-      <small>A tangential stiffness default applies to one-way friction contacts without an entered stiffness. A blank default uses ideal stick for those contacts.</small>
-      <small>Defaults apply where the piece or case leaves the basis unset. Elbow pressure correction applies to supported B31J elbows.</small>
-      <small>The structural wall is used for frame stress and pressure strain. The code wall check still uses the entered allowances.</small>
+      ${screening?'':'<small>A tangential stiffness default applies to one-way friction contacts without an entered stiffness. A blank default uses ideal stick for those contacts.</small>'}
+      <small>For supported B31J elbows without a piece-level choice, Yes uses case pressure when available. With pressure unset, Check reports uncorrected factors.</small>
+      ${screening?'':'<small>The structural wall is used for frame stress and pressure strain. The code wall check still uses the entered allowances.</small>'}
       <button type="submit" class="iso-mini-btn">Apply solver settings</button>
       <output role="alert"></output>
     </form>
   </details>`;
+}
+
+export function focusIsoElbowSettings(host) {
+  const settings = host.querySelector('[data-iso-contact-settings]');
+  if (!settings) return;
+  settings.open = true;
+  settings.querySelector('select[name="bendPressureCorrection"]').focus();
 }
 
 export function bindIsoContactSettings(host,state,rerender) {
@@ -78,17 +87,16 @@ export function bindIsoContactSettings(host,state,rerender) {
     }
   };
   if (basis) basis.onchange = refresh;
-  friction.onchange = refresh;
-  host.querySelector('[data-iso-review-elbows]')?.addEventListener('click',()=>{
-    details.open = true;
-    form.elements.namedItem('bendPressureCorrection').focus();
-  });
+  if (friction) friction.onchange = refresh;
+  host.querySelector('[data-iso-review-elbows]')?.addEventListener('click',()=>focusIsoElbowSettings(host));
   form.onsubmit = event => {
     event.preventDefault();
     const iso = state.iso3d, before = iso.solverConfig ?? {}, data = new FormData(form);
     const config = {...before};
-    if (data.has('contactFriction')) delete config.contactFriction;
-    else config.contactFriction = false;
+    if (friction) {
+      if (data.has('contactFriction')) delete config.contactFriction;
+      else config.contactFriction = false;
+    }
     if (sustained && !sustained.disabled) {
       if (data.has('contactSustainedFriction')) delete config.contactSustainedFriction;
       else config.contactSustainedFriction = false;
@@ -102,9 +110,9 @@ export function bindIsoContactSettings(host,state,rerender) {
         else config[key] = Number(value);
       }
     }
-    for (const {key} of FRAME_CHOICES) {
+    for (const {key,defaultValue} of FRAME_CHOICES) {
       const value = data.get(key);
-      if (value === '') delete config[key];
+      if (value === '' || value === defaultValue && !before[key]) delete config[key];
       else if (value !== null) config[key] = value;
     }
     const message = form.querySelector('output');

@@ -45,7 +45,10 @@ function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers =
       delete next.meta.catalogRowId;
     }
   }
-  if (sectionPatch.weightKgPerM != null && next.type === 'PIPE') next.meta.massKgPerM = sectionPatch.weightKgPerM;
+  if (next.type==='PIPE') {
+    if (sectionPatch.weightKgPerM!=null) next.meta.massKgPerM=sectionPatch.weightKgPerM;
+    else if (sectionPatch.sourceType==='PIPE' && sectionPatch.catalogRowId) delete next.meta.massKgPerM;
+  }
   if (sectionPatch.outletOdMm != null && next.type === 'REDUCER') next.meta.outletOdMm = sectionPatch.outletOdMm;
   if (sectionPatch.outletWallMm != null && next.type === 'REDUCER') next.meta.outletWallMm = sectionPatch.outletWallMm;
   if (sectionPatch.componentMeta && !preserveCatalogIfTypeDiffers) {
@@ -69,10 +72,6 @@ function applyProcessToSegment(seg, processPatch) {
   if (processPatch.material && processPatch.material !== seg.material) next.meta.materialBasis = 'user';
   if (Object.hasOwn(processPatch, 'material') && processPatch.material) {
     next.material = processPatch.material;
-  }
-  // Imported elbows keep the correction option declared by the exchange file.
-  if (!next.meta.sourceComponentId && next.meta.bendFactorMethod && Object.hasOwn(processPatch,'internalMPa')) {
-    next.meta.bendPressureCorrection = Number(next.meta.internalMPa) > 0 ? 'YES' : 'NO';
   }
   return next;
 }

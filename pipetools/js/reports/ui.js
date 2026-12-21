@@ -9,6 +9,7 @@ import {benchmarkSummary,renderBenchmarkDetails} from './benchmarkDetails.js';
 import {activeProjectKey,runActiveProjectValidation} from './activeProjectValidation.js';
 import {renderProjectValidation} from './projectValidationView.js';
 import {engineeringViewScope,preserveEngineeringPanels} from '../engineeringPanelState.js';
+import {bindIsoFittingReport} from '../iso3d/isoFittingReportView.js';
 
 const engine = createDefaultEngine();
 const latestReports=new WeakMap(),latestProjects=new WeakMap();
@@ -65,6 +66,9 @@ function drawReports(state,target,rerun,actions) {
         <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Benchmark ID</th><th>Verification Scope</th><th>Result</th><th>Assertions</th></tr></thead><tbody>${benchRows}</tbody></table></div>
       </section><section data-validation-details>${renderBenchmarkDetails(bench)}</section>`:'<section class="bundle-card"><h4>Live Solver Benchmark Suite</h4><button type="button" id="rep-unlock-benchmarks">Open benchmarks</button></section>'}
       ${renderProjectValidation(active?.report,stale)}
+      <section class="bundle-card"><div class="bundle-card-head"><h4>3D Iso Draw</h4>
+        <button type="button" data-iso-fitting-report aria-haspopup="dialog">SIF and flexibility report</button>
+      </div></section>
       <section class="bundle-card">
         <div class="bundle-card-head"><h4>Registered Modular Solvers (${solvers.length})</h4></div>
         <div class="bundle-table-scroll"><table class="bundle-table"><thead><tr><th>Solver ID</th><th>Domain</th><th>Engineering Level</th><th>Version</th></tr></thead><tbody>${solverRows}</tbody></table></div>
@@ -72,6 +76,7 @@ function drawReports(state,target,rerun,actions) {
     </div>
   </section></div>`;
 
+  bindIsoFittingReport(target,()=>state.iso3d?.job);
   target.querySelector('#rep-unlock-benchmarks')?.addEventListener('click',()=>requestBenchmarkAccess(target,()=>renderReportsMain(state,target,false,actions)));
   target.querySelector('#rep-professional-library')?.addEventListener('click',()=>openProfessionalBenchmarks(target,{openProject:actions?patch=>{actions.updateNetwork3d(patch);actions.setModule('3D Stress & Network');}:undefined}));
   target.querySelector('#rep-run-validation')?.addEventListener('click',()=>renderReportsMain(state,target,true,actions));

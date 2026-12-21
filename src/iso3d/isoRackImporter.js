@@ -149,7 +149,7 @@ export function buildIsoDocFromRackProject(rackProject = {}, lineIdOrAll = null,
         const ep1 = add(p1, scl(uIn, -c2e)), ep2 = add(p1, scl(uOut, c2e));
         const n1 = pushN(ep1[0], ep1[1], ep1[2]), n2 = pushN(ep2[0], ep2[1], ep2[2]);
         pushS(prevId, n1, 'PIPE', mat, meta);
-        pushS(n1, n2, 'ELBOW', mat, meta, { ...computeElbowArcMeta(ep1, p1, ep2, c2e), centerToEndMm: c2e, bendFactorMethod: 'B31J2017_UNFLANGED_90', bendPressureCorrection: 'NO' });
+        pushS(n1, n2, 'ELBOW', mat, meta, { ...computeElbowArcMeta(ep1, p1, ep2, c2e), centerToEndMm: c2e, bendFactorMethod: 'B31J2017_UNFLANGED_90' });
         prevId = n2;
       } else {
         const nid = pushN(cur.x, cur.y, cur.z, cur.restraint);

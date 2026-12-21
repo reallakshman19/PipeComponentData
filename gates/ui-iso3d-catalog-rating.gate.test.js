@@ -7,10 +7,70 @@ import { bindIsoCatalogFilters, renderIsoCatalogFilters } from '../pipetools/js/
 import { defaultIsoCatalogFilters, isoCatalogContext } from '../pipetools/js/iso3d/isoCatalogContext.js';
 import { bindIsoGestureSettings, renderIsoGestureSettings } from '../pipetools/js/iso3d/isoGestureSettings.js';
 import { createInitialIso3dState, restoreIso3dSession, serializeIso3dSession } from '../pipetools/js/iso3d/state.js';
+import { assignCatalogRowToSegment } from '../src/iso3d/isoCatalogBinding.js';
+import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
+import { fromIsoUxmlXml, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
+import { isoBundleMaterialChoices, resolveMaterialProperties } from '../src/iso3d/solvers/engine/props/materialProps.js';
+import { resolveCatalogPipe } from '../src/engine/props/catalogBridge.js';
+import { resolveCatalogPipe as resolveIsoCatalogPipe } from '../src/iso3d/solvers/engine/props/catalogBridge.js';
 
 const read = family => normalizeRows(JSON.parse(readFileSync(
   new URL(`../data/normalized/${family}.json`,import.meta.url),'utf8',
 )).rows);
+
+test('stainless pipe filters return grades with matching schedule geometry and no borrowed steel weight', () => {
+  const pipes=read('pipes'), stainless=read('pipes-stainless'), rows=[...pipes,...stainless];
+  const basis=new Map(pipes.map(row=>[row.id,row]));
+  assert.equal(stainless.length,640);
+  assert.equal(new Set(stainless.map(row=>row.id)).size,640);
+  for (const row of stainless) {
+    const source=basis.get(row.dimensionRowId);
+    assert.ok(source && row.odMm>2*row.wallMm && row.wallMm>0);
+    assert.deepEqual([row.nps,row.schedule,row.odMm,row.wallMm],[source.nps,source.schedule,source.odMm,source.wallMm]);
+    assert.equal(row.weightKgPerM,null);
+    assert.equal(row.dataStatus,'PARTIAL');
+    assert.ok(isoBundleMaterialChoices().includes(row.material));
+  }
+  const filter={component:'PIPE',nps:'12',schedule:'80S'};
+  const markup=renderIsoCatalogFilters(rows,filter);
+  for (const family of ['CS','SS','DSS','SDSS']) assert.match(markup,new RegExp(`<option value="${family}"`));
+  const candidates=filterPipeSpecRows(rows,{...filter,materialFamily:'DSS'});
+  assert.deepEqual(candidates.map(row=>row.material),['A790 S31803','A790 S32205']);
+  assert.deepEqual([candidates[1].odMm,candidates[1].wallMm],[323.8,12.7]);
+  assert.deepEqual(filterPipeSpecRows(rows,{...filter,materialFamily:'DSS',schedule:'80'}),[]);
+  assert.deepEqual(filterPipeSpecRows(rows,{...filter,materialFamily:'DSS',nps:'22'}),[]);
+  assert.equal(resolveMaterialProperties('A790 S32205',100,70).E_MPa,null);
+  assert.ok(resolveMaterialProperties('A312 TP316L',100,70).E_MPa>0);
+
+  const native=extricateRouteFromNode(createEmptyIsoDoc(),{axis:'+X',lengthMm:900});
+  const carbon=pipes.find(row=>row.nps==='12' && row.schedule==='STD');
+  const base=assignCatalogRowToSegment(native,'S1',carbon).doc;
+  assert.ok(base.segments[0].meta.massKgPerM>0);
+  const result=assignCatalogRowToSegment(base,'S1',candidates[1]);
+  assert.ok(result.ok,result.error);
+  const changed=result.doc.segments[0];
+  assert.deepEqual([changed.material,changed.diameter,changed.thickness,changed.meta.massKgPerM],['A790 S32205',323.8,12.7,undefined]);
+  assert.deepEqual(undoIsoDoc(result.doc).segments,base.segments);
+  assert.equal(fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(result.doc)).segments[0].material,'A790 S32205');
+});
+
+test('grade aliases preserve the schedule source and retain independent engineering values', () => {
+  const source=read('pipes').find(row=>row.id==='PIPE|NPS16|SCH40S');
+  const grade=read('pipes-stainless').find(row=>row.dimensionRowId===source.id && row.material==='A790 S32205');
+  for (const resolve of [resolveCatalogPipe,resolveIsoCatalogPipe]) {
+    const shared=resolve(16,'40S',{pipeRows:[grade,source]});
+    assert.deepEqual(shared.candidateIds,[source.id]);
+    assert.deepEqual([shared.sourceId,shared.wallMm,shared.weightKgPerM],[source.id,9.53,source.weightKgPerM]);
+    const selected=resolve(16,'40S',{pipeRows:[grade]});
+    assert.deepEqual([selected.sourceId,selected.wallMm,selected.weightKgPerM],[grade.id,9.53,null]);
+    const independent={...grade,weightKgPerM:100};
+    assert.equal(resolve(16,'40S',{pipeRows:[source,independent]}).sourceId,null);
+    const conflicting={...grade,wallMm:10.5};
+    const rejected=resolve(16,'40S',{pipeRows:[source,conflicting]});
+    assert.equal(rejected.dataSource,'AMBIGUOUS_SECTION');
+    assert.deepEqual(rejected.candidateIds,[source.id,grade.id]);
+  }
+});
 
 test('Iso Draw exposes rating alongside size, subtype, schedule and branch when rated rows exist', () => {
   const rows = [

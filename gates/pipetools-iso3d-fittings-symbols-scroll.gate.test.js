@@ -54,13 +54,17 @@ test('GATE: 200-line budget, zero DOM/Three in isoAutoFitting & Sample Loop carv
     assert.ok(Math.abs(e.meta.bendRadiusMm - 304.8) < 1e-6);
     assert.ok(e.meta.arc?.centerMm?.length === 3 && e.meta.arc.normal?.length === 3);
     assert.equal(e.meta.bendFactorMethod, 'B31J2017_UNFLANGED_90');
-    assert.equal(e.meta.bendPressureCorrection, 'YES');
+    assert.equal(e.meta.bendPressureCorrection, undefined);
   }
 
   for (const solverId of ['spatial-frame-3d', 'piping-load-cases', 'physical-flexibility-cases', 'modal-frame-3d']) {
     const raw = runIsoSolver(doc, solverId);
     const out = projectIsoSolveResult(raw);
     assert.equal(out.ok, true, `${solverId} should solve curved 1.5D Z-loop`);
+    for (const e of raw.readiness.geometry.segments.filter(seg => seg.type === 'ELBOW')) {
+      assert.equal(e.meta.bendPressureCorrection, 'YES');
+      assert.equal(e.meta.bendPressureCorrectionSource, 'PROJECT_DEFAULT');
+    }
     assert.ok(!out.warnings.some((w) => /requires actual circular elbow|Automatic bend factors unavailable|arc endpoints.*disagree/i.test(w)), `${solverId} B31J factor failed: ${out.warnings.join('; ')}`);
   }
 
@@ -73,6 +77,10 @@ test('GATE: 200-line budget, zero DOM/Three in isoAutoFitting & Sample Loop carv
   const before = projectIsoSolveResult(runIsoSolver(doc, 'piping-load-cases'));
   const after = projectIsoSolveResult(runIsoSolver(restored, 'piping-load-cases'));
   assert.ok(Math.abs(before.maxDispMm - after.maxDispMm) < 1e-10);
+  const uncorrected = runIsoSolver(restored, 'spatial-frame-3d', {bendPressureCorrection:'NO'});
+  const factors = Object.values(uncorrected.raw.results.elementResults).find(el => el.sourceType === 'ELBOW').bendFactors;
+  assert.equal(factors.pressureCorrection, 'NO');
+  assert.ok(factors.flexibilityInPlane > 1 && factors.sifInPlane > 1);
 });
 
 test('Auto Tee vs Weldolet heuristic, OLET catalog family, CAD symbols & wheel dial scrolling', async () => {

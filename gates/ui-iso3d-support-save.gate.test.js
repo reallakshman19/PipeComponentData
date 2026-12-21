@@ -11,9 +11,13 @@ import { renderIsoGapControls } from '../pipetools/js/iso3d/isoGapControls.js';
 import { renderSupportSheetHtml } from '../pipetools/js/iso3d/isoSheets.js';
 import { isIsoSavedValue, matchesIsoSavedValue } from '../pipetools/js/iso3d/isoSavedFields.js';
 import { isoSupportPresentation } from '../src/iso3d/isoSupportPresentation.js';
+import { runIsoSolver } from '../src/iso3d/isoSolverCompiler.js';
+import { createInitialIso3dState, restoreIso3dSession, serializeIso3dSession } from '../pipetools/js/iso3d/state.js';
+import { renderIsoGestureSettings } from '../pipetools/js/iso3d/isoGestureSettings.js';
 
 const w=()=>fromIsoUxmlXml(readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8'));
 const one=(doc,id)=>doc.nodes.find(n=>n.id===id);
+const zeroGaps={assumeUndefinedSupportGaps:true};
 
 test('WT01 links locate the exact unresolved guide clearance and spring',()=>{
   const doc=w(), ready=evaluateIsoReadiness(doc,'spatial-frame-3d');
@@ -65,6 +69,58 @@ test('assigning WT01 guide sides and saving 1000 N/mm resolves only the correspo
   assert.deepEqual(at('N33')?.meta.isoSupport.clearances.find(row=>row.role==='guide'),{role:'guide',axis:'Y',neg:3,pos:'free'});
   const html=renderSupportSheetHtml({...iso,doc:spring.doc});
   assert.match(html,/data-sup="stiffnessNPerMm" value="1000"\s+data-iso-saved-value="1000"/);
+});
+
+test('the optional WT01 zero-gap basis applies to the solve and preserves the source gap',()=>{
+  const doc=w(), original=structuredClone(doc);
+  const settings={...createInitialIso3dState(),doc,solverConfig:zeroGaps};
+  const restored=restoreIso3dSession(serializeIso3dSession(settings));
+  assert.equal(restored.solverConfig.assumeUndefinedSupportGaps,true);
+  assert.match(renderIsoGestureSettings(restored),/data-iso-zero-gap-default[^>]+checked/);
+  assert.doesNotMatch(renderIsoGestureSettings(createInitialIso3dState()),/data-iso-zero-gap-default[^>]+checked/);
+  const ready=evaluateIsoReadiness(doc,'AUTO',zeroGaps);
+  const strict=evaluateIsoReadiness(doc,'AUTO');
+  assert.deepEqual(ready.blockers,strict.blockers.filter(message=>!message.includes('N33')));
+  assert.ok(ready.blockers.some(message=>message.includes('N34')));
+  const warning=ready.warnings.find(message=>message.includes('N33'));
+  assert.match(warning,/assumed 0 mm.+Imported 3 mm/);
+  assert.deepEqual(ready.supportLinks[warning],{nodeId:'N33',role:'guide'});
+  assert.equal(one(ready.geometry,'N33').meta.sketcherSupport.restraint.y,true);
+  assert.deepEqual(one(ready.geometry,'N33').meta.contacts,one(strict.geometry,'N33').meta.contacts);
+  const node=one(doc,'N33');
+  const html=renderIsoGapControls(settings,node,isoSupportPresentation(node),false);
+  assert.match(html,/Check assumes 0 mm on −Y \/ \+Y/);
+  assert.match(html,/aria-label="Use 3 mm on .Y side"/);
+  assert.doesNotMatch(html,/data-iso-gap-value="Y-(neg|pos)"[^>]+value="0"/);
+  assert.deepEqual(doc,original);
+  assert.equal(toIsoPipingAdapterUxmlXml(doc),toIsoPipingAdapterUxmlXml(original));
+
+  const spring=applyNodeSupport(doc,'N34',{preset:'SPRING',stiffnessNPerMm:1000,supportLabel:'S-06'});
+  const out=runIsoSolver(spring.doc,'ISO_CASES',zeroGaps);
+  assert.ok(out.raw?.results?.cases?.OPE1?.frame?.results);
+  const receipt=out.contactAnalysis.sourceMappingChanges.find(row=>row.nodeId==='N33');
+  assert.deepEqual(receipt.changes.find(change=>change.field==='guideClearanceMm'),
+    {field:'guideClearanceMm',source:3,mapped:{negative:0,positive:0}});
+
+  const invalid=evaluateIsoReadiness(doc,'AUTO',{assumeUndefinedSupportGaps:'true'});
+  assert.ok(invalid.blockers.some(message=>message.includes('N33')));
+  assert.ok(invalid.blockers.some(message=>message.includes('Choose whether undefined support gaps')));
+});
+
+test('zero-gap fallback fills only the unset side and preserves gaps and free travel',()=>{
+  const doc=w(), original=one(doc,'N33').meta.isoSupport;
+  for (const pos of [2.5,'free']) {
+    const edit=applyNodeSupport(doc,'N33',{...original,unconfirmedGaps:[],clearances:
+      original.clearances.map(row=>row.role==='guide'?{...row,neg:null,pos}:row)});
+    assert.ok(edit.ok);
+    const ready=evaluateIsoReadiness(edit.doc,'AUTO',zeroGaps);
+    const node=one(ready.geometry,'N33');
+    assert.deepEqual(node.meta.isoSupport.clearances.find(row=>row.role==='guide'),
+      {role:'guide',axis:'Y',neg:0,pos});
+    assert.equal(node.meta.sketcherSupport.restraint.y,undefined);
+    assert.deepEqual(node.meta.contacts.filter(contact=>contact.axis==='y').map(({sign,gapMm})=>[sign,gapMm]),
+      pos==='free'?[[1,0]]:[[1,0],[-1,2.5]]);
+  }
 });
 
 test('saved ticks accept committed zero and reject a blank, invalid number or uncommitted draft',()=>{

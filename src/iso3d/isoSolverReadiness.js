@@ -12,9 +12,10 @@ import { applyIsoMemberFrameSettings, validateIsoFrameSettings } from './isoFram
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
 import { isoFittingRows } from './isoFittingRows.js';
 import { resolveIsoSourceRigids } from './isoSourceRigid.js';
+import { applyIsoUndefinedSupportGapDefault } from './isoSupportGapDefaults.js';
 
-function geometryNodeMeta(node,doc) {
-  const {isoCornerDecision,sourceBranchCatalog,...physical}=node.meta??{};
+function geometryNodeMeta(node,doc,config) {
+  const {isoCornerDecision,sourceBranchCatalog,assumedZeroSupportGaps,...physical}=node.meta??{};
   const meta = structuredClone(physical);
   if (meta.branchFitting?.massKg!=null && describeIsoOutletAttachment(doc,node)) {
     meta.massKg=(meta.massKg??0)+meta.branchFitting.massKg;
@@ -23,7 +24,7 @@ function geometryNodeMeta(node,doc) {
     // Older saved sketches used a down-facing solver normal for a rest.
     for (const c of meta.contacts ?? []) if (c.id === `${node.id}:rest` && c.axis === 'z') c.sign = 1;
   }
-  return meta;
+  return config.assumeUndefinedSupportGaps === true ? applyIsoUndefinedSupportGapDefault(node.id,meta) : meta;
 }
 
 /** Compile state.iso3d sketch into canonical unit='mm' geometry & baseSettings cleanly. */
@@ -34,7 +35,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     y: n.y,
     z: n.z,
     ...(n.restraint && n.restraint !== 'FREE' ? { restraint: n.restraint } : {}),
-    meta: geometryNodeMeta(n,doc),
+    meta: geometryNodeMeta(n,doc,solverConfig),
   }));
 
   const segments = resolveIsoSourceRigids(doc).map((s) => {
@@ -46,7 +47,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     const od = m.pipe?.od_mm ?? m.od_mm ?? s.diameter ?? null;
     const wt = m.pipe?.wall_mm ?? m.wall_mm ?? s.thickness ?? null;
     if (Number.isFinite(od) && Number.isFinite(wt)) m.pipe = { od_mm: od, wall_mm: wt };
-    applyIsoMemberFrameSettings(m, solverConfig);
+    applyIsoMemberFrameSettings(m, solverConfig, s.type);
     return {
       id: s.id,
       startNodeId: s.startNodeId,
@@ -155,7 +156,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   }
 
   const audit=validateIsoTopology(doc);
-  const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)),
+  const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)), ...issues.notices,
     ...(baseSettings.structuralWallBasis === 'NOMINAL' ? ['Nominal wall used for frame stiffness, frame stress and pressure strain. Code wall checks retain the specified allowances.'] : []),
     ...geometry.segments.filter(s=>s.meta?.sourceRigidReview).map(s=>`${s.id}: ${s.meta.sourceRigidReview}`),
     ...audit.issues.filter(issue=>issue.code==='MISSING_ELBOW').map(issue=>issue.message),

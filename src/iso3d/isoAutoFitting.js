@@ -108,6 +108,7 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
     : s));
   const m = cloneData(segA.meta ?? {});
   delete m.manualLock;
+  delete m.bendPressureCorrection;
   const bendSeg = {
     id: bendId, startNodeId: cornerNodeId, endNodeId: depId, type: 'ELBOW',
     diameter: segA.diameter ?? null, thickness: segA.thickness ?? null, material: segA.material ?? null,
@@ -118,7 +119,6 @@ export function autoCarveCornerElbow(doc, cornerNodeId, { ratioD = 1.5, pipeRows
       ratioD,
       c2eMm: tDist,
       bendFactorMethod: 'B31J2017_UNFLANGED_90',
-      bendPressureCorrection: (m.internalMPa ?? 0) > 0 ? 'YES' : 'NO',
       fittingKind: 'ELBOW',
     },
   };

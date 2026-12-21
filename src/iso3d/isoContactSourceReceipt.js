@@ -1,11 +1,12 @@
 const directionRoles = {REST:'rest', GUIDE:'guide', LINESTOP:'stop'};
 
-/** Compare archived source values with the sketch before solver-level friction settings. */
-export function isoContactSourceChanges(doc, contacts) {
+/** Compare archived source values with the compiled restraint inputs. */
+export function isoContactSourceChanges(doc, contacts, compiledNodes = doc?.nodes ?? []) {
   const source = doc?.sourceMap?.graph?.supports ?? [];
   const sourceIds = new Map(source.map(row => [row.id,row]));
   const byComponent = new Map();
   const byNode = new Map();
+  const compiledById = new Map(compiledNodes.map(node => [node.id, node]));
   for (const row of source) byComponent.set(row.componentId,
     byComponent.has(row.componentId) ? null : row);
   for (const contact of contacts) {
@@ -18,6 +19,7 @@ export function isoContactSourceChanges(doc, contacts) {
     const record = sourceIds.get(support.sourceSupportId) ?? byComponent.get(support.supportLabel);
     const r = record?.restraint;
     if (!r) return [];
+    const clearances = compiledById.get(node.id)?.meta?.isoSupport?.clearances ?? support.clearances;
     const changes = [];
     const oneWayRest = r.kind === 'REST' && r.unilateral === true;
     const shoe = r.kind === 'FRICTION_SHOE';
@@ -31,7 +33,7 @@ export function isoContactSourceChanges(doc, contacts) {
     }
     for (const row of [r,...(r.additionalRestraints??[])]) {
       if (row === r && bearing && oneWayRest) continue;
-      const side = support.clearances?.find(c => c.role === directionRoles[row.kind]);
+      const side = clearances?.find(c => c.role === directionRoles[row.kind]);
       if (!side) continue;
       const saved = row.gap ?? null;
       if (saved !== side.neg || (side.pos !== 'free' && saved !== side.pos)) {

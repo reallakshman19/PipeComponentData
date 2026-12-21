@@ -22,6 +22,7 @@
         "data/normalized/pipes-sch80-wave2.json",
         "data/normalized/pipes-sch80-wave3.json",
         "data/normalized/pipes-sch80-wave4.json",
+        "data/normalized/pipes-stainless.json",
         "data/normalized/pipes.json"
       ],
       "runtimeUrls": [
@@ -29,14 +30,15 @@
         "../data/normalized/pipes-sch80-wave2.json",
         "../data/normalized/pipes-sch80-wave3.json",
         "../data/normalized/pipes-sch80-wave4.json",
+        "../data/normalized/pipes-stainless.json",
         "../data/normalized/pipes.json"
       ],
       "repositoryPath": "data/normalized/pipes-expanded.json",
       "runtimeUrl": "../data/normalized/pipes-expanded.json",
-      "rowCount": 489,
-      "sourceRowCount": 489,
+      "rowCount": 1129,
+      "sourceRowCount": 1129,
       "sourceFileCount": 18,
-      "sourcePackCount": 5,
+      "sourcePackCount": 6,
       "keyFields": [
         "componentType",
         "nps",
@@ -61,10 +63,10 @@
         "materialFamily"
       ],
       "svgSupported": true,
-      "nativeDrawingRows": 489,
+      "nativeDrawingRows": 1129,
       "referenceDrawingRows": 0,
       "notes": [
-        "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+        "Generated from 6 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
       ]
     },
     {

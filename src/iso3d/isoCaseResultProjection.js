@@ -78,7 +78,8 @@ export function projectIsoCaseResults(out) {
   if (!definitions) return null;
   const {cases={},ranges={}}=out.raw.results??{};
   const supportIds=new Set((out.readiness?.geometry?.nodes??[]).filter(n=>n.restraint||
-    Object.keys(n.meta?.restraint??{}).length||Object.keys(n.meta?.springs??{}).length||
+    Object.keys(n.meta?.restraint??{}).length||Object.values(n.meta?.sketcherSupport?.restraint??{}).some(Boolean)||
+    Object.keys(n.meta?.springs??{}).length||
     n.meta?.contacts?.length||Object.keys(n.meta?.movement??{}).length).map(n=>n.id));
   return Object.fromEntries(Object.values(definitions).map(def=>[def.id,projectCase(out,def,cases,ranges,supportIds)]));
 }

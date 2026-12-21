@@ -12,10 +12,10 @@ const finite=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
 function shiftPoint(p,d){const x=point(p);if(!finite(x))return p;const q=add(x,d);return Array.isArray(p)?q:{...p,x:q[0],y:q[1],z:q[2]};}
 const agree=ds=>ds.length&&ds.every(d=>close(d,ds[0]))?ds[0]:null;
 const unchanged=d=>close(d,zero,1e-8);
-function station(a,b,p){const v=sub(b,a),L=norm(v);if(!(L>0))return null;const d=sub(p,a),s=d.reduce((sum,x,i)=>sum+x*v[i],0)/L;
+export function isoSourceAxisStation(a,b,p){const v=sub(b,a),L=norm(v);if(!(L>0))return null;const d=sub(p,a),s=d.reduce((sum,x,i)=>sum+x*v[i],0)/L;
  return s>=-.002&&s<=L+.002&&close(p,add(a,mul(v,s/L)))?{length:L,station:Math.max(0,Math.min(L,s))}:null;
 }
-function updateSupportAttachment(c, fraction){
+export function updateIsoSourceSupportAttachment(c, fraction){
  for(const r of [c?.rawAttributes,c?.derived?.engineeringAttributes]){
   const raw=r?.['ENGINEERING-ATTACHMENT'];if(!raw)continue;
   let o;try{o=typeof raw==='string'?JSON.parse(raw):structuredClone(raw);}catch{return false;}
@@ -56,7 +56,7 @@ export function reconcilePhysicalSourceGeometry(source,doc,moved){
    if(candidates.length===1)anchorDeltas.set(aid,candidates[0].delta);
   }
  }
- const changedParents=new Set(),translations=new Map();
+ const changedParents=new Set(),changedRigids=new Set(),translations=new Map();
  for(const c of graph.components){
   const ss=componentSegments.get(c.id)??[],ids=c.anchorIds??[];
   const ds=ids.map(id=>anchorDeltas.get(id)),eds=ss.flatMap(s=>[nodeDelta(s.startNodeId),nodeDelta(s.endNodeId)]);
@@ -65,13 +65,15 @@ export function reconcilePhysicalSourceGeometry(source,doc,moved){
   if(ds.some(d=>!d)||eds.some(d=>!d)){lossIds.push(c.id);continue;}
   const rigidShift=agree([...ds,...eds]);
   if(rigidShift){translations.set(c.id,rigidShift);continue;}
-  // Any nonuniform deformation other than a straight physical pipe length edit is not a qualified source edit.
-  if(c.type!=='PIPE'||ids.length!==2||!ss.length||ss.some(s=>s.type!=='PIPE')){lossIds.push(c.id);continue;}
+  // A single explicitly edited rigid span can change length along its existing axis.
+  const rigid=ss.length===1 && ss[0].type==='RIGID' && doc.segments.some(s=>s.id===ss[0].id && s.meta?.installedLengthSource==='manual');
+  if(ids.length!==2 || !rigid && (c.type!=='PIPE'||!ss.length||ss.some(s=>s.type!=='PIPE'))){lossIds.push(c.id);continue;}
   const [a,b]=ids.map(id=>add(point(anchors.get(id).point),anchorDeltas.get(id)));
   const oldAxis=sub(point(anchors.get(ids[1]).point),point(anchors.get(ids[0]).point)),axis=sub(b,a);
   if(!(norm(oldAxis)>0&&norm(axis)>0)||!close(mul(axis,1/norm(axis)),mul(oldAxis,1/norm(oldAxis)),1e-7)||
-     !ss.every(s=>[s.startNodeId,s.endNodeId].every(id=>station(a,b,xyz(newNodes.get(id)))))){lossIds.push(c.id);continue;}
+     !ss.every(s=>[s.startNodeId,s.endNodeId].every(id=>isoSourceAxisStation(a,b,xyz(newNodes.get(id)))))){lossIds.push(c.id);continue;}
   changedParents.add(c.id);
+  if(rigid)changedRigids.add(c.id);
  }
  // No unaccounted moved editor node: a source virtual position can follow its fully translated physical owners.
  for(const id of moved){
@@ -104,8 +106,11 @@ export function reconcilePhysicalSourceGeometry(source,doc,moved){
   if(annotations?.squarePos!=null||annotations?.circleCoord!=null)lossIds.push(c.id);
  }
  for(const s of graph.segments.filter(s=>changedParents.has(s.componentId))){
-  if(s.type!=='PIPE_AXIS'||String(s.lengthUnit).toUpperCase()!==String(graph.units.coordinates).toUpperCase()){lossIds.push(s.id);continue;}
+  const rigid=changedRigids.has(s.componentId);
+  const unit=String(s.lengthUnit ?? (rigid?graph.units.length:'')).toUpperCase();
+  if((s.type!=='PIPE_AXIS' && !(rigid && s.type==='RIGID_AXIS')) || unit!==String(graph.units.coordinates).toUpperCase()){lossIds.push(s.id);continue;}
   s.length=norm(sub(point(anchors.get(s.endAnchorId).point),point(anchors.get(s.startAnchorId).point)));
+  if(rigid && !s.lengthUnit)s.lengthUnit=graph.units.length;
  }
  for(const sup of graph.supports){
   const d=anchorDeltas.get(sup.supportAnchorId)??zero;
@@ -114,10 +119,10 @@ export function reconcilePhysicalSourceGeometry(source,doc,moved){
    if(!host||(!changedParents.has(host.componentId)&&!translations.has(host.componentId)&&unchanged(d)))continue;
    if(h.confidence!=='EXPLICIT_ENGINEERING'||host.type!=='PIPE_AXIS'){lossIds.push(sup.id);continue;}
    const a=anchors.get(host.startAnchorId),b=anchors.get(host.endAnchorId),p=anchors.get(sup.supportAnchorId);
-   const r=a&&b&&p?station(point(a.point),point(b.point),point(p.point)):null;
+   const r=a&&b&&p?isoSourceAxisStation(point(a.point),point(b.point),point(p.point)):null;
    if(!r){lossIds.push(sup.id);continue;}
    if(Math.abs(h.stationMm-r.station)>1e-9)h.stationMm=r.station;
-   if(!updateSupportAttachment(sourceComponents.get(sup.componentId),r.station/r.length))lossIds.push(sup.id);
+   if(!updateIsoSourceSupportAttachment(sourceComponents.get(sup.componentId),r.station/r.length))lossIds.push(sup.id);
   }
  }
  // An outlet on a stretched host needs more than translation (station/shell-length basis changes).

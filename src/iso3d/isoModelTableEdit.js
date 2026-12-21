@@ -4,6 +4,8 @@ import { pushIsoHistory } from './isoRouteModel.js';
 import { isoLineNo, isoNodeName, isoPieceRating, planIsoDesignations, planIsoNodeName } from './isoDesignations.js';
 import { isoMaterialName } from './isoOverlayCategories.js';
 import { isoPieceGroup } from './isoPieceGroup.js';
+import { planIsoRigidEdit } from './isoRigidEdit.js';
+import { planIsoConvertToPipe } from './isoConvertToPipe.js';
 
 export const ISO_TABLE_PROCESS_FIELDS = [
   ['tOperate','Operating temperature','°F'], ['tInstall','Installation temperature','°F'],
@@ -89,8 +91,10 @@ function planMaterialEdit(doc, targets, values, fill) {
   return {ok:true,targets,doc:{...pushIsoHistory(doc),segments}};
 }
 
-export function planIsoTableEdit(doc, { ids, kind, values, fill }) {
+export function planIsoTableEdit(doc, { ids, kind, values, fill, fixedEnd }) {
+  if (kind==='convertToPipe') return planIsoConvertToPipe(doc,ids);
   if (kind==='designation') return planIsoDesignations(doc,{ids,values});
+  if (kind==='rigid') return planIsoRigidEdit(doc,{ids,values,fixedEnd});
   if (kind==='nodeName') return Object.hasOwn(values,'nodeName') ? planIsoNodeName(doc,ids[0],values.nodeName)
     : {ok:true,unchanged:true,targets:[]};
   const allowed = kind === 'section' ? sectionKeys : processKeys;

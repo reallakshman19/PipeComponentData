@@ -1,4 +1,5 @@
 import { isoSupportLinkEsc as esc } from './isoSupportFocus.js';
+import { needsIsoElbowPressureChoice } from '../../../src/iso3d/isoFrameSettings.js';
 
 const precision = (v,digits=4) => Number.isFinite(v) ? Number(v.toPrecision(digits)) : '—';
 const modeLabels = {OPEN:'open',STICK:'sticking',SLIP:'sliding',NORMAL:'bearing without friction'};
@@ -60,7 +61,7 @@ export function renderIsoOperatingScreen(job) {
   const check = ratio ? (peak.ratio > 1 ? ' · exceeds screen' : ' · within screen') : '';
   const elements = job.raw?.raw?.results?.cases?.[res.caseId]?.frame?.results?.elementResults ?? {};
   const elbows = [...new Set(Object.values(elements).filter(el =>
-    el.fittingResolution?.warnings?.some(warning=>warning.includes('Select whether to apply the B31J pressure correction.')))
+    needsIsoElbowPressureChoice(el.fittingResolution?.warnings))
     .map(el=>el.sourceMemberId))];
   return `<div data-iso-operating-screen>
     <p><strong>Nominal operating screen</strong> · ${esc(res.governingSegmentId)} · ${precision(peak.stressMPa)} MPa${limit==null?' · allowable unset':` / ${precision(limit)} MPa`}${ratio}${check}${note}</p>

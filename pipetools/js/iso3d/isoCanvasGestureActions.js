@@ -10,7 +10,7 @@ import { openIsoDrawer } from './isoPresentation.js';
 import { selectedIsoNode, selectedIsoSegment } from './isoSelection.js';
 import { previewRangeInput } from './isoRangeEditHelper.js';
 
-const hardware = seg => ['VALVE','FLANGE','REDUCER'].includes(seg?.type) && !seg.meta?.terminalKind;
+const hardware = seg => ['VALVE','FLANGE','REDUCER','RIGID'].includes(seg?.type) && !seg.meta?.terminalKind;
 const editablePipe = seg => seg && !isRigidIsoSegment(seg) && !seg.meta?.arc;
 const round = value => Math.round(value * 1000) / 1000;
 

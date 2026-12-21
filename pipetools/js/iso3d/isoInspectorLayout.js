@@ -1,3 +1,5 @@
+import { isoSupportLinkEsc as esc } from './isoSupportFocus.js';
+
 const clamp = (value,min,max) => Math.min(Math.max(min,max),Math.max(min,value));
 export const fitIsoInspectorPopup = (rect,bounds) => {
   const width=clamp(rect.width,Math.min(260,bounds.width-16),bounds.width-16);
@@ -16,12 +18,23 @@ export function isoInspectorShellHtml() {
       <button type="button" class="iso-mini-btn" data-iso-inspector-pop aria-controls="iso-inspector-panel"></button>
       <span data-iso-panel-controls></span>
     </div>
-    <div class="iso-drawer-tabs" role="tablist" aria-label="3D Iso Draw drawers" data-iso-drawer-tabs></div>
+    <div class="iso-drawer-tabs" role="group" aria-label="Drawing inspector views" data-iso-drawer-tabs></div>
     <div class="iso-drawer-host" id="iso-inspector-panel" data-iso-drawer-host hidden></div>
     <section class="iso-drawer-host iso-desktop-details" data-iso-detail-panel aria-label="Tool details" hidden></section>
     <span class="iso-inspector-dock-grip" data-iso-inspector-dock-size role="separator" aria-orientation="vertical" aria-label="Resize inspector width" aria-valuemin="230" tabindex="0"></span>
     <button type="button" class="iso-inspector-pop-grip" data-iso-inspector-pop-size aria-label="Resize floating inspector" title="Drag or use arrow keys to resize" hidden></button>
   </aside>`;
+}
+
+export function renderIsoInspectorTabs(drawer, pieceId, issueCount) {
+  const properties = `Properties${pieceId ? ` (${esc(pieceId)})` : ''}`;
+  return `<button type="button" class="iso-dtab ${drawer === 'spec' ? 'active' : ''}" data-iso-open="spec" aria-label="${properties}"><span class="iso-dtab-wide">${properties}</span><span class="iso-dtab-short">Spec</span></button>
+    <button type="button" class="iso-dtab ${drawer === 'edit' ? 'active' : ''} ${issueCount ? 'is-warn' : ''}" data-iso-open="edit">Edit${issueCount ? ` (${issueCount}!)` : ''}</button>
+    <button type="button" class="iso-dtab ${drawer === 'process' ? 'active' : ''}" data-iso-open="process">Process</button>
+    <button type="button" class="iso-dtab ${drawer === 'support' ? 'active' : ''}" data-iso-open="support" aria-label="Supports"><span class="iso-dtab-wide">Supports</span><span class="iso-dtab-short">Support</span></button>
+    <button type="button" class="iso-dtab ${drawer === 'solver' ? 'active' : ''}" data-iso-open="solver">Check</button>
+    <button type="button" class="iso-dtab" data-iso-fitting-report aria-haspopup="dialog" title="SIF and flexibility factors">Report</button>
+    <button type="button" class="iso-dtab ${drawer === 'settings' ? 'active' : ''}" data-iso-open="settings">Settings</button>`;
 }
 
 export function bindPointerDrag(control,begin,update,captureTarget=control) {
