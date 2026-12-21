@@ -8,8 +8,10 @@ import { isoSupportIssues } from './isoSupportIssues.js';
 import { isoSupportStability } from './isoSupportStability.js';
 import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
 import { isoContactEngineSettings, validateIsoContactControls } from './isoContactControls.js';
+import { applyIsoMemberFrameSettings, validateIsoFrameSettings } from './isoFrameSettings.js';
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
 import { isoFittingRows } from './isoFittingRows.js';
+import { resolveIsoSourceRigids } from './isoSourceRigid.js';
 
 function geometryNodeMeta(node,doc) {
   const {isoCornerDecision,sourceBranchCatalog,...physical}=node.meta??{};
@@ -35,7 +37,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     meta: geometryNodeMeta(n,doc),
   }));
 
-  const segments = (doc?.segments ?? []).map((s) => {
+  const segments = resolveIsoSourceRigids(doc).map((s) => {
     const m = structuredClone(s.meta ?? {});
     if (!Number.isFinite(m.tInstall)) {
       m.tInstall = Number.isFinite(solverConfig.tInstall) ? solverConfig.tInstall : ISO_PROCESS_DEFAULTS.tInstall;
@@ -44,13 +46,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     const od = m.pipe?.od_mm ?? m.od_mm ?? s.diameter ?? null;
     const wt = m.pipe?.wall_mm ?? m.wall_mm ?? s.thickness ?? null;
     if (Number.isFinite(od) && Number.isFinite(wt)) m.pipe = { od_mm: od, wall_mm: wt };
-    if (m.internalMPa != null || m.externalMPa != null) {
-      m.pressure = {
-        ...(m.internalMPa != null ? { internalMPa: m.internalMPa } : {}),
-        ...(m.externalMPa != null ? { externalMPa: m.externalMPa } : {}),
-        axialBasis: m.axialBasis ?? 'MEMBRANE_ONLY',
-      };
-    }
+    applyIsoMemberFrameSettings(m, solverConfig);
     return {
       id: s.id,
       startNodeId: s.startNodeId,
@@ -66,6 +62,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
   const contacts = nodes.flatMap(n => [...(n.meta?.contacts ?? []), ...(n.meta?.contact ? [n.meta.contact] : [])]
     .filter(c => c.enabled !== false).map(c => ({ ...c, nodeId: n.id })));
   const baseSettings = {...isoContactEngineSettings(solverConfig),isoMaterialMassScreening:true};
+  if (solverConfig.structuralWallBasis === 'NOMINAL') baseSettings.structuralWallBasis = 'NOMINAL';
   if (doc?.caseInputs?.registry) baseSettings.engineeringData=doc.caseInputs.registry;
   for (const k of ['tOperate', 'tInstall', 'densityKgM3', 'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm', 'millTolerance', 'allowableMPa']) {
     if (Number.isFinite(solverConfig[k])) baseSettings[k] = solverConfig[k];
@@ -138,7 +135,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   const badReducers = geometry.segments
     .filter((s) => s.type === 'REDUCER' && !(s.meta?.outletOdMm > 0 && (s.meta?.outletWallMm > 0 || s.thickness > 0)))
     .map((s) => s.id);
-  const blockers = validateIsoContactControls(solverConfig);
+  const blockers = [...validateIsoContactControls(solverConfig), ...validateIsoFrameSettings(solverConfig)];
   if (!geometry.segments.length) blockers.push('Draw at least one pipe segment.');
   if (missingSpecs.length) blockers.push(`Missing OD/Wall on: ${missingSpecs.join(', ')} (tap element -> PipeSpec DB).`);
   if (badReducers.length) blockers.push(`Reducer outlet size missing on: ${badReducers.join(', ')} (tap element -> Spec to pick Reducer).`);
@@ -160,6 +157,8 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
 
   const audit=validateIsoTopology(doc);
   const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)),
+    ...(baseSettings.structuralWallBasis === 'NOMINAL' ? ['Nominal wall used for frame stiffness, frame stress and pressure strain. Code wall checks retain the specified allowances.'] : []),
+    ...geometry.segments.filter(s=>s.meta?.sourceRigidReview).map(s=>`${s.id}: ${s.meta.sourceRigidReview}`),
     ...audit.issues.filter(issue=>issue.code==='MISSING_ELBOW').map(issue=>issue.message),
     ...audit.keptCorners.map(({nodeId,note})=>`${nodeId}: Corner kept as drawn. Local fitting stress is unassessed.${note?' '+note:''}`)];
   if (doc.branchReviews?.length) warnings.push(...isoFittingRows(doc).filter(row=>row.branchReview?.skipped)

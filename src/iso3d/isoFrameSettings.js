@@ -1,0 +1,46 @@
+import { PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
+import { isB31JElbowMethod } from './solvers/engine/props/bendFactors.js';
+
+export const ISO_BEND_PRESSURE_CHOICES = Object.freeze(['YES', 'NO']);
+
+const present = value => value != null && value !== '';
+
+export function validateIsoFrameSettings(config = {}) {
+  const issues = [];
+  if (present(config.pressureAxialBasis) && !PRESSURE_AXIAL_BASIS_OPTIONS.includes(config.pressureAxialBasis)) {
+    issues.push('Choose a supported default pressure axial basis.');
+  }
+  if (present(config.bendPressureCorrection) && !ISO_BEND_PRESSURE_CHOICES.includes(config.bendPressureCorrection)) {
+    issues.push('Choose Yes or No for the default elbow pressure correction.');
+  }
+  if (present(config.structuralWallBasis) && config.structuralWallBasis !== 'NOMINAL') {
+    issues.push('Choose effective or nominal wall for the structural frame.');
+  }
+  return issues;
+}
+
+export function applyIsoMemberFrameSettings(meta, config) {
+  const axialDefault = PRESSURE_AXIAL_BASIS_OPTIONS.includes(config.pressureAxialBasis) ? config.pressureAxialBasis : null;
+  const explicitAxialBasis = [meta.axialBasis, meta.pressure?.axialBasis].find(present);
+  const hasScalarPressure = meta.internalMPa != null || meta.externalMPa != null;
+  const pressure = {
+    ...meta.pressure,
+    ...(meta.internalMPa != null ? { internalMPa: meta.internalMPa } : {}),
+    ...(meta.externalMPa != null ? { externalMPa: meta.externalMPa } : {}),
+  };
+  if (hasScalarPressure || explicitAxialBasis != null || axialDefault != null) {
+    meta.pressure = {
+      ...pressure,
+      axialBasis: explicitAxialBasis ?? axialDefault ?? 'MEMBRANE_ONLY',
+      axialBasisSource: explicitAxialBasis != null ? 'MEMBER' : axialDefault != null ? 'SOLVER_INPUT' : 'PROJECT_DEFAULT',
+    };
+  }
+
+  if (!meta.arc || !isB31JElbowMethod(meta.bendFactorMethod)) return;
+  if (present(meta.bendPressureCorrection)) {
+    meta.bendPressureCorrectionSource = 'MEMBER';
+  } else if (ISO_BEND_PRESSURE_CHOICES.includes(config.bendPressureCorrection)) {
+    meta.bendPressureCorrection = config.bendPressureCorrection;
+    meta.bendPressureCorrectionSource = 'SOLVER_INPUT';
+  }
+}

@@ -13,7 +13,8 @@ function operatingSettings(profile,segments) {
   const pairs=segments.map(seg=>{
     const {internalMPa,externalMPa,axialBasis,...patch}={...common,...memberOverrides?.[seg.id]};
     const pressure=Object.fromEntries(Object.entries({internalMPa,externalMPa,axialBasis}).filter(([,value])=>value!=null));
-    if (Object.keys(pressure).length) patch.pressure={...seg.meta?.pressure,...pressure};
+    if (Object.keys(pressure).length) patch.pressure={...seg.meta?.pressure,...pressure,
+      ...(axialBasis!=null?{axialBasisSource:'CASE_OVERRIDE'}:{})};
     return [seg.id,patch];
   });
   return {nodeOverrides,memberCaseOverrides:Object.fromEntries(pairs)};

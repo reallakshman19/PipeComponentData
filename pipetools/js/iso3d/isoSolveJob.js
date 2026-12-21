@@ -2,6 +2,7 @@
 import { isIsoUiSolverMode } from './isoUiModes.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { isoStagedInputs } from './isoProjectState.js';
+import { resolveIsoSourceRigids } from '../../../src/iso3d/isoSourceRigid.js';
 
 const jobs = new WeakMap();
 const runtime = state => {
@@ -12,10 +13,12 @@ const solveConfig=iso=>{const {tempUnit,pressureUnit,...physical}=iso.solverConf
 const rowsFor = iso => [...(iso.catalog?.pipeRows??[]),...(iso.catalog?.rows??[])];
 const input = iso => ({
   nodes:iso.doc.nodes, segments:iso.doc.segments, cases:iso.doc.caseInputs, mode:iso.solverMode,
+  sourceMap:iso.doc.sourceMap, effectiveSegments:resolveIsoSourceRigids(iso.doc),
   config:JSON.stringify(solveConfig(iso)), rows:JSON.stringify(rowsFor(iso)),
 });
 const current = (iso, snapshot) => iso.doc.nodes===snapshot.nodes && iso.doc.segments===snapshot.segments &&
-  iso.doc.caseInputs===snapshot.cases && iso.solverMode===snapshot.mode && JSON.stringify(solveConfig(iso))===snapshot.config &&
+  iso.doc.sourceMap===snapshot.sourceMap && iso.doc.caseInputs===snapshot.cases &&
+  iso.solverMode===snapshot.mode && JSON.stringify(solveConfig(iso))===snapshot.config &&
   JSON.stringify(rowsFor(iso))===snapshot.rows;
 function stop(state, kind) {
   const channel=runtime(state).channels[kind];
@@ -39,7 +42,7 @@ export function invalidateIsoResults(state) {
 function fingerprint(snapshot) {
   // Deterministic local identity, not a cryptographic evidence digest.
   let h=2166136261;
-  const str=JSON.stringify([snapshot.nodes,snapshot.segments,snapshot.cases,snapshot.mode,snapshot.config,snapshot.rows]);
+  const str=JSON.stringify([snapshot.nodes,snapshot.effectiveSegments,snapshot.cases,snapshot.mode,snapshot.config,snapshot.rows]);
   for (let i=0;i<str.length;i++) h=Math.imul(h^str.charCodeAt(i),16777619);
   return (h>>>0).toString(16).padStart(8,'0');
 }
@@ -48,7 +51,7 @@ function run(state, kind, rerender) {
   stop(state,kind);
   if (kind==='solve') stop(state,'preview');
   const identity={id,kind,inputFingerprint:fingerprint(snapshot),profileVersion:'iso-existing-solver/v1',mode:iso.solverMode};
-  const payload={...identity, doc:{...iso.doc,history:undefined,sourceMap:undefined},
+  const payload={...identity, doc:{...iso.doc,segments:snapshot.effectiveSegments,history:undefined,sourceMap:undefined},
     solverMode:iso.solverMode,solverConfig:structuredClone(iso.solverConfig),componentRows:rowsFor(iso)};
   if (kind==='solve') {
     state.iso3d={...iso,activeDrawer:'solver',errorBanner:null,livePreview:null,

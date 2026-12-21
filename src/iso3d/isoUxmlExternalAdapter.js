@@ -4,6 +4,7 @@ import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
 import { fitImportedIsoElbow, ISO_ELBOW_REPAIR_ATTRIBUTE } from './isoSourceElbowRepair.js';
 import { importIsoOutletAttachments, importIsoTeeAssembly } from './isoUxmlBranchRead.js';
+import { interpretCiiRigidSegment } from './isoSourceRigid.js';
 import {
   computeElbowArcMeta,
   extractExternalProcessMeta,
@@ -87,7 +88,9 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     if (!a || !b || a.id === b.id || dist3([a.x, a.y, a.z], [b.x, b.y, b.z]) <= 1e-3) {
       throw Error(`UXML segment ${s?.id ?? sIdx} has missing endpoint or zero 3D length.`);
     }
-    pushSeg(startNodeId, endNodeId, type, od, wall, material, baseMeta);
+    const ciiRigid = interpretCiiRigidSegment(g,c,s,dist3([a.x,a.y,a.z],[b.x,b.y,b.z]),baseMeta);
+    pushSeg(startNodeId, endNodeId, ciiRigid?.type ?? type, od, wall, material,
+      ciiRigid ? { ...baseMeta,...ciiRigid.meta } : baseMeta);
     if (type === 'OLET') {
       pendingOlets.push({ oletStartNodeId: startNodeId, c, od, wall, material, meta: baseMeta });
     }

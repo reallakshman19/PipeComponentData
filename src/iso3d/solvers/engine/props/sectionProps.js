@@ -27,9 +27,11 @@ export function sectionForSegment(seg = {}, settings = {}) {
   const pipe = meta.pipe || {};
   const od = pipe.od_mm ?? meta.od_mm ?? seg.diameter;
   const wall = pipe.wall_mm ?? meta.wall_mm ?? seg.thickness;
-  const corrosion = meta.corrosionMm ?? settings.corrosionMm ?? 0;
-  const millTolerance = meta.millTolerance ?? settings.millTolerance ?? 0;
-  const a = circularSection({ od, wall, corrosion, millTolerance });
+  const allowances = { corrosion:meta.corrosionMm ?? settings.corrosionMm ?? 0,
+    millTolerance:meta.millTolerance ?? settings.millTolerance ?? 0 };
+  const nominalBasis = settings.structuralWallBasis === 'NOMINAL';
+  const frameAllowances = nominalBasis ? {} : allowances;
+  const a = circularSection({ od, wall, ...frameAllowances });
   if (!a) throw new Error(`Invalid or missing pipe section for segment ${seg.id || '?'}`);
 
   let A = a.area;
@@ -37,7 +39,7 @@ export function sectionForSegment(seg = {}, settings = {}) {
   let Z = a.sectionModulus;
   let taper=null;
   if (seg.type === 'REDUCER') {
-    const b = circularSection({ od: meta.outletOdMm, wall: meta.outletWallMm, corrosion, millTolerance });
+    const b = circularSection({ od: meta.outletOdMm, wall: meta.outletWallMm, ...frameAllowances });
     if (!b) throw new Error(`Reducer outlet section missing for segment ${seg.id || '?'}`);
     taper={start:a,end:b};
     A=1/integrate01(t=>1/taperedSectionAt(a,b,t).A);
@@ -53,6 +55,7 @@ export function sectionForSegment(seg = {}, settings = {}) {
     nominalOD: od, nominalWall: wall, effectiveWall: a.effectiveWall,
     nominalSection: circularSection({ od, wall }),
     effectiveSection: a,
+    ...(nominalBasis ? { wallBasis:'NOMINAL', allowanceAdjustedWallMm:circularSection({ od, wall, ...allowances })?.effectiveWall ?? null } : {}),
   };
 }
 

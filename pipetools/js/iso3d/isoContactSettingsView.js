@@ -1,9 +1,28 @@
 import { ISO_CONTACT_BASES, ISO_CONTACT_NUMBERS, isoContactBasis, validateIsoContactControls } from '../../../src/iso3d/isoContactControls.js';
+import { ISO_BEND_PRESSURE_CHOICES, validateIsoFrameSettings } from '../../../src/iso3d/isoFrameSettings.js';
+import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { invalidateIsoResults } from './isoSolveJob.js';
 import { isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
 
 const CASE_MODES = ['AUTO','ISO_CASES'];
 const basisLabel = value => ISO_CONTACT_BASES.find(([key])=>key===value)?.[1] ?? 'Static frame';
+const PRESSURE_BASIS_LABELS = {
+  MEMBRANE_ONLY: 'Membrane stress only',
+  CLOSED_END_EXTENSION: 'Closed-end pressure extension',
+  AXIAL_INCLUDED_IN_FRAME: 'Axial force supplied by frame loads',
+  OPEN_END: 'Open-end pressure strain',
+  UNSPECIFIED: 'Unspecified',
+};
+const FRAME_CHOICES = [
+  { key: 'pressureAxialBasis', label: 'Default pressure axial basis', choices: PRESSURE_AXIAL_BASIS_OPTIONS, labels: PRESSURE_BASIS_LABELS },
+  { key: 'bendPressureCorrection', label: 'Default elbow pressure correction', choices: ISO_BEND_PRESSURE_CHOICES, labels: { YES:'Yes', NO:'No' } },
+  { key: 'structuralWallBasis', label: 'Structural wall basis', choices: ['NOMINAL'], labels: { NOMINAL:'Nominal wall' }, defaultLabel:'Effective wall with allowances' },
+];
+
+function frameChoice({key,label,choices,labels,defaultLabel='Use model basis'}, config) {
+  const options = choices.map(value=>`<option value="${value}" ${config[key]===value?'selected':''}>${labels[value]}</option>`);
+  return `<label>${label}<select name="${key}"><option value="">${defaultLabel}</option>${options.join('')}</select></label>`;
+}
 
 function numericField({key,label,min,max,placeholder,integer}, config, disabled) {
   return `<label>${esc(label)}<input type="number" name="${key}" value="${esc(config[key])}"
@@ -23,9 +42,12 @@ export function renderIsoContactSettings(iso) {
         ${caseMode?`<label>Load-case basis<select name="contactBasis">${ISO_CONTACT_BASES.map(([value,label])=>
           `<option value="${value}" ${(config.contactBasis??'DEFAULT')===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}
         ${ISO_CONTACT_NUMBERS.filter(row=>caseMode||row.key!=='contactThermalSteps').map(row=>numericField(row,config,independent&&row.key==='contactThermalSteps')).join('')}
+        ${FRAME_CHOICES.map(row=>frameChoice(row,config)).join('')}
       </div>
       ${caseMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Automatic increments retry a failed hot step in four smaller steps.</small>`:''}
-      <button type="submit" class="iso-mini-btn">Apply contact settings</button>
+      <small>Defaults apply where the piece or case leaves the basis unset. Elbow pressure correction applies to supported B31J elbows.</small>
+      <small>The structural wall is used for frame stress and pressure strain. The code wall check still uses the entered allowances.</small>
+      <button type="submit" class="iso-mini-btn">Apply solver settings</button>
       <output role="alert"></output>
     </form>
   </details>`;
@@ -59,8 +81,13 @@ export function bindIsoContactSettings(host,state,rerender) {
         else config[key] = Number(value);
       }
     }
+    for (const {key} of FRAME_CHOICES) {
+      const value = data.get(key);
+      if (value === '') delete config[key];
+      else if (value !== null) config[key] = value;
+    }
     const message = form.querySelector('output');
-    const issues = validateIsoContactControls(config);
+    const issues = [...validateIsoContactControls(config), ...validateIsoFrameSettings(config)];
     if (issues.length) { message.textContent = issues.join(' '); return; }
     if (JSON.stringify(config) === JSON.stringify(before)) { message.textContent = 'Settings applied.'; return; }
     invalidateIsoResults(state);
