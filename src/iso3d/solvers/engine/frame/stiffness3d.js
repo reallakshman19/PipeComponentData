@@ -73,9 +73,10 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
   const EI = (E * sec.I * sec.factor) / flex;
   let GJ = taper?.GJ??G * sec.J * sec.factor;
   const df=meta.bendFactors??null;
+  const appliedFlexibility={inPlane:df?.flexibilityInPlane??flex,outOfPlane:df?.flexibilityOutOfPlane??flex};
   let directional=null;
   if(df){
-    const ki=df.flexibilityInPlane??flex,ko=df.flexibilityOutOfPlane??flex;
+    const {inPlane:ki,outOfPlane:ko}=appliedFlexibility;
     if(![ki,ko].every(v=>Number.isFinite(v)&&v>0)||!meta.localPlaneNormal||taper)throw Error('Directional bend flexibility requires a bend plane and positive factors on '+seg.id);
     directional={EIz:E*sec.I*sec.factor/ki,EIy:E*sec.I*sec.factor/ko};
   }
@@ -88,7 +89,9 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
     else {
       EA=body.EA_N??EA;GJ=body.GJ_Nmm2??GJ;
       directional={EIy:body.EIy_Nmm2??directional?.EIy??EI,EIz:body.EIz_Nmm2??directional?.EIz??EI};
+      if(body.EIz_Nmm2!=null){appliedFlexibility.inPlane=null;appliedFlexibility.inPlaneEI=body.EIz_Nmm2;}
+      if(body.EIy_Nmm2!=null){appliedFlexibility.outOfPlane=null;appliedFlexibility.outOfPlaneEI=body.EIy_Nmm2;}
     }
   }
-  return {...physical,flex,EA,EI,GJ,directional,bending:taper?.bending??null,mass,materialWarnings:[...physical.materialWarnings,...bodyWarnings]};
+  return {...physical,flex,EA,EI,GJ,directional,appliedFlexibility,bending:taper?.bending??null,mass,materialWarnings:[...physical.materialWarnings,...bodyWarnings]};
 }

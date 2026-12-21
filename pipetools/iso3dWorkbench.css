@@ -1642,3 +1642,29 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-recovery-dialog h2 { margin: 0; font-size: 1.1rem; }
 .iso-recovery-dialog .iso-head-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
 .iso-recovery-dialog button { min-height: 44px; }
+
+.iso-factor-report {
+  box-sizing: border-box;
+  width: min(64rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  padding: .9rem;
+  border: 1px solid var(--border, #304765);
+  border-radius: 10px;
+  background: var(--surface, #142236);
+  color: var(--text, #f0f6ff);
+}
+.iso-factor-report[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: .65rem; }
+.iso-factor-report::backdrop { background: rgb(0 0 0 / 65%); }
+.iso-factor-report header { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+.iso-factor-report h2 { margin: 0; font-size: 1.1rem; }
+.iso-factor-report h3 { font-size: .95rem; }
+.iso-factor-report button, .iso-factor-report select { min-height: 44px; }
+.iso-factor-report-body { grid-row: 3; min-height: 0; overflow: auto; }
+.iso-factor-report-body > p:first-child { margin-top: 0; }
+.iso-factor-table { overflow-x: auto; margin-bottom: .75rem; }
+.iso-factor-table table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.iso-factor-table caption { padding-block: .35rem; font-weight: 600; text-align: start; }
+.iso-factor-table th, .iso-factor-table td { padding: .45rem; border-bottom: 1px solid var(--border, #304765); text-align: start; vertical-align: top; }
+.iso-factor-table thead th { white-space: nowrap; }
+.iso-factor-table td:last-child { min-width: 12rem; }
+.iso-factor-table small { display: block; font-weight: 400; overflow-wrap: anywhere; }

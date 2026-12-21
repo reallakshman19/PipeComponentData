@@ -41,7 +41,7 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
  const plane=finite(normal,3)&&norm(normal)>0&&(arc||axis&&norm(axis)>0&&Math.abs(dot(normal,axis))/(norm(normal)*norm(axis))<1-1e-10);
  const R=arc&&a&&finite(arc.centerMm,3)?norm(sub(xyz(a),arc.centerMm)):null;
  const od=m.pipe?.od_mm??m.od_mm??s.diameter,wall=m.pipe?.wall_mm??m.wall_mm??s.thickness;
- let df=m.bendFactors??null,automaticUnavailable=false,stressFactors=null;
+ let df=m.bendFactors??null,automaticUnavailable=false,stressFactors=null,directionalSource=df?'SUPPLIED':null;
  if(isB31JElbowMethod(m.bendFactorMethod)){
   let result;
   const rigidEnds=[s.startNodeId,s.endNodeId].filter(id=>context.rigidNodes.has(id)).length;
@@ -54,11 +54,11 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
    result=weldingElbowFactors({odMm:od,wallMm:wall,bendRadiusMm:R,sweepRad:arc.sweepRad,pressureCorrection:m.bendPressureCorrection,pressureMPa:pressureForFactors(s,settings),modulusMPa:E,method:m.bendFactorMethod,flexibilityOption:m.bendFlexibilityOption,rigidEnds,rigidCorrection:m.bendRigidCorrection});
   }
   warnings.push(...result.warnings);
-  if(result.factors)df=result.factors;
+  if(result.factors){df=result.factors;directionalSource='B31J_ELBOW';}
   else {automaticUnavailable=true;warnings.push('Automatic bend factors unavailable; explicit factors or nominal section mechanics retained.');}
  }else if(!df&&m.bendFactorMethod==null&&settings.bendFlexibilityModel==='CLASSICAL_SCREENING'&&arc){
   const h=wall*R/((od-wall)/2)**2;
-  if(positive(h)&&od>2*wall&&wall>0&&R>od/2&&plane){const flex=Math.max(1,1.65/h);df={method:'LEGACY_UNPRESSURIZED_BEND_SCREENING',source:'Explicit classical unpressurized bend screening; no code compliance claim',h,flexibilityInPlane:flex,flexibilityOutOfPlane:flex,sifInPlane:Math.max(1,.9/h**(2/3)),sifOutOfPlane:Math.max(1,.75/h**(2/3))};}
+  if(positive(h)&&od>2*wall&&wall>0&&R>od/2&&plane){const flex=Math.max(1,1.65/h);df={method:'LEGACY_UNPRESSURIZED_BEND_SCREENING',source:'Explicit classical unpressurized bend screening; no code compliance claim',h,flexibilityInPlane:flex,flexibilityOutOfPlane:flex,sifInPlane:Math.max(1,.9/h**(2/3)),sifOutOfPlane:Math.max(1,.75/h**(2/3))};directionalSource='CLASSICAL';}
   else {automaticUnavailable=true;warnings.push('Classical bend screening unavailable for supplied section/radius; nominal factors retained.');}
  }else if(m.bendFactorMethod&&!isB31JElbowMethod(m.bendFactorMethod)){automaticUnavailable=true;warnings.push('Selected fitting rule unavailable: '+m.bendFactorMethod);}
  if(df&&(!plane||type==='REDUCER')){warnings.push('Directional fitting factors not applied without a defined bend plane or supported section; nominal section mechanics retained.');df=null;automaticUnavailable=true;}
@@ -74,7 +74,7 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
  if((isFitting||df)&&!stressFactors)warnings.push('Local fitting stress factors unavailable; nominal section stress only, not a code fitting assessment.');
  if(arc&&!df&&m.bendingFlexibility==null)warnings.push('Curved member uses nominal/global flexibility; unity is not a code elbow factor.');
  const branchPorts=[s.startNodeId,s.endNodeId].map(id=>context.branches?.get(id)).filter(Boolean).map(j=>({nodeId:j.nodeId,status:j.status,role:j.status==='THREE_PORT'?(j.branch.memberId===s.id?'BRANCH':j.run.some(p=>p.memberId===s.id)?'RUN':null):null,geometry:j}));
- return {factors:df,branchPorts,scalarFlexibility:k,scalarSif:i,planeNormal:plane?normal:null,stressFactors,status,automaticUnavailable,warnings};
+ return {factors:df,directionalSource:df?directionalSource:null,branchPorts,scalarFlexibility:k,scalarSif:i,planeNormal:plane?normal:null,stressFactors,status,automaticUnavailable,warnings};
 }
 export function applyFittingResolution(s,resolution){
  return {...s,meta:{...s.meta,bendFactors:resolution.factors??undefined,bendingFlexibility:resolution.scalarFlexibility,bendingStressFactor:resolution.scalarSif,localPlaneNormal:resolution.planeNormal??undefined,fittingResolution:resolution}};
