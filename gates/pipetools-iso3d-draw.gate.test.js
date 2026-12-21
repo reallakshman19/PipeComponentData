@@ -18,7 +18,9 @@ import { parseTypedXYZ, extricateRouteToPoint } from '../src/iso3d/isoDraftingCo
 import { moveIsoNodeRigid, resizeIsoSegment, previewOffsetReroute, commitOffsetReroute } from '../src/iso3d/isoGeometryActions.js';
 import { validateIsoTopology, autoConnectIsoNodes, classifyTeeMainBranch } from '../src/iso3d/isoTopology.js';
 import { fitIsoElbowAtNode, fitIsoTeeAtNode, fitIsoTerminalAtNode } from '../src/iso3d/isoFittingFitters.js';
-import { buildIsoOverlayLegend, isoInlineHardwareLabel, resolveSegmentOverlayInfo } from '../src/iso3d/isoOverlayModes.js';
+import { isoInlineHardwareLabel, resolveSegmentOverlayInfo } from '../src/iso3d/isoOverlayModes.js';
+import { isoNodeLabel } from '../pipetools/js/iso3d/isoLabelOptions.js';
+import { isoSupportPresentation } from '../src/iso3d/isoSupportPresentation.js';
 
 function walkJs(dir) {
   const out = [];
@@ -50,8 +52,8 @@ test('context overlays distinguish unset inputs from observed zero and unknown f
   assert.equal(isoInlineHardwareLabel(seg,400), 'L 400 mm · 27.5 kg');
   assert.equal(isoInlineHardwareLabel({type:'FLANGE',meta:{weightKg:12.25}},82), 'L 82 mm · 12.25 kg');
   assert.equal(isoInlineHardwareLabel({...seg,meta:{massKgPerM:15}},400), 'L 400 mm · Weight unset');
-  const doc = { nodes:[{restraint:'FREE'}, {restraint:'GUIDE_Y'}, {meta:{unresolvedSourceSpring:{id:'S-06'}}}] };
-  assert.deepEqual(buildIsoOverlayLegend(doc, null, 'support').items.map(i=>i.label), ['Guide', 'Spring']);
+  const nodes=[{restraint:'FREE'}, {restraint:'GUIDE_Y'}, {meta:{unresolvedSourceSpring:{id:'S-06'}}}];
+  assert.deepEqual(nodes.map(node=>isoNodeLabel(node,isoSupportPresentation(node),new Set(['support']))), ['', 'Guide', 'Spring']);
 });
 
 test('GATE: zero imports between 3D Iso Draw and main workspace solvers / Three.js / DOM in core', () => {

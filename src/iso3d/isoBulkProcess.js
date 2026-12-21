@@ -1,11 +1,10 @@
 import { pushIsoHistory } from './isoRouteModel.js';
-import { isoLineNo } from './isoDesignations.js';
 import { ISO_TABLE_PROCESS_FIELDS, ISO_TABLE_WALL_FIELDS } from './isoModelTableEdit.js';
 import { applySegmentProcessProperties, tempToDegF } from './isoProcessAndSupportModel.js';
 import { ISO_OPERATING_INPUTS, editIsoCaseInputs } from './isoCaseInputs.js';
 import { resolveIsoSc } from './isoCaseAllowables.js';
 import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
-import { normalizeSchedule } from './solvers/engine/props/catalogBridge.js';
+import { isoPieceGroup } from './isoPieceGroup.js';
 
 const temperature = new Set(['tInstall','tOperate']);
 const operating = new Set(ISO_OPERATING_INPUTS.map(([name])=>name));
@@ -14,7 +13,6 @@ const exposed = new Set(['tInstall','tOperate','internalMPa','externalMPa','flui
   'qualityFactor','weldStrengthFactor','coefficientY','corrosionMm','millTolerance','insulationMm','insulationDensityKgM3']);
 const text = new Set(['caseAllowableSource','source']);
 const filled = value => value != null && String(value).trim() !== '';
-const odOf = piece => piece.meta?.pipe?.od_mm ?? piece.meta?.od_mm ?? piece.diameter;
 const defaultInstallC = Number(((ISO_PROCESS_DEFAULTS.tInstall-32)*5/9).toFixed(3));
 
 export const isoBulkProcessFields = [...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELDS]
@@ -27,20 +25,10 @@ export const isoBulkProcessDefaults = Object.freeze({
   caseAllowableSource:ISO_PROCESS_DEFAULTS.caseAllowableSource,
 });
 
-function processGroup(piece) {
-  const line = String(isoLineNo(piece) ?? '').trim();
-  if (line) return { key:JSON.stringify(['line',line]), label:'Line No '+line, type:'line' };
-  const od = odOf(piece), schedule = normalizeSchedule(piece.meta?.schedule);
-  if (Number.isFinite(od) && od>0 && schedule && !['UNSPECIFIED','UNKNOWN','N/A','-'].includes(schedule)) {
-    return { key:JSON.stringify(['section',od,schedule]), label:od+' mm OD / Sch '+schedule, type:'section' };
-  }
-  return null;
-}
-
 export function isoBulkProcessGroups(doc) {
   const grouped = new Map(), ungrouped = [];
   for (const piece of doc.segments) {
-    const group = processGroup(piece);
+    const group = isoPieceGroup(piece);
     if (!group) { ungrouped.push(piece.id); continue; }
     if (!grouped.has(group.key)) grouped.set(group.key,{...group,ids:[]});
     grouped.get(group.key).ids.push(piece.id);

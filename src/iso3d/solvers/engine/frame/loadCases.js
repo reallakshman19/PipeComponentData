@@ -84,7 +84,7 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
    }
    const settings=settingsFor(baseSettings,c),frame=contactFrame?.frame??executeStaticCase(geometry,multiCase?settings:{...settings,memberRecoveryReuse:false},factorSession);
    if(settings.requireContactEquilibrium&&frame.results?.contactConverged===false){
-    const contactFailure=describeContactFailure(frame,settings);
+    const contactFailure=describeContactFailure(frame,settings,{loadStep:c.id});
     solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[contactFailure.reason],contactFailure};
     continue;
    }

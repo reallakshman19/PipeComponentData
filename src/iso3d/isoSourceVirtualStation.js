@@ -1,22 +1,53 @@
 /** Virtual support station: two editor elements, one source physical pipe. */
+import { resolveSupportSpec } from './isoSupportExchange.js';
+
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const fields=s=>{const {id,startNodeId,endNodeId,...rest}=s;return rest;};
 const point=a=>Array.isArray(a.point)?a.point:[a.point.x,a.point.y,a.point.z];
+const coords=n=>[n.x,n.y,n.z];
+const supportMeta=new Set(['sketcherSupport','isoSupport','nodeName','contacts','springs']);
+
+function stationOnSpan(p,q,target) {
+ const v=q.map((x,i)=>x-p[i]),len=Math.hypot(...v);
+ const station=v.reduce((sum,x,i)=>sum+x*(target[i]-p[i]),0)/len;
+ return station>0&&station<len&&Math.hypot(...target.map((x,i)=>x-p[i]-v[i]*station/len))<=.01 ? station : null;
+}
+
+function isAddedSupport(node) {
+ const preset=node.meta?.isoSupport;
+ return !preset?.sourceSupportId && Object.keys(node.meta??{}).every(key=>supportMeta.has(key)) &&
+  Boolean(resolveSupportSpec(node));
+}
+
 export function findSourceVirtualStations(source,doc){
  const originalNodes=new Set(source.nodes.map(n=>n.id)),oldSegs=new Map(source.segments.map(s=>[s.id,s]));
+ const nodesById=new Map(doc.nodes.map(n=>[n.id,n]));
+ const baseIds=new Set(oldSegs.keys()),incident=new Map();
+ for(const seg of doc.segments)for(const id of [seg.startNodeId,seg.endNodeId]){
+  if(!incident.has(id))incident.set(id,[]);
+  incident.get(id).push(seg);
+ }
  const found=[];
  for(const node of doc.nodes){
-  const key=node.meta?.isoVirtualStation?.segmentId;
-  if(!key||originalNodes.has(node.id))continue;
-  const old=oldSegs.get(key),first=doc.segments.find(s=>s.id===key),second=old&&doc.segments.find(s=>s.id!==key&&s.startNodeId===node.id&&s.endNodeId===old.endNodeId);
-  if(!old||!first||!second||old.type!=='PIPE'||!old.meta?.sourceComponentId||first.endNodeId!==node.id||first.startNodeId!==old.startNodeId||!same(fields(old),fields(first))||!same(fields(old),fields(second)))continue;
-  if(doc.segments.filter(s=>s.startNodeId===node.id||s.endNodeId===node.id).length!==2)continue;
+  if(originalNodes.has(node.id))continue;
+  const explicit=node.meta?.isoVirtualStation?.segmentId;
+  // A support applied after a normal Split has the same physical host as a split-and-support action.
+  if(!explicit&&!isAddedSupport(node))continue;
+  const parts=incident.get(node.id)??[];
+  if(parts.length!==2)continue;
+  const first=parts.find(s=>s.endNodeId===node.id&&baseIds.has(s.id));
+  const second=parts.find(s=>s.startNodeId===node.id&&!baseIds.has(s.id));
+  if(!first||!second||explicit&&explicit!==first.id)continue;
+  const old=oldSegs.get(first.id);
+  if(old.type!=='PIPE'||!old.meta?.sourceComponentId||first.startNodeId!==old.startNodeId||second.endNodeId!==old.endNodeId||!same(fields(first),fields(second)))continue;
+  const a=nodesById.get(old.startNodeId),b=nodesById.get(old.endNodeId);
+  if(!a||!b||stationOnSpan(coords(a),coords(b),coords(node))===null)continue;
   found.push({node,old,first,second});
  }
  return found;
 }
 export function collapseSourceVirtualStations(doc,stations){
- const mid=new Set(stations.map(x=>x.node.id)),first=new Map(stations.map(x=>[x.first.id,x.old])),tail=new Set(stations.map(x=>x.second.id));
+ const mid=new Set(stations.map(x=>x.node.id)),first=new Map(stations.map(x=>[x.first.id,{...x.first,endNodeId:x.old.endNodeId}])),tail=new Set(stations.map(x=>x.second.id));
  return {...doc,nodes:doc.nodes.filter(n=>!mid.has(n.id)),segments:doc.segments.filter(s=>!tail.has(s.id)).map(s=>first.get(s.id)??s)};
 }
 export function appendSourceVirtualStations(input,stations,doc,generate,scale){
@@ -28,14 +59,17 @@ export function appendSourceVirtualStations(input,stations,doc,generate,scale){
   if(!host||host.type!=='PIPE_AXIS'||!parent)return null;
   const a=graph.anchors.find(a=>a.id===host.startAnchorId),b=graph.anchors.find(a=>a.id===host.endAnchorId);
   if(!a||!b)return null;
-  const p=point(a),v=point(b).map((x,i)=>x-p[i]),len=Math.hypot(...v);
-  const target=[node.x,node.y,node.z],station=v.reduce((sum,x,i)=>sum+x*(target[i]-p[i]),0)/len;
-  if(!(station>0&&station<len)||Math.hypot(...target.map((x,i)=>x-p[i]-v[i]*station/len))>.01)return null;
+  if(!a||!b)return null;
+  const station=stationOnSpan(point(a),point(b),coords(node));
+  if(station===null)return null;
   // Generate from the actual committed support node; retain only physical support records.
   const ids=new Set([first.startNodeId,first.endNodeId,second.endNodeId]);
   const generated=generate({...doc,sourceMap:null,segments:[first,second],nodes:doc.nodes.filter(n=>ids.has(n.id)).map(n=>n.id===node.id?n:{...n,restraint:'FREE',meta:{}})});
   const sup=generated.supports.find(s=>s.componentId==='SUP_'+node.id);
-  if(!sup)continue; // a station without a physical support does not add a source component
+  if(!sup){
+   if(node.meta?.nodeName)return null;
+   continue;
+  }
   const comp=generated.components.find(c=>c.id===sup.componentId);
   const records={components:[comp],anchors:generated.anchors.filter(x=>x.componentId===comp.id),ports:generated.ports.filter(x=>x.componentId===comp.id),segments:generated.segments.filter(x=>x.componentId===comp.id),supports:[sup]};
   const prefix='ISO-SUPPORT:'+host.componentId+':'+Math.round(station*1000)+':';

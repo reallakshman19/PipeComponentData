@@ -14,6 +14,7 @@ import { renderIsoCaseResultTables, renderIsoCaseSelector, renderLegacyIsoResult
 import { bindIsoSupportIssueLinks, isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
 import { renderIsoBulkFixPanel } from './isoBulkFixPanel.js';
 import { bindIsoContactSettings, renderIsoContactBasis, renderIsoContactFailure, renderIsoContactSettings } from './isoContactSettingsView.js';
+import { renderIsoContactAnalysis, renderIsoOperatingScreen } from './isoSolveAssessmentView.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 function readinessPill(ok, label, target) {
@@ -72,6 +73,8 @@ export function renderIsoSolverPanelHtml(iso) {
         <div><span>Max Stress</span><strong>${res.maxStressMPa != null ? `${res.maxStressMPa.toFixed(1)} MPa${res.governingSegmentId ? ` (${esc(res.governingSegmentId)})` : ''}` : '—'}</strong></div>
         <div><span>Ratio</span><strong>${res.maxRatio != null ? res.maxRatio.toFixed(3) : '—'}</strong></div>
       </div>
+      ${renderIsoContactAnalysis(iso.job)}
+      ${renderIsoOperatingScreen(iso.job)}
       ${(iso.overlay.displaced && Object.keys(res.nodeDisplacements ?? {}).length) ? `<div class="iso-flex-bar">
         <button type="button" class="iso-mini-btn" data-iso-animate-flex>${flexAnimId ? '❚❚ Stop' : '▶ Flex'}</button>
         <input type="range" min="0" max="100" value="${Math.round((iso.overlay.dispPhase ?? 1) * 100)}" data-iso-flex-slider aria-label="Deflection phase percent">

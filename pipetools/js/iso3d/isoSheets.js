@@ -95,7 +95,7 @@ export function renderSupportSheetHtml(iso) {
     ${unresolvedSpring?`<div role="status">${esc(unresolvedSpring.id)} · UXML spring · ${esc(unresolvedSpring.direction)} direction · ${springK === '' ? 'Stiffness missing' : 'Stiffness entered for this sketch'}</div>`:''}
     <div class="iso-support-pick"><label>Node<select data-iso-sup-node>
       ${iso.doc.nodes.map(n => `<option value="${esc(n.id)}" ${n.id===node.id?'selected':''}>${esc(n.id)} · ${esc(isoSupportPresentation(n,up).name)}</option>`).join('')}
-    </select></label><button type="button" class="iso-mini-btn" data-iso-process-map="support" aria-pressed="${iso.overlay?.colorMode==='support'}">Support map</button></div>
+    </select></label></div>
     ${proposal ? '' : renderIsoGapControls(iso, node, currentSupport, dis)}
     ${renderIsoSupportPropertyFields(iso,node,currentSupport,proposal,dis)}
     ${renderIsoSupportPresets(tangentAxis, proposal ? null : currentSupport.kind, Boolean(dis), up)}

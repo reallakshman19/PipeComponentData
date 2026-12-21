@@ -2,6 +2,8 @@ import { applyManualSectionToSegment } from './isoCatalogBinding.js';
 import { applySegmentProcessProperties, PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
 import { pushIsoHistory } from './isoRouteModel.js';
 import { isoLineNo, isoNodeName, isoPieceRating, planIsoDesignations, planIsoNodeName } from './isoDesignations.js';
+import { isoMaterialName } from './isoOverlayCategories.js';
+import { isoPieceGroup } from './isoPieceGroup.js';
 
 export const ISO_TABLE_PROCESS_FIELDS = [
   ['tOperate','Operating temperature','°F'], ['tInstall','Installation temperature','°F'],
@@ -22,6 +24,7 @@ export const ISO_TABLE_SECTION_FIELDS = [
 ];
 export const ISO_TABLE_DESIGNATION_FIELDS = [['rating','Rating'],['lineNo','Line No']];
 export const ISO_TABLE_NODE_FIELDS = [['nodeName','Node Name']];
+export const ISO_TABLE_MATERIAL_FIELDS = [['material','Material']];
 const processKeys = new Set([...ISO_TABLE_PROCESS_FIELDS,...ISO_TABLE_WALL_FIELDS].map(([key])=>key));
 const sectionKeys = new Set(ISO_TABLE_SECTION_FIELDS.map(([key])=>key));
 const textFields = new Set(['service','schedule','material','axialBasis','source','caseAllowableSource']);
@@ -30,7 +33,7 @@ export const canEditIsoTableSection = seg => seg?.type==='PIPE' && !seg.meta?.ri
 export const isoTableLine = isoLineNo;
 
 export function isoTableFillDraft(doc, orderedRows, sourceId, kind, field) {
-  const allowed=kind==='section' ? sectionKeys : kind==='process' ? processKeys : null;
+  const allowed=kind==='section' ? sectionKeys : kind==='process' ? processKeys : kind==='material' ? materialKeys : null;
   if (!allowed?.has(field)) return null;
   const index=orderedRows.findIndex(row=>row.id===sourceId);
   const source=orderedRows[index]?.seg;
@@ -38,11 +41,14 @@ export function isoTableFillDraft(doc, orderedRows, sourceId, kind, field) {
   const value=isoTableFieldValue(source,field);
   if (value==null || String(value).trim()==='') return null;
   const line=isoTableLine(source), parent=source.meta?.sourceComponentId;
-  const ids=orderedRows.slice(index+1).map(row=>row.seg).filter(seg=>seg && isoTableLine(seg)===line &&
+  const group=kind==='material'?isoPieceGroup(source):null;
+  if(kind==='material'&&!group)return null;
+  const matches=seg=>group?isoPieceGroup(seg)?.key===group.key:isoTableLine(seg)===line;
+  const ids=orderedRows.slice(index+1).map(row=>row.seg).filter(seg=>seg && matches(seg) &&
     (!parent || seg.meta?.sourceComponentId!==parent) && (kind!=='section' || canEditIsoTableSection(seg))).map(seg=>seg.id);
   if (!ids.length) return null;
   const targets=isoTableEditTargets(doc,ids).filter(seg=>(isoTableFieldValue(seg,field) ?? null)!==value);
-  return { kind,field,ids,values:{[field]:value},targets,fill:{sourceId,line,value} };
+  return { kind,field,ids,values:{[field]:value},targets,fill:{sourceId,line,value,...(group?{group}: {})} };
 }
 
 export function isoTableFieldValue(seg, key) {
@@ -51,7 +57,7 @@ export function isoTableFieldValue(seg, key) {
   if (key === 'nodeName') return isoNodeName(seg);
   if (key === 'odMm') return seg.diameter;
   if (key === 'wallMm') return seg.thickness;
-  if (key === 'material') return seg.meta?.materialBasis==='user' ? seg.material : seg.meta?.rawMaterial ?? seg.material;
+  if (key === 'material') return isoMaterialName(seg) || null;
   return seg.meta?.[key];
 }
 
@@ -67,13 +73,30 @@ export function isoTableEffectiveWall(seg, values = {}) {
   return Number.isFinite(wall) ? wall * (1 - (millTolerance ?? 0) / 100) - (corrosionMm ?? 0) : null;
 }
 
-export function planIsoTableEdit(doc, { ids, kind, values }) {
+const materialKeys=new Set(ISO_TABLE_MATERIAL_FIELDS.map(([key])=>key));
+
+function planMaterialEdit(doc, targets, values, fill) {
+  if (Object.keys(values).some(key=>!materialKeys.has(key))) return reject('Choose an editable material field.');
+  if (fill?.group && targets.some(seg=>isoPieceGroup(seg)?.key!==fill.group.key)) {
+    return reject('A shared source piece crosses this group. Edit its material directly.');
+  }
+  if (!Object.hasOwn(values,'material')) return {ok:true,unchanged:true,targets};
+  const material=String(values.material??'').trim()||null;
+  const changed=new Set(targets.filter(seg=>isoTableFieldValue(seg,'material')!==material).map(seg=>seg.id));
+  if(!changed.size)return {ok:true,unchanged:true,targets};
+  const segments=doc.segments.map(seg=>changed.has(seg.id)?
+    {...seg,material,meta:{...seg.meta,materialBasis:'user'}}:seg);
+  return {ok:true,targets,doc:{...pushIsoHistory(doc),segments}};
+}
+
+export function planIsoTableEdit(doc, { ids, kind, values, fill }) {
   if (kind==='designation') return planIsoDesignations(doc,{ids,values});
   if (kind==='nodeName') return Object.hasOwn(values,'nodeName') ? planIsoNodeName(doc,ids[0],values.nodeName)
     : {ok:true,unchanged:true,targets:[]};
   const allowed = kind === 'section' ? sectionKeys : processKeys;
   if (!ids.length || ids.some(id=>!doc.segments.some(seg=>seg.id===id))) return reject('Select existing pieces.');
   const targets = isoTableEditTargets(doc, ids);
+  if (kind==='material') return planMaterialEdit(doc,targets,values,fill);
   if (kind==='section' && targets.some(seg=>!canEditIsoTableSection(seg))) {
     return reject('Use fitting properties for catalogue components.');
   }

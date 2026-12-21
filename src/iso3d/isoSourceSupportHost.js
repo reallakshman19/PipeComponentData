@@ -126,8 +126,12 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
       ...(input?.mappedRest ? { sourceSupportId:sup.id } : {}),
       clearances:clearances?.length ? clearances : undefined, unconfirmedGaps,
     });
-    if (res.ok) doc = res.doc;
-    else skip(res.error+' Source retained; restraint not applied.');
+    if (!res.ok) { skip(res.error+' Source retained; restraint not applied.'); continue; }
+    doc=res.doc;
+    const name=a.meta?.nodeName;
+    if (typeof name==='string' && name.trim()) {
+      doc.nodes=doc.nodes.map(n=>n.id===targetNodeId&&!n.meta?.nodeName ? {...n,meta:{...n.meta,nodeName:name}} : n);
+    }
   }
   return doc;
 }

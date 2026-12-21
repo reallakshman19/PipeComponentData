@@ -2,7 +2,7 @@
 import {weldingElbowFactors,B31J_ELBOW_METHOD,isB31JElbowMethod} from '../props/bendFactors.js';
 import {resolveMemberConstitutive} from './resolvedMemberProperties.js';
 import {sub,dot,norm,finite,cross,scale,add} from '../flexibility/vector.js';
-import {classifyIsoBranchPorts} from '../../../isoBranchPorts.js';
+import {classifyIsoBranchPorts} from '../flexibility/branchPorts.js';
 const positive=v=>Number.isFinite(v)&&v>0,xyz=n=>[n.x,n.y,n.z];
 const fittingTypes=new Set(['ELBOW','BEND','ARC','TEE','OLET','REDUCER','FLANGE','VALVE']);
 function portDirection(s,a,b,end){

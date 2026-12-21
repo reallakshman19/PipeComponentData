@@ -5,6 +5,38 @@ import { applyIsoCanvasAction, deleteIsoAction, primaryIsoAction, secondaryIsoAc
 import { isoBubbleSelection } from '../pipetools/js/iso3d/isoBubbleSelection.js';
 import { isoPeakResult, renderIsoPeakMarker, resolveIsoPeakMarker } from '../pipetools/js/iso3d/isoPeakMarker.js';
 import { fitIsoInspectorPopup } from '../pipetools/js/iso3d/isoInspectorLayout.js';
+import { buildIsoOverlayLegend, resolveSegmentOverlayInfo } from '../src/iso3d/isoOverlayModes.js';
+import { isoNodeLabel, isoPieceLabel } from '../pipetools/js/iso3d/isoLabelOptions.js';
+import { createInitialIso3dState, serializeIso3dSession, restoreIso3dSession } from '../pipetools/js/iso3d/state.js';
+
+test('each operating temperature legend shows literal populated values with independent label choices',()=>{
+  const segments=[{id:'S1',meta:{tOperate:248,sourceComponentId:'A'}},
+    {id:'S2',meta:{tOperate:248,sourceComponentId:'B'}},{id:'S3',meta:{tOperate:248}}];
+  const doc={segments,sourceMap:{graph:{units:{temperature:'C'},components:[
+    {id:'A',rawAttributes:{'TEMPERATURE-2':50}},{id:'B',rawAttributes:{'TEMPERATURE-2':60}},
+  ]}}};
+  const units={tempUnit:'C'};
+  const legend=mode=>buildIsoOverlayLegend(doc,null,mode,'',units);
+  assert.deepEqual(legend('temp').items.map(item=>item.label),['120 °C']);
+  assert.deepEqual(legend('temp2').items.map(item=>item.label),['50 °C','60 °C']);
+  assert.equal(legend('temp2').missing,1);
+  assert.notEqual(legend('temp2').items[0].color,legend('temp2').items[1].color);
+  assert.equal(resolveSegmentOverlayInfo(segments[1],doc,null,'temp2',null,units).color,legend('temp2').items[1].color);
+  assert.equal(resolveSegmentOverlayInfo(segments[2],doc,null,'temp2',null,units).assigned,false);
+  doc.caseInputs={OPE2:{memberOverrides:{S2:{tOperate:122}}}};
+  assert.deepEqual(legend('temp2').items.map(item=>item.label),['50 °C']);
+  const state=createInitialIso3dState();
+  const saved=serializeIso3dSession({...state,overlay:{colorMode:'temp2',labelFields:['nodeName','length']}});
+  assert.deepEqual(restoreIso3dSession(saved).overlay.labelFields,['nodeName','length']);
+  assert.equal(restoreIso3dSession({...saved,colorMode:'support'}).overlay.colorMode,'stress');
+  const node={id:'N1',meta:{nodeName:'Intake'}},support={kind:'REST',name:'Rest'};
+  assert.equal(isoNodeLabel(node,support,new Set(['nodeName','support'])),'Intake · Rest');
+  assert.equal(isoNodeLabel(node,support,new Set()),'');
+  assert.deepEqual(isoPieceLabel({id:'S1',diameter:88.9,thickness:5.49,meta:{schedule:'STD'}},1500,new Set(['section','length'])),
+    {text:'S1 · Ø88.9 mm Sch STD (5.49 mm wall) · 1.5 m',hit:'length'});
+});
+
+import { scheduleIsoLivePreview, startIsoSolveJob } from '../pipetools/js/iso3d/isoSolveJob.js';
 
 const layIsoPipe = lengthMm => {
   const doc = extricateRouteFromNode(createEmptyIsoDoc(),{ axis:'+X',lengthMm });
@@ -51,4 +83,50 @@ test('floating inspector stays reachable when its old size and position overflow
   const saved={x:940,y:310,width:450,height:480};
   assert.deepEqual(fitIsoInspectorPopup(saved,{width:390,height:360}),{x:8,y:8,width:374,height:344});
   assert.deepEqual(fitIsoInspectorPopup({x:-40,y:-8,width:10,height:20},{width:390,height:360}),{x:8,y:8,width:260,height:180});
+});
+
+test('the full solve locks editing only for a fresh calculated result',t=>{
+  const prior=globalThis.Worker;
+  t.after(()=>{if(prior===undefined)delete globalThis.Worker;else globalThis.Worker=prior;});
+  let worker;
+  globalThis.Worker=class {
+    constructor(){worker=this;this.events={};}
+    addEventListener(event,listener){this.events[event]=listener;}
+    postMessage(request){this.request=request;}
+    terminate(){}
+    resolve(result){
+      const {id,kind,inputFingerprint}=this.request;
+      this.events.message({data:{id,kind,inputFingerprint,...result}});
+    }
+  };
+  const make=()=>({iso3d:{...createInitialIso3dState(),doc:layIsoPipe(2000),editMode:true,toolMode:'DRAW',drawToolArmed:true}});
+  const rerender=()=>{},calculated={ok:true,out:{ok:true},projected:{ok:true}};
+  const solved=make();
+  startIsoSolveJob(solved,rerender);
+  assert.equal(solved.iso3d.editMode,true);
+  worker.resolve(calculated);
+  assert.equal(solved.iso3d.editMode,false);
+  assert.equal(solved.iso3d.toolMode,'PICK');
+  assert.equal(solved.iso3d.drawToolArmed,false);
+  const preview=make();
+  scheduleIsoLivePreview(preview,preview.iso3d.doc,rerender);
+  worker.resolve(calculated);
+  assert.equal(preview.iso3d.editMode,true);
+  const stale=make();
+  startIsoSolveJob(stale,rerender);
+  stale.iso3d.doc={...stale.iso3d.doc,segments:[...stale.iso3d.doc.segments]};
+  worker.resolve(calculated);
+  assert.equal(stale.iso3d.job.status,'STALE');
+  assert.equal(stale.iso3d.editMode,true);
+  const error=make();
+  startIsoSolveJob(error,rerender);
+  worker.resolve({ok:false,error:'Fixture worker error'});
+  assert.equal(error.iso3d.job.status,'ERROR');
+  assert.equal(error.iso3d.editMode,true);
+  const staged=make();
+  startIsoSolveJob(staged,rerender);
+  staged.iso3d.processDraft={values:{tOperate:200}};
+  worker.resolve(calculated);
+  assert.equal(staged.iso3d.job.status,'STALE');
+  assert.equal(staged.iso3d.processDraft.values.tOperate,200);
 });

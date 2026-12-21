@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { fromIsoUxmlXml, parseIsoUxmlGraph, serializeIsoUxmlGraph, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
-import { createEmptyIsoDoc, extricateRouteFromNode } from '../src/iso3d/isoRouteModel.js';
+import { createEmptyIsoDoc, extricateRouteFromNode, splitSegmentAtFraction } from '../src/iso3d/isoRouteModel.js';
 import { applyNodeSupport } from '../src/iso3d/isoSupportModel.js';
 import { modelPointFromDrawing } from '../src/iso3d/isoDrawingAxes.js';
 import { solveSpatialFrameKernel } from '../src/iso3d/solvers/engine/frame/solveSpatialFrame.js';
@@ -116,6 +116,34 @@ test('a pre-header PipeTools hold-down keeps its bilateral meaning on upgrade', 
   const reopened = read(upgraded);
   assert.ok(reopened.nodes.some(n=>n.restraint==='VERTICAL'));
   assert.ok(!reopened.nodes.some(n=>n.meta?.contacts?.length));
+});
+
+test('a named support added after Split reopens on its source pipe without replacing source restraints',()=>{
+  const base=importedHoldDown({});
+  const source=base.sourceMap.graph;
+  const split=splitSegmentAtFraction(base,base.segments[0].id,.4);
+  const applied=applyNodeSupport(split.doc,split.splitNodeId,{preset:'REST_GUIDE',tangentAxis:'X'});
+  assert.ok(applied.ok,applied.error);
+  const doc=applied.doc;
+  const mid=doc.nodes.find(n=>n.id===split.splitNodeId);
+  mid.meta.nodeName='TRIAL';
+  assert.equal(mid.meta.isoVirtualStation,undefined);
+  const exported=bounce(doc);
+  assert.deepEqual(exported.components.slice(0,source.components.length),source.components);
+  assert.deepEqual(exported.supports.slice(0,source.supports.length),source.supports);
+  assert.deepEqual(exported.lossContract,[]);
+  const added=exported.supports.at(-1);
+  assert.equal(added.hostCandidates[0].segmentId,source.segments[0].id);
+  assert.equal(added.hostCandidates[0].stationMm,400);
+  assert.equal(added.restraint.additionalRestraints[0].kind,'GUIDE');
+  const reopened=read(exported),station=reopened.nodes.find(n=>n.meta?.nodeName==='TRIAL');
+  assert.equal(station.meta.isoSupport.preset,'REST_GUIDE');
+  assert.equal(station.meta.contacts[0].sign,1);
+  assert.deepEqual(station.meta.sketcherSupport.restraint,{y:true});
+  assert.equal(reopened.segments.length,2);
+  assert.deepEqual(reopened.exchangeRestraintIssues??[],[]);
+  mid.y=25;
+  assert.throws(()=>bounce(doc),/UXML_SUPPORT_UNRESOLVED/);
 });
 
 const clearanceAttribute = 'PIPETOOLS-SUPPORT-CLEARANCES';

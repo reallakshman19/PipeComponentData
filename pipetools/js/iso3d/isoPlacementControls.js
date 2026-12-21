@@ -15,7 +15,6 @@ import { evaluateIsoPlacement, teePlacementDefaults } from './isoPlacementPlan.j
 import { resolveIsoRouteAxis } from './isoRangeEditHelper.js';
 import { openIsoDrawer } from './isoPresentation.js';
 import { applyIsoCanvasAction, gestureDraftIsCurrent, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
-
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const mm = n => Number(n.toFixed(3));
 export function cameraForPlacedComponent(iso, doc, segmentId, canvas) {

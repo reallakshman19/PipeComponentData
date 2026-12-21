@@ -1,6 +1,7 @@
 import { isoCaseAllowables } from './isoCaseAllowables.js';
 import { readIsoCaseProfile } from './isoCaseInputs.js';
 import { isoHistoryCaseFrames } from './isoContactCases.js';
+import { isoSustainedContactSettings } from './isoContactControls.js';
 
 const physicalIssue = (segments, settings, defaults) => {
   const missing = segments.filter(seg=>!seg.meta?.rigid && !['VALVE','FLANGE','RIGID','OLET'].includes(seg.type) &&
@@ -13,7 +14,8 @@ function operatingSettings(profile,segments) {
   const pairs=segments.map(seg=>{
     const {internalMPa,externalMPa,axialBasis,...patch}={...common,...memberOverrides?.[seg.id]};
     const pressure=Object.fromEntries(Object.entries({internalMPa,externalMPa,axialBasis}).filter(([,value])=>value!=null));
-    if (Object.keys(pressure).length) patch.pressure={...seg.meta?.pressure,...pressure};
+    if (Object.keys(pressure).length) patch.pressure={...seg.meta?.pressure,...pressure,
+      ...(axialBasis!=null?{axialBasisSource:'CASE_OVERRIDE'}:{})};
     return [seg.id,patch];
   });
   return {nodeOverrides,memberCaseOverrides:Object.fromEntries(pairs)};
@@ -49,13 +51,15 @@ export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows,{ con
   const operating=operatingProfile(doc);
   const op2Settings=operating.profile?operatingSettings(operating.profile,segments):{};
   const op2Issue=operating.reason??physicalIssue(segments,op2Settings,baseSettings);
-  add('SUS','SUSTAINED');
+  const separateSustained = !op2Issue && (!sameMechanics(operating.profile,segments) || segments.some(seg=>seg.meta?.hot2AllowableMPa>0));
+  const coldContact = contactHistory && baseSettings.contacts?.length ? isoSustainedContactSettings(baseSettings) : {};
+  add('SUS','SUSTAINED',{settings:!op1Issue || (!op2Issue && !separateSustained) ? coldContact : {}});
   add('OPE1','OPERATING',{reason:op1Issue});
   add('OPE2','OPERATING',{reason:op2Issue,settings:op2Settings,profile:operating.profile});
   let sus2='SUS';
-  if (!op2Issue && (!sameMechanics(operating.profile,segments) || segments.some(seg=>seg.meta?.hot2AllowableMPa>0))) {
+  if (separateSustained) {
     sus2='SUS2';
-    add(sus2,'SUSTAINED',{settings:op2Settings,profile:operating.profile});
+    add(sus2,'SUSTAINED',{settings:{...op2Settings,...coldContact},profile:operating.profile});
   }
   add('EXP','DISPLACEMENT_RANGE',{reason:op1Issue,from:'SUS',to:'OPE1'});
   if (operating.profile) add('EXP2','DISPLACEMENT_RANGE',{reason:op2Issue,from:sus2,to:'OPE2',profile:operating.profile});

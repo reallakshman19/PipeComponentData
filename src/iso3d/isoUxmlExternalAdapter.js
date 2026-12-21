@@ -4,9 +4,11 @@ import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
 import { fitImportedIsoElbow, ISO_ELBOW_REPAIR_ATTRIBUTE } from './isoSourceElbowRepair.js';
 import { importIsoOutletAttachments, importIsoTeeAssembly } from './isoUxmlBranchRead.js';
+import { interpretCiiRigidSegment } from './isoSourceRigid.js';
 import {
   computeElbowArcMeta,
   extractExternalProcessMeta,
+  externalFittingMaterial,
   mapUxmlSegmentType,
   resolveComponentOdWall,
   splitClosestSegmentAtPoint,
@@ -86,7 +88,9 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     if (!a || !b || a.id === b.id || dist3([a.x, a.y, a.z], [b.x, b.y, b.z]) <= 1e-3) {
       throw Error(`UXML segment ${s?.id ?? sIdx} has missing endpoint or zero 3D length.`);
     }
-    pushSeg(startNodeId, endNodeId, type, od, wall, material, baseMeta);
+    const ciiRigid = interpretCiiRigidSegment(g,c,s,dist3([a.x,a.y,a.z],[b.x,b.y,b.z]),baseMeta);
+    pushSeg(startNodeId, endNodeId, ciiRigid?.type ?? type, od, wall, material,
+      ciiRigid ? { ...baseMeta,...ciiRigid.meta } : baseMeta);
     if (type === 'OLET') {
       pendingOlets.push({ oletStartNodeId: startNodeId, c, od, wall, material, meta: baseMeta });
     }
@@ -162,9 +166,15 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     }, { sourceSection });
     if (fit.ok) {
       const arcMeta = computeElbowArcMeta(ep1Pt, cpPt, ep2Pt, c2e);
+      const fittingMaterial=externalFittingMaterial(elb);
       doc = {
         ...fit.doc,
-        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? { ...s, meta: { ...s.meta, sourceComponentId: elb.id, sourceSegmentId: null, sourceLineRef: elb.pipelineRef, ...arcMeta, ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}), ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) } } : s)),
+        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? {
+          ...s, material:fittingMaterial?fittingMaterial.material:s.material,
+          meta: { ...s.meta,...fittingMaterial?.meta, sourceComponentId: elb.id, sourceSegmentId: null, sourceLineRef: elb.pipelineRef, ...arcMeta,
+            ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}),
+            ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) },
+        } : s)),
       };
       if (wallMm == null) (doc.importWarnings ??= []).push(elb.id + ': source elbow wall unknown; geometry retained.');
     } else (doc.importWarnings ??= []).push(elb.id + ': ' + fit.error + ' Source corner retained.');

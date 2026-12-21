@@ -3,6 +3,8 @@ import { solveDenseScaled,solveSparseSystem,sparseMultiply } from './sparseLdl.j
 import {frameProduct} from './linearRefinement.js';
 import {createReusableFrameSolver} from './reusableFactor.js';
 import {resolveContactSpecs} from './contactSpecs.js';
+import {contactResiduals} from './contactFailure.js';
+import {contactTrialActivity} from './contactTrialActivity.js';
 const axes=['x','y','z'], finite=Number.isFinite;
 const norm=a=>Math.hypot(...a);
 
@@ -26,6 +28,7 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
   return {id:c.id??'contact-'+i,nodeId:c.nodeId,d,t,sign,gap,mu,ref:t.map(j=>ref[j%6]),active:true,mode:mu>0?'STICK':'NORMAL',slip:[0,0]};
  });
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80;
+ const activity=contactTrialActivity(settings,tolU);
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0))throw Error('Invalid contact iteration controls.');
  let last=null,converged=false,iterations=0,error=null;
  for(let iter=0;iter<(contacts.length?max:1);iter++){
@@ -47,9 +50,11 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
     const normal=c.active?c.sign*constraint[c.d]:0;
     const friction=c.active?c.t.map((d,j)=>fixed.has(d)?0:c.mode==='STICK'?constraint[d]:c.mode==='SLIP'?c.slip[j]:0):[0,0];
     const n=axes.map((_,i)=>i===c.d%6?c.sign:0),fGlobal=[0,0,0],slipGlobal=[0,0,0];c.t.forEach((d,j)=>{fGlobal[d%6]=friction[j];slipGlobal[d%6]=fixed.has(d)?0:u[d]-c.ref[j];});
-    return {id:c.id,nodeId:c.nodeId,normal:n,frictionGlobalN:fGlobal,slipGlobalMm:slipGlobal,axis:axes[c.d%6],sign:c.sign,active:c.active,mode:c.active?c.mode:'OPEN',normalReactionN:normal,clearanceMm:c.sign*u[c.d]+c.gap,frictionN:friction,frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((d,j)=>fixed.has(d)?0:u[d]-c.ref[j])};
+    const referenceDisplacementMm=[0,0,0];c.t.forEach((d,j)=>{referenceDisplacementMm[d%6]=c.ref[j];});
+    return {id:c.id,nodeId:c.nodeId,normal:n,referenceDisplacementMm,frictionGlobalN:fGlobal,slipGlobalMm:slipGlobal,axis:axes[c.d%6],sign:c.sign,active:c.active,mode:c.active?c.mode:'OPEN',normalReactionN:normal,clearanceMm:c.sign*u[c.d]+c.gap,frictionN:friction,frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((d,j)=>fixed.has(d)?0:u[d]-c.ref[j])};
   });
   last={...solution,fixed:fx,free,reactions,residual,records};
+  activity?.observe(records);
   let changed=false;
   for(let i=0;i<contacts.length;i++){
     const c=contacts[i],q=records[i];
@@ -68,9 +73,9 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
       if(next.stick)c.mode='STICK';else c.slip=next.force;changed=true;break;
     }
   }
-  if(!changed){converged=true;break;}
+  if(!changed){converged=records.every(r=>!contactResiduals(r,tolN,tolU).length);break;}
  }
  if(!last||error)throw Error('No stable spatial contact equilibrium: '+(error??'no solution'));
  const stepCounts=Object.fromEntries(Object.entries(engine.metrics).map(([k,v])=>[k,v-before[k]]));
- return {...last,statistics:{...last.statistics,...stepCounts,caseFactorReuse:acquired?{matrixReused:acquired.matrixReused,factorReuses:stepCounts.reusedFactorizations}:null},contact:{converged,iterations,records:last.records,model:'AXIS_ALIGNED_SINGLE_INCREMENT_COULOMB',warnings:converged?[]:['Contact iteration did not converge; last equilibrium iterate retained, not a converged contact result.']}};
+ return {...last,statistics:{...last.statistics,...stepCounts,caseFactorReuse:acquired?{matrixReused:acquired.matrixReused,factorReuses:stepCounts.reusedFactorizations}:null},contact:{converged,iterations,records:last.records,model:'AXIS_ALIGNED_SINGLE_INCREMENT_COULOMB',warnings:converged?[]:['Contact iteration did not converge; last equilibrium iterate retained, not a converged contact result.'],...(!converged&&activity?{trialActivity:activity.snapshot()}:{})}};
 }

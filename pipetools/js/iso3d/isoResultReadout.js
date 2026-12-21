@@ -1,7 +1,7 @@
 import { resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
 
 const round = value => Math.round(value * 1000) / 1000;
-export const readoutMode = mode => ['temp','pressure'].includes(mode) ? 'process' : 'solver';
+export const readoutMode = mode => ['temp','temp2','pressure'].includes(mode) ? 'process' : 'solver';
 
 export function isoResultReadout(iso,hit) {
   const solve = iso.job?.status === 'DONE' && iso.job.result?.ok ? iso.job.result : null;

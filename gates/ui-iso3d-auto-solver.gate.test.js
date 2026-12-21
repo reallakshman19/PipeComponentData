@@ -7,6 +7,8 @@ import { buildIsoResultCsv, buildIsoResultJson } from '../pipetools/js/iso3d/iso
 import { modalCheckHtml, pressurePillHtml } from '../pipetools/js/iso3d/isoPressureCheckView.js';
 import { createInitialIso3dState, restoreIso3dSession, serializeIso3dSession } from '../pipetools/js/iso3d/state.js';
 import { startIsoSolveJob } from '../pipetools/js/iso3d/isoSolveJob.js';
+import { massForSegment } from '../src/iso3d/solvers/engine/props/sectionProps.js';
+import { isoBundleMaterialChoices, resolveMaterialProperties } from '../src/iso3d/solvers/engine/props/materialProps.js';
 import { hasIsoModelChanges } from '../pipetools/js/iso3d/isoProjectState.js';
 import { renderIsoSolverPanelHtml } from '../pipetools/js/iso3d/isoSolverPanel.js';
 
@@ -27,6 +29,30 @@ function contact(model,id='B',fields={}) {
 }
 const frame = (solve,id) => solve.raw.results.cases[id].frame.results;
 const near = (actual,expected,tol=1e-6) => assert.ok(Math.abs(actual-expected)<tol,`${actual} vs ${expected}`);
+
+test('source pipes carry a declared screening dry-weight basis while explicit and unknown densities retain precedence',()=>{
+  const model=doc();
+  model.segments=model.segments.map(seg=>({...seg,material:null,meta:{...seg.meta,sourceComponentId:'file:'+seg.id,fluidDensityKgM3:0}}));
+  const out=runIsoSolver(model,'AUTO',{...config,contactFriction:false});
+  const sus=frame(out,'SUS'),m=sus.elementResults.S1.mass;
+  const kg=Math.PI/4*(219.1**2-(219.1-2*8.18)**2)*2000e-9*7850;
+  near(m.steelKg,kg);
+  near(sus.nodeResults.A.reaction[2],2*kg*9.80665);
+  assert.equal(m.inputBasis.density.basis,'PROJECT_SCREENING');
+  assert.match(m.inputBasis.density.source,/Simplified Analysis/);
+  assert.equal(sus.massProperties.complete,false);
+  assert.ok(m.inputIssues.includes('DRY_DENSITY_ASSUMED'));
+  const segment=model.segments[0],cfg=out.readiness.baseSettings;
+  const explicit=massForSegment({...segment,meta:{...segment.meta,densityKgM3:7900}},2000,cfg);
+  assert.deepEqual(explicit.inputBasis.density,{value:7900,basis:'MEMBER'});
+  const unknown=massForSegment({...segment,material:'Unmapped alloy'},2000,cfg);
+  assert.equal(unknown.dryMassKnown,false);
+  const stainless=massForSegment({...segment,material:'A312 TP316'},2000,cfg);
+  assert.equal(stainless.inputBasis.density.value,8000);
+  assert.ok(isoBundleMaterialChoices().includes('A312 TP316'));
+  assert.equal(resolveMaterialProperties('A312 TP316',500,70).modulusBasis,'REPOSITORY_TABLE_SCREENING');
+  assert.equal(resolveMaterialProperties('A312 TP316',1800,70).E_MPa,null);
+});
 
 test('Auto cold-first contact history feeds case recovery and retains the correct friction path', () => {
   const model=doc();

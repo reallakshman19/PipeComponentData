@@ -34,11 +34,12 @@ export function toMPa(val, unit = 'MPa') {
 }
 
 export function normalizeExternalMat(raw) {
-  const s = String(raw ?? '').trim();
-  if (!s) return null;
-  if (/304|316|A312|STAINLESS|SS/i.test(s)) return 'Austenitic Stainless Steel 18 Cr 8 Ni';
-  if (/A106|A53|A234|API\s*5L|CS|CARBON/i.test(s)) return 'Carbon Steel';
-  return s;
+  return String(raw ?? '').trim() || null;
+}
+
+export function externalFittingMaterial(comp) {
+  const { material,meta:{rawMaterial,materialBasis} }=extractExternalProcessMeta(comp);
+  return material || materialBasis==='user' ? {material,meta:{rawMaterial,materialBasis}} : null;
 }
 
 export function mapUxmlSegmentType(segType, compType) {

@@ -5,6 +5,7 @@ export function buildIsoResultJson(job) {
  const ready=job.raw?.readiness;
  return JSON.stringify({status:job.status,identity:job.identity,solverConfig:job.solverConfig,caseBasis:caseBasis(job),
   inputSources:summarizeIsoInputBasis(ready?.geometry,ready?.baseSettings),
+  contactAnalysis:job.raw?.contactAnalysis??null,
   units:{stress:'MPa',force:'N',moment:'N·mm',displacement:'mm'},result:job.result,cases:job.cases,raw:job.raw},null,2);
 }
 

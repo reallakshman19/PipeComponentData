@@ -1,5 +1,5 @@
 import { drawingPointFromModel } from '../../../src/iso3d/isoDrawingAxes.js';
-import { isoTableEffectiveWall, isoTableLine } from '../../../src/iso3d/isoModelTableEdit.js';
+import { canEditIsoTableSection, isoTableEffectiveWall, isoTableFieldValue, isoTableLine } from '../../../src/iso3d/isoModelTableEdit.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { supportClearanceLabels } from '../../../src/iso3d/isoSupportClearances.js';
 import { resolveSupportSpec } from '../../../src/iso3d/isoSupportExchange.js';
@@ -9,11 +9,34 @@ import { resolveIsoScreeningSc } from '../../../src/iso3d/isoCaseAllowables.js';
 import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
 import { describeSourceRestMapping } from '../../../src/iso3d/isoSourceRestMapping.js';
 import { isoFittingRows } from '../../../src/iso3d/isoFittingRows.js';
+import { isoPieceGroup } from '../../../src/iso3d/isoPieceGroup.js';
 
 export const tableText = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const numeric = new Intl.NumberFormat('en',{ maximumFractionDigits:3,useGrouping:false });
 export const tableValue = value => value===null || value===undefined || value==='' ? '—'
   : typeof value==='number' ? numeric.format(value) : value;
+
+function fillSources(rows,groupFor,accept) {
+  const sources=new Set(), below=new Map();
+  for (const row of [...rows].reverse()) {
+    if (!row.seg || !accept(row.seg)) continue;
+    const key=groupFor(row);
+    if(key===null)continue;
+    const groups=below.get(key)??new Set(),part=row.sourceId??row.id;
+    if (groups.size>1 || groups.size===1 && !groups.has(part)) sources.add(row.id);
+    groups.add(part);
+    below.set(key,groups);
+  }
+  return sources;
+}
+
+export function isoTableFillSources(ui,iso,rows) {
+  const active=iso.editMode&&ui.view==='pieces';
+  return {
+    sources:active&&ui.group!=='geometry'?fillSources(rows,row=>row.line,seg=>ui.group!=='section'||canEditIsoTableSection(seg)):new Set(),
+    material:active?fillSources(rows,row=>isoPieceGroup(row.seg)?.key??null,()=>true):new Set(),
+  };
+}
 const xyz = node => [node.x,node.y,node.z];
 const label = component => component?.name || component?.refNo || component?.id || '';
 const goodHost = support => { try { return isoCertainHost(support); } catch { return null; } };
@@ -55,7 +78,7 @@ export function isoModelTableRows(iso) {
       id:seg.id,scEffective:sc.basis==='PROJECT_DEFAULT'?sc.value+' · Project default':sc.value,
       source:label(component) || m.sourceComponentId,sourceId:m.sourceComponentId,shared:count>1?count:null,
       line:isoTableLine(seg),lineNo:isoTableLine(seg),rating:isoPieceRating(seg),from:seg.startNodeId,to:seg.endNodeId,type:seg.type,length,
-      odMm:seg.diameter,wallMm:seg.thickness,material:m.materialBasis==='user'?seg.material:m.rawMaterial ?? seg.material,
+      odMm:seg.diameter,wallMm:seg.thickness,material:isoTableFieldValue(seg,'material'),
       branchSize:m.branchNps ?? m.catalogFittingBasis?.branchNps ?? m.branchOdMm ?? component?.derived?.engineeringGeometry?.branchOdMm,
       effectiveWall:isoTableEffectiveWall(seg),mass:m.massKg ?? m.weightKg,extraCases:cases.join(' · '), seg };
   });

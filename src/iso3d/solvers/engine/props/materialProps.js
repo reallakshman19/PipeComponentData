@@ -27,10 +27,18 @@ const repositoryAliases=new Map([
  ['carbon steel','Carbon steels, C ≤ 0.3%'],['cs','Carbon steels, C ≤ 0.3%'],['a106','Carbon steels, C ≤ 0.3%'],['a53','Carbon steels, C ≤ 0.3%'],['carbon steels, c <= 0.30%','Carbon steels, C ≤ 0.3%'],
  ...['austenitic stainless steel 18 cr 8 ni','austenitic stainless steel 18cr-8ni','ss','stainless steel','austenitic stainless steel','tp304','tp316','304','316'].map(k=>[k,'Austenitic steels (TP304, 310, 316, 321, 347)'])
 ]);
+const steelCurve='Carbon steels, C ≤ 0.3%';
+const stainlessCurve='Austenitic steels (TP304, 310, 316, 321, 347)';
+const gradeCurve = name => {
+ const s=String(name??'').trim();
+ if(/^(?:ASTM\s*)?(?:SA|A)[-\s]?106\s*(?:GR\.?\s*)?[-\s]?B$/i.test(s))return steelCurve;
+ if(/^(?:(?:ASTM\s*)?(?:SA|A)[-\s]?312\s*(?:TP\s*)?|(?:TP|SS)[-\s]*)?(?:304|310|316|321|347)$/i.test(s))return stainlessCurve;
+ return null;
+};
 export function resolveMaterialTableKey(name){
  if(typeof name!=='string'||!name.trim())return null;
  const n=name.trim();
- return Object.hasOwn(MATERIAL_MODULUS.values,n)?n:repositoryAliases.get(n.toLowerCase())??null;
+ return Object.hasOwn(MATERIAL_MODULUS.values,n)?n:gradeCurve(n)??repositoryAliases.get(n.toLowerCase())??null;
 }
 export function resolveExpansionTableKey(name){
  return expansionKeys.get(resolveMaterialTableKey(name))??null;
@@ -45,9 +53,32 @@ export function interpolateMaterialTable(table,key,t,scale=1){
 export function normalizeMaterialKey(name = '') {
   const s = String(name ?? '').trim();
   if(Object.hasOwn(MATERIAL_MODULUS.values,s))return s;
+  const grade=gradeCurve(s);
+  if(grade)return grade;
   if (/^(?:cs|carbon steel(?:s.*)?|(?:astm\s*)?a(?:106|53)(?:\b.*)?|(?:astm\s*)?a333(?:\b.*)?)$/i.test(s)) return 'Carbon Steel';
   if (/^(?:ss|stainless steel|austenitic stainless steel(?:.*)?|(?:tp)?(?:304|316)L?|(?:astm\s*)?a312\s*(?:tp)?(?:304|316)L?|18\s*cr[- ]?8\s*ni)$/i.test(s)) return 'Austenitic Stainless Steel 18 Cr 8 Ni';
   return null;
+}
+
+/** Screening choices backed by both repository tables. This does not supply stress allowables. */
+export function isoBundleMaterialChoices(){
+ const groupNames=repositoryMaterialKeys().filter(key=>expansionKeys.has(key));
+ return ['A106 Gr B',...['304','310','316','321','347'].map(grade=>'A312 TP'+grade),...groupNames];
+}
+
+/** Default dry density for the isolated sketch solver, following 3D Calc's weight defaults. */
+export function isoScreeningMaterialDensity(seg,settings){
+ const meta=seg.meta??{};
+ if(settings.isoMaterialMassScreening!==true || meta.rigid || meta.dryMassUnavailable ||
+   !(meta.sourceComponentId||meta.materialBasis==='user') ||
+   !['PIPE','ELBOW','REDUCER','TEE'].includes(seg.type))return null;
+ const material=String(seg.material??'').trim();
+ if(materialSourceRecord(settings.engineeringData,material))return null;
+ const family=material?normalizeMaterialKey(material):'Carbon Steel';
+ const carbon=['Carbon Steel',steelCurve,'Carbon steels, C > 0.3%'].includes(family);
+ if(!carbon&&!['Austenitic Stainless Steel 18 Cr 8 Ni',stainlessCurve].includes(family))return null;
+ return {value:carbon?7850:8000,basis:'PROJECT_SCREENING',
+   source:`Simplified Analysis 180c050 · ${carbon?'carbon steel':'austenitic stainless steel'} weight default`};
 }
 
 export function validCurve(curve) {

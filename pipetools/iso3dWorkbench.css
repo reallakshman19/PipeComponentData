@@ -1075,6 +1075,20 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-view-controls { padding: 3px 4px; gap: 7px; }
 .iso-zoom-controls, .iso-display-controls { flex-wrap: nowrap; gap: 3px; min-width: 0; }
 .iso-view-controls .iso-hud-select { max-width: 188px; min-width: 0; }
+.iso-label-menu { position: relative; flex: 0 0 auto; z-index: 5; }
+.iso-label-menu summary { display: flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; touch-action: manipulation; }
+.iso-label-menu summary::-webkit-details-marker { display: none; }
+.iso-label-menu summary::after { content: ""; border: solid currentColor; border-width: 0 1px 1px 0; width: 5px; height: 5px; transform: rotate(45deg); }
+.iso-label-options {
+  position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0;
+  display: grid; width: max-content; max-width: calc(100vw - 24px); padding: 4px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: 0 8px 20px #02061777;
+}
+.iso-label-options label { display: flex; align-items: center; gap: 7px; padding: 4px 8px; min-height: 36px; cursor: pointer; }
+.iso-label-options label:focus-within { color: var(--blue); }
+@media (pointer: coarse) {
+  .iso-label-options label { min-height: 44px; }
+}
 .iso-view-angle { width: 116px; }
 .iso-selection-swatch {
   align-self: stretch; width: 38px; min-height: 36px; padding: 3px;
@@ -1472,6 +1486,9 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-case-inputs :is(input[type="file"],textarea) { box-sizing: border-box; width: 100%; }
 .iso-case-inputs textarea { resize: vertical; font: inherit; color: inherit; background: var(--canvas-bg); }
 .iso-case-check { display: flex; gap: 6px; align-items: center; }
+.iso-case-check[hidden] { display: none; }
+.iso-result-summary [data-iso-contact-analysis],
+.iso-result-summary [data-iso-operating-screen] { overflow-wrap: anywhere; }
 .iso-case-select {
   position: sticky;
   z-index: 4;
