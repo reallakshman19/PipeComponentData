@@ -260,8 +260,31 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.equal(await page.locator('#iso-inspector-panel [data-iso-support-sheet]').isVisible(), true, 'Clicking canvas geometry must keep active Supports tab open');
       assert.match(await page.locator('[data-iso-open="spec"]').textContent(), /\(S1\)/);
 
+      const color = page.locator('[data-iso-color-mode]');
+      const modes = ['stress', 'disp', 'temp', 'temp2', 'pressure', 'material', 'wall'];
+      assert.deepEqual(await color.locator('option').evaluateAll(options => options.map(option=>option.value)), modes);
+      await color.selectOption('temp');
+      await page.locator('[data-iso-legend="temp"]').waitFor();
+      if (width < 768) await press('#iso-inspector-panel [data-iso-support-sheet] [data-iso-close-drawer]');
+      await press('.iso-view-controls [data-iso-action="fit"]');
+      const labelMenu = page.locator('[data-iso-label-menu]');
+      assert.deepEqual(await labelMenu.locator('input').evaluateAll(inputs => inputs.map(input=>input.dataset.isoLabelField)),
+        ['node','nodeName','section','support','length']);
+      await press('[data-iso-label-menu] summary');
+      await press('[data-iso-label-field="section"]');
+      await press('[data-iso-label-field="support"]');
+      assert.equal(await labelMenu.locator('[data-iso-label-field="section"]').isChecked(), true);
+      assert.equal(await labelMenu.locator('[data-iso-label-field="support"]').isChecked(), true);
+      assert.equal(await labelMenu.locator('[data-iso-label-field="length"]').isChecked(), true);
+      await page.locator('#iso3d-svg [data-iso-label-for="S1"]').filter({hasText:/Ø.*wall/}).waitFor({state:'attached'});
+      await page.locator('#iso3d-svg [data-iso-label-for^="N"]').filter({hasText:/Anchor|Guide/i}).first().waitFor({state:'attached'});
+      assert.equal(await color.inputValue(),'temp');
+      await press('[data-iso-label-field="section"]');
+      await press('[data-iso-label-field="support"]');
+      await press('[data-iso-label-menu] summary');
+
       // 6. Solve isolated -> verify SVG-in-SVG overlay (Hermite path, Legend, Peak callouts, React arrows, Flex scrub, Row-pick) & Desktop Hover/Wheel/Keyboard
-      await page.locator('[data-iso-color-mode]').selectOption('stress');
+      await color.selectOption('stress');
       await page.locator('[data-iso-open="solver"]').click();
       const modeValues = await page.locator('[data-iso-solver-select] option').evaluateAll(options => options.map(option => option.value));
       assert.deepEqual(modeValues, ['AUTO','ISO_CASES','spatial-frame-3d','gc3d-cantilever']);
@@ -269,6 +292,8 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('.iso-result-summary').waitFor({ state: 'visible', timeout: 10000 });
       await page.locator('.iso-result-summary', { hasText: 'Modes (Hz):' }).waitFor({ state: 'visible', timeout: 10000 });
       await page.locator('.iso-result-summary', { hasText: /wall check/i }).waitFor({ state: 'visible', timeout: 10000 });
+      const editToggle = '[data-iso-strip] [data-iso-toggle-edit-mode]';
+      assert.equal(await page.locator(editToggle).getAttribute('aria-pressed'), 'false', 'Solving locks the canvas for editing');
       assert.ok((await page.locator('#iso3d-svg svg.iso-svg-world-overlay').count()) === 1);
       assert.equal(await page.locator('[data-iso-legend="stress"]').count(),1);
       assert.equal(await page.locator('#iso3d-svg .iso-peak-callouts, #iso3d-svg [data-iso-legend]').count(),0);
@@ -289,10 +314,19 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       await page.locator('[data-iso-pick-seg="S1"]').click();
       assert.ok((await page.locator('#iso3d-svg .iso-seg.is-selected').count()) === 1);
 
-      // 6b. Heatmap input review modes (Temp, Press, OD, Matl, Wall%, Type, Disp, Stress) & Custom Selection Color
-      for (const hm of ['temp', 'pressure', 'od', 'material', 'wall', 'type', 'disp', 'stress']) {
-        await page.locator('[data-iso-color-mode]').selectOption(hm);
-        assert.equal(await page.locator(`[data-iso-legend="${hm}"]`).count(), 1, `Legend missing for heatmap=${hm}`);
+      // 6b. Heatmaps are independent of the labels enabled on the canvas.
+      for (const mode of [...modes.slice(1), modes[0]]) {
+        await color.selectOption(mode);
+        const legend = page.locator(`[data-iso-legend="${mode}"]`);
+        await legend.waitFor();
+        assert.equal(await legend.count(), 1, `Legend missing for ${mode}`);
+        if (mode === 'temp') {
+          assert.deepEqual(await legend.locator('span:has(i)').allTextContents(), ['350 °F']);
+        }
+        if (mode === 'temp2') {
+          assert.equal(await legend.locator('span:has(i)').count(), 0, 'Missing OPE2 has no invented temperature band');
+          assert.match(await legend.textContent(), /unset/);
+        }
       }
       await revealIsoControl(page.locator('[data-iso-sel-color]'),width<768);
       await page.locator('[data-iso-sel-color]').fill('#22d3ee');
@@ -341,8 +375,12 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       assert.doesNotMatch(await page.locator('.iso-kpi-row').textContent(), /Ratio\s*—/);
 
       // 7. Tier 1 Adopted Edit Drawer: resize, preview + commit 5-leg expansion jog, topology audit & XYZ route + undo
+      await press(editToggle);
+      assert.equal(await page.locator(editToggle).getAttribute('aria-pressed'), 'true');
       const displaced = page.locator('[data-iso-overlay="displaced"].is-on');
       if (await displaced.count()) await displaced.click();
+      if (width < 768) await press('[data-iso-solver-panel] [data-iso-close-drawer]');
+      await press('.iso-view-controls [data-iso-action="fit"]');
       await clickPipeBody('S1');
       await page.locator('[data-iso-bubble="length"]').or(page.locator('[data-iso-gesture-editor="length"]')).first().waitFor();
       await page.locator('[data-iso-open="edit"]').click();
