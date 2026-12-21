@@ -27,7 +27,7 @@ export function closeIsoDrawer(iso) {
 }
 
 export function renderIsoProcessMaps(activeMode) {
-  const modes = [['temp', 'Temperature map'], ['pressure', 'Pressure map']];
+  const modes = [['temp', 'Temp 1 map'], ['temp2', 'Temp 2 map'], ['pressure', 'Pressure map']];
   return `<div class="iso-subtabs iso-process-maps" role="group" aria-label="Process heatmap">
     ${modes.map(([mode, label]) => `<button type="button" class="iso-mini-btn" data-iso-process-map="${mode}" aria-pressed="${activeMode === mode}">${label}</button>`).join('')}
   </div>`;

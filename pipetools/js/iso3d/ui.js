@@ -183,7 +183,7 @@ export function renderIso3dMain(state, actions) {
   for (const detail of drawerHost.querySelectorAll('[data-iso-case-detail],[data-iso-stress-list]')) detail.open=openDetails.has(detail.dataset.isoCaseDetail??'legacy-stress') ||
     Boolean(iso.caseProfileDraft && !prevDrawerMarkup && ['case-inputs','OPE2'].includes(detail.dataset.isoCaseDetail));
 
-  bindIsoStageControls(host, state, rerender);
+  bindIsoStageControls(host, state, rerender, () => actions.updateIso3dSession?.());
   if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => isoCatalogTarget(state.iso3d), onMutate, rerender);
   if (drawer === 'edit') bindIsoEditDrawer(host, state, onMutate, rerender);
   if (drawer === 'process' || drawer === 'support') bindIsoSheets(drawerHost, state, onMutate, rerender);

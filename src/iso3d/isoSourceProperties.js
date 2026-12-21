@@ -1,5 +1,8 @@
 /** Preserve external property spelling while applying qualified uniform parent edits. */
-import { applyManualSourceSection, canReconcileManualSection, collectManualSection, withoutManualSection } from './isoSourceSectionProperties.js';
+import {
+  applyManualSourceSection, canReconcileManualSection, collectManualSection, materialChanged,
+  withoutManualSection, withoutUserMaterial, writeUserMaterial,
+} from './isoSourceSectionProperties.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const temp=(x,u)=>String(u).toUpperCase().startsWith('C')?(x-32)*5/9:String(u).toUpperCase().startsWith('F')?x:NaN;
 const pressure=(x,u)=>({kpa:1000,mpa:1,bar:10,psi:145.03773773,pa:1e6}[String(u).toLowerCase()]??NaN)*x;
@@ -36,7 +39,11 @@ export function collectSourcePropertyEdits(source, doc) {
   for(const before of source.segments){
     const after=current.get(before.id), parent=before.meta?.sourceComponentId;
     const manual = canReconcileManualSection(before,after);
-    const compare = seg => withoutProcess(manual ? withoutManualSection(seg) : seg);
+    const changed = materialChanged(before,after);
+    const compare = seg => {
+      const props=manual ? withoutManualSection(seg) : seg;
+      return withoutProcess(changed ? withoutUserMaterial(props) : props);
+    };
     if(!after||!eq(compare(before),compare(after))) {lossIds.push(before.id);continue;}
     if(!parent) {if(!eq(before,after)) lossIds.push(before.id);continue;}
     const pairs=groups.get(parent)??[];pairs.push([before,after]);groups.set(parent,pairs);
@@ -45,6 +52,14 @@ export function collectSourcePropertyEdits(source, doc) {
     const section=collectManualSection(pairs);
     if (section?.invalid) { lossIds.push(parent); continue; }
     if (section) edits.set(parent,[{section}]);
+    if(pairs.some(([before,after])=>materialChanged(before,after))){
+      const material=pairs[0][1].material??null;
+      if(!pairs.every(([,after])=>(after.material??null)===material&&after.meta?.materialBasis==='user')){
+        lossIds.push(parent);
+        continue;
+      }
+      edits.set(parent,[...(edits.get(parent)??[]),{kind:'material',material}]);
+    }
     for(const [key,[attr,alias,convert,unit]] of Object.entries(fields)){
       if(!pairs.some(([a,b])=>!eq(a.meta?.[key],b.meta?.[key]))) continue;
       const vals=pairs.map(([,b])=>b.meta?.[key]), value=vals[0];
@@ -60,8 +75,9 @@ export function collectSourcePropertyEdits(source, doc) {
 }
 export function applySourcePropertyEdits(graph,edits) {
   for(const c of graph.components){
-    for(const {attr,alias,raw,key,value,clear,section} of edits.get(c.id)??[]){
+    for(const {kind,material,attr,alias,raw,key,value,clear,section} of edits.get(c.id)??[]){
       if (section) { applyManualSourceSection(c,section); continue; }
+      if (kind==='material') { writeUserMaterial(c,material); continue; }
       if (key==='rating' && c.normalized && typeof c.normalized==='object') c.normalized.classRating=clear?'':value;
       const teePorts=Object.values(c.derived?.pipeToolsTeePortProperties??{});
       if (key==='rating') for (const port of teePorts) if (port.normalized) port.normalized.classRating=clear?'':value;

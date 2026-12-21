@@ -1,5 +1,7 @@
 /** Per-workspace worker ownership and exact input freshness for Iso full solves and previews. */
 import { isIsoUiSolverMode } from './isoUiModes.js';
+import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
+import { isoStagedInputs } from './isoProjectState.js';
 
 const jobs = new WeakMap();
 const runtime = state => {
@@ -58,9 +60,11 @@ function run(state, kind, rerender) {
   const accept = msg => {
     if (rt.channels[kind]!==channel) return;
     stop(state,kind);
-    if (!current(state.iso3d,snapshot)) {
+    const staged = kind==='solve' && isoStagedInputs(state.iso3d);
+    if (!current(state.iso3d,snapshot) || staged) {
       if (kind==='solve' && state.iso3d.job?.requestId===id) {
-        state.iso3d={...state.iso3d,job:{...state.iso3d.job,status:'STALE',error:'Solve inputs changed.'}};
+        const error=staged?'Apply or cancel pending edits before running Check again.':'Solve inputs changed.';
+        state.iso3d={...state.iso3d,job:{...state.iso3d.job,status:'STALE',error}};
         rerender();
       }
       return;
@@ -75,7 +79,10 @@ function run(state, kind, rerender) {
       solverId:msg.projected?.solverId??iso.solverMode,result:msg.ok?msg.projected:null,cases:msg.cases,
       error:msg.ok?(msg.out?.ok?null:msg.out?.warnings?.[0]??'Check missing inputs'):msg.error,
       raw:msg.out,elapsedMs:msg.elapsedMs,identity,solverConfig:payload.solverConfig};
-    state.iso3d={...state.iso3d,job};rerender();
+    const next=job.status==='DONE' && job.result?.ok
+      ? {...clearIsoCanvasAction(state.iso3d),editMode:false,toolMode:'PICK'}
+      : state.iso3d;
+    state.iso3d={...next,job};rerender();
   };
   try {
     if (typeof Worker!=='function') throw Error('Web Worker unavailable; model remains editable and exportable.');
@@ -90,7 +97,14 @@ function run(state, kind, rerender) {
   } catch(e) { accept({ok:false,error:e.message}); }
 }
 export function startIsoSolveJob(state,rerender) {
-  if (isIsoUiSolverMode(state.iso3d.solverMode)) run(state,'solve',rerender);
+  const iso=state.iso3d;
+  if (!isIsoUiSolverMode(iso.solverMode)) return;
+  if (isoStagedInputs(iso)) {
+    state.iso3d={...iso,errorBanner:'Apply or cancel pending edits before running Check.'};
+    rerender();
+    return;
+  }
+  run(state,'solve',rerender);
 }
 export function scheduleIsoLivePreview(state,nextDoc,rerender) {
   if (!nextDoc?.segments?.length || nextDoc.segments.some(s=>!(s.diameter>0&&s.thickness>0))) return;

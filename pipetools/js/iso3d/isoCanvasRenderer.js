@@ -4,13 +4,15 @@ import {isoArcScreenPolyline} from '../../../src/iso3d/isoArcGeometry.js';
 import { createCameraBasis, projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
 import { computeNtsLegMm, computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
 import { resolveSelectionColor } from '../../../src/iso3d/isoEditGuard.js';
-import { isoInlineHardwareLabel, resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
+import { normalizeIsoOverlayMode, resolveSegmentOverlayInfo } from '../../../src/iso3d/isoOverlayModes.js';
+import { isoOverlayCategories } from '../../../src/iso3d/isoOverlayCategories.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
 import { missingIsoElbowAngle } from '../../../src/iso3d/isoTopology.js';
 import { isoCornerStatus } from '../../../src/iso3d/isoCornerReview.js';
 import { isoDeflectionScaleLabel, renderIsoOverlayDefs, renderIsoResultsOverlaySvgs } from './isoOverlaySvg.js';
 import { junctionSymbolSvg, segmentBodyAndGlyphSvg, renderIsoNodeSupportGlyph } from './isoSymbols.js';
 import { renderIsoCanvasLabels } from './isoCanvasLabels.js';
+import { isoLabelFields, isoNodeLabel, isoPieceLabel } from './isoLabelOptions.js';
 import { renderIsoPlacementSvg } from './isoPlacementSvg.js';
 import { renderIsoNodeBubbles } from './isoNodeBubbles.js';
 import { renderIsoPeakMarker } from './isoPeakMarker.js';
@@ -86,19 +88,21 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
 
   const solveRes = job?.status === 'DONE' && job.result?.ok ? job.result : null;
   const selCol = resolveSelectionColor(isoState);
-  const colorMode = overlay.heatmap === false && (overlay.colorMode ?? 'stress') === 'stress' ? 'flat' : (overlay.colorMode ?? 'stress');
-  const odOrder = colorMode === 'od' ? [...new Set(doc.segments.map((s) => Math.round((s.meta?.pipe?.od_mm ?? s.diameter ?? 0) * 10) / 10).filter((v) => v > 0))].sort((a, b) => a - b) : null;
+  const mode = normalizeIsoOverlayMode(overlay.colorMode);
+  const colorMode = overlay.heatmap === false && mode==='stress' ? 'flat' : mode;
+  const categories = isoOverlayCategories(doc,colorMode,isoState.solverConfig);
+  const labelFields = new Set(isoLabelFields(overlay));
   const segDrawables = [], segProj = [], labels = [];
   for (const seg of doc.segments) {
     const a = nodeProj.get(seg.startNodeId), b = nodeProj.get(seg.endNodeId);
     if (!a || !b) continue;
     const rn1 = realMap.get(seg.startNodeId), rn2 = realMap.get(seg.endNodeId);
     const realLen = rn1 && rn2 ? Math.hypot(rn2.x - rn1.x, rn2.y - rn1.y, rn2.z - rn1.z) : 0;
-    const lenTag = (overlay.nts || colorMode === 'length') && realLen > 1 ? ` · ${realLen >= 1000 ? `${+(realLen / 1000).toFixed(3)} m` : `${Math.round(realLen)} mm`}` : '';
+    const length = seg.meta?.arc && seg.meta.bendRadiusMm>0 ? seg.meta.bendRadiusMm*Math.abs(seg.meta.arc.sweepRad) : realLen;
     const hasSpecs = seg.diameter > 0 && seg.thickness > 0;
     const ovInfo = colorMode === 'flat'
       ? { color: hasSpecs ? 'var(--iso-pipe, #38bdf8)' : 'var(--iso-warn, #f59e0b)', readout: '' }
-      : resolveSegmentOverlayInfo(seg, doc, solveRes, colorMode, odOrder, isoState.solverConfig);
+      : resolveSegmentOverlayInfo(seg, doc, solveRes, colorMode, categories, isoState.solverConfig);
     const color = ovInfo.color;
     const widthPx = hasSpecs ? Math.min(11, 4 + Math.sqrt(seg.diameter) / 3) : 4;
     const isSel = doc.selectedSegmentId === seg.id && !doc.selectedNodeId;
@@ -114,21 +118,16 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
       depth: (a.depth + b.depth) / 2,
       svg: `<g class="iso-seg ${isSel ? 'is-selected' : ''}" data-seg-id="${esc(seg.id)}" data-iso-hit="segment" data-iso-hit-id="${esc(seg.id)}">${segmentBodyAndGlyphSvg(seg, a, b, widthPx, color, { isSelected: isSel, selectionColor: selCol, hasSpecs, isNts: overlay.nts, rn1, rn2, projectPt })}</g>`,
     });
-    const inline = colorMode==='type' || isSel ? isoInlineHardwareLabel(seg,realLen) : '';
-    const readout = colorMode==='wall' && ovInfo.readout.includes('Set ') ? 'Inputs needed'
-      : !['stress','flat','support','length'].includes(colorMode) ? ovInfo.readout : '';
-    const processTag = inline && ['temp','pressure'].includes(colorMode) ? readout : '';
-    const modeTag = [inline || readout,processTag].filter(Boolean).join(' · ');
-    if ((overlay.labels || colorMode === 'length' || isSel && inline) && (seg.type !== 'ELBOW' || modeTag || colorMode === 'length')) labels.push({
-      id:seg.id,x:(a.x+b.x)/2,anchorY:(a.y+b.y)/2,y:(a.y+b.y)/2-(seg.type === 'PIPE' ? widthPx/2+8 : 24),
-      text:`${seg.id}${inline ? '' : lenTag}${modeTag ? ' · '+modeTag : ''}${hasSpecs?'':' ⚠'}`,
-      hit:processTag || !inline && readout && colorMode!=='type' ? 'result' : 'length',
-      priority:isSel?5:inline?4:hasSpecs?0:1,
+    const label=isoPieceLabel(seg,length,labelFields);
+    const center=line?.[Math.floor(line.length/2)]??{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    if (label.text) labels.push({
+      id:seg.id,x:center.x,anchorY:center.y,y:center.y-(seg.type === 'PIPE' ? widthPx/2+8 : 24),
+      ...label,priority:isSel?5:0,
     });
   }
   segDrawables.sort((x, y) => x.depth - y.depth);
 
-  const reviewingInputs = ['temp','pressure','type','support'].includes(colorMode);
+  const reviewingInputs = !['stress','disp','flat'].includes(colorMode);
   const visibleOverlay = reviewingInputs ? { ...overlay, displaced:false, reactions:false } : overlay;
   const scaleReadout = svgHost.parentElement?.querySelector('[data-iso-deflection-scale]');
   if (scaleReadout && solveRes) scaleReadout.textContent = isoDeflectionScaleLabel(visibleOverlay,solveRes.maxDispMm,cam.zoom,view);
@@ -138,20 +137,18 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const nodesSvg = [...renderNodes]
     .sort((x, y) => (nodeProj.get(x.id)?.depth ?? 0) - (nodeProj.get(y.id)?.depth ?? 0))
     .map((n) => {
-      const p = nodeProj.get(n.id), inc = segsByNode.get(n.id) ?? [], deg = inc.length;
+      const p = nodeProj.get(n.id), inc = segsByNode.get(n.id) ?? [];
       const active = doc.activeNodeId === n.id, selected = doc.selectedNodeId === n.id;
       const isWeldPort = n.meta?.fittingKind === 'ELBOW_PORT';
-      const jSvg = junctionSymbolSvg(n, p, inc, nodeProj, overlay.labels);
+      const jSvg = junctionSymbolSvg(n, p, inc, nodeProj, labelFields.has('node'));
       const rPt = isWeldPort ? 3.8 : (active ? 7 : 5.5);
-      const tagSuffix = n.meta?.fittingKind === 'OLET' ? ' (WOL)' : deg >= 3 ? ' (T)' : '';
       const support = isoSupportPresentation(n, up);
       const supported = support.kind !== 'FREE';
       const bend=missingIsoElbowAngle(realMap.get(n.id),inc,realMap);
       const kept=bend!==null && isoCornerStatus(realMap.get(n.id),inc,realMap)==='kept';
-      const label = [n.id+(!supported?tagSuffix:''),n.meta?.nodeName,supported && (selected ? support.label : support.name)].filter(Boolean).join(' · ');
-      const hasGap = support.unconfirmedGaps.length || support.rows.some(row => row.neg === null || row.pos === null || row.neg > 0 || row.pos > 0);
-      if ((supported && (colorMode === 'support' || hasGap)) || (overlay.labels && !isWeldPort)) labels.push({ id:n.id,x:p.x+16,anchorY:p.y,y:p.y-(supported ? 25 : 9),
-        text:bend===null || !selected ? label : `${label} · ${kept?'Kept as drawn':'Missing elbow'}`,
+      const label = isoNodeLabel(n,support,labelFields,selected);
+      if (label) labels.push({ id:n.id,x:p.x+16,anchorY:p.y,y:p.y-(supported ? 25 : 9),
+        text:bend===null || !selected || !labelFields.has('node') ? label : `${label} · ${kept?'Kept as drawn':'Missing elbow'}`,
         hit:supported ? 'support' : 'nodeLabel',priority:selected?6:active?4:bend!==null||supported?3:0 });
       return `<g class="iso-node" data-node-id="${esc(n.id)}">
         ${jSvg}

@@ -1,6 +1,6 @@
 import { isIsoNodeUnrestrained } from './isoFittingFitters.js';
 import { pushIsoHistory } from './isoRouteModel.js';
-import { computeElbowArcMeta, resolveComponentOdWall } from './isoUxmlAttrHelper.js';
+import { computeElbowArcMeta, externalFittingMaterial, resolveComponentOdWall } from './isoUxmlAttrHelper.js';
 import { isoCornerStatus } from './isoCornerReview.js';
 
 export const ISO_ELBOW_REPAIR_TOLERANCE_MM = 0.01;
@@ -97,8 +97,10 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
   const bendId=`S${doc.nextSegSeq}`;
   const absorbedSourceEnds=snapped.map(({seg,other})=>({componentId:seg.meta.sourceComponentId,
     segmentId:seg.meta.sourceSegmentId,nodeId:other.id}));
+  const fittingMaterial=externalFittingMaterial(component);
   nextSegments.push({id:bendId,type:'ELBOW',startNodeId:tangentNodes[0].id,endNodeId:tangentNodes[1].id,diameter,thickness,
-    material:incoming.material,meta:{...meta,...arc,sourceComponentId:component.id,sourceSegmentId:null,sourceLineRef:component.pipelineRef,absorbedSourceEnds,
+    material:fittingMaterial?fittingMaterial.material:incoming.material,
+    meta:{...meta,...fittingMaterial?.meta,...arc,sourceComponentId:component.id,sourceSegmentId:null,sourceLineRef:component.pipelineRef,absorbedSourceEnds,
       ...(raw['PIPETOOLS-LINE-NO']?{lineNo:raw['PIPETOOLS-LINE-NO']}:{}),
       ...(raw['PIPETOOLS-BULK-ELBOW-RATIO']?{bulkTopologyRatio:Number(raw['PIPETOOLS-BULK-ELBOW-RATIO'])}:{}),
       ...(raw['BEND-FACTOR-METHOD']?{bendFactorMethod:raw['BEND-FACTOR-METHOD']}:{}),

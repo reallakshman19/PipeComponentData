@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { fromIsoUxmlXml, isoDocToPipingAdapterGraph, parseIsoUxmlGraph, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
-import { isoTableEditTargets, isoTableFillDraft, planIsoTableEdit } from '../src/iso3d/isoModelTableEdit.js';
+import { isoTableEditTargets, isoTableFieldValue, isoTableFillDraft, planIsoTableEdit } from '../src/iso3d/isoModelTableEdit.js';
 import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
 import { isoLineNo, isoPieceRating, planIsoDesignations } from '../src/iso3d/isoDesignations.js';
 import { isoModelTableRows } from '../pipetools/js/iso3d/isoModelTableRows.js';
@@ -11,10 +11,43 @@ import { beginTablePropertyEdit } from '../pipetools/js/iso3d/isoModelTableDraft
 import { currentIsoProcessPick, pickIsoProcessInputs } from '../pipetools/js/iso3d/isoProcessPainter.js';
 import { editIsoProcessDraft, getIsoProcessDraft, processDraftForApply } from '../pipetools/js/iso3d/isoProcessDraft.js';
 import { applySegmentProcessProperties } from '../src/iso3d/isoProcessAndSupportModel.js';
+import { tableColumns } from '../pipetools/js/iso3d/isoModelTableView.js';
 
 const wt = fs.readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8');
 const source = parseIsoUxmlGraph(wt);
 const bySeg = (doc,id)=>doc.segments.find(s=>s.id===id);
+
+test('Material fill previews matching sections, includes fittings, and undoes as a single edit',()=>{
+  let doc=createEmptyIsoDoc();
+  for(let i=0;i<4;i+=1)doc=extricateRouteFromNode(doc,{axis:'+X',lengthMm:800});
+  doc.segments=doc.segments.map((s,i)=>({...s,diameter:88.9,thickness:5.49,type:i===1?'ELBOW':'PIPE',
+    material:i===0?'A312 TP316':null,meta:{schedule:i===2?'80':'STD',...(i===3?{lineNo:'OTHER'}:{}),massKg:i===1?8:undefined}}));
+  const rows=doc.segments.map(seg=>({id:seg.id,seg}));
+  const draft=isoTableFillDraft(doc,rows,'S1','material','material');
+  assert.deepEqual(draft.ids,['S2']);
+  assert.match(draft.fill.group.label,/88.9 mm OD \/ Sch/);
+  const plan=planIsoTableEdit(doc,draft);
+  assert.deepEqual(plan.doc.segments[1],{...doc.segments[1],material:'A312 TP316',
+    meta:{...doc.segments[1].meta,materialBasis:'user'}});
+  assert.deepEqual(plan.doc.segments.slice(2),doc.segments.slice(2));
+  assert.deepEqual(undoIsoDoc(plan.doc).segments,doc.segments);
+  assert.equal(isoTableFillDraft(doc,rows.filter(r=>r.id!=='S2'),'S1','material','material'),null);
+  assert.deepEqual(tableColumns({view:'pieces',group:'geometry'})[1],['material','Material','material']);
+});
+
+test('Material-only edits keep the imported fitting and its supported source records on UXML exchange',()=>{
+  const doc=fromIsoUxmlXml(wt),elbow=doc.segments.find(s=>s.type==='ELBOW');
+  const result=planIsoTableEdit(doc,{ids:[elbow.id],kind:'material',values:{material:'A312 TP304'}});
+  assert.ok(result.ok,result.error);
+  const written=toIsoPipingAdapterUxmlXml(result.doc),reopened=fromIsoUxmlXml(written);
+  const owner=elbow.meta.sourceComponentId;
+  assert.ok(parseIsoUxmlGraph(written).components.some(c=>c.id===owner));
+  assert.deepEqual(parseIsoUxmlGraph(written).supports,doc.sourceMap.graph.supports);
+  for(const s of reopened.segments.filter(s=>s.meta.sourceComponentId===owner)){
+    assert.equal(isoTableFieldValue(s,'material'),'A312 TP304');
+  }
+  assert.equal(reopened.segments.length,doc.segments.length);
+});
 
 test('process pickup stages committed donor inputs in the display units and leaves source and geometry unchanged',()=>{
   let doc=createEmptyIsoDoc();

@@ -65,8 +65,9 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
 
   const contacts = nodes.flatMap(n => [...(n.meta?.contacts ?? []), ...(n.meta?.contact ? [n.meta.contact] : [])]
     .filter(c => c.enabled !== false).map(c => ({ ...c, nodeId: n.id })));
-  const baseSettings = isoContactEngineSettings(solverConfig);
-  for (const k of ['tOperate', 'tInstall', 'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm', 'millTolerance', 'allowableMPa']) {
+  const baseSettings = {...isoContactEngineSettings(solverConfig),isoMaterialMassScreening:true};
+  if (doc?.caseInputs?.registry) baseSettings.engineeringData=doc.caseInputs.registry;
+  for (const k of ['tOperate', 'tInstall', 'densityKgM3', 'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm', 'millTolerance', 'allowableMPa']) {
     if (Number.isFinite(solverConfig[k])) baseSettings[k] = solverConfig[k];
   }
   if (contacts.length) baseSettings.contacts = contacts;

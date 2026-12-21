@@ -80,7 +80,7 @@ test('Gate: visible mode, fitting and sketch groups, length and heatmap modes, O
   assert.match(renderIso3dStripHtml(iso), /data-iso-comp="VALVE"[^>]*disabled/, 'Fittings stay locked in View');
   iso.editMode=true;
   const stripHtml = renderIso3dStripHtml({...iso,doc:buildSampleZLoopDoc().doc});
-  assert.deepEqual(ISO_COLOR_MODES.map(([key])=>key), ['stress','disp','type','length','support','temp','pressure','od','thickness','material','wall']);
+  assert.deepEqual(ISO_COLOR_MODES.map(([key])=>key), ['stress','disp','temp','temp2','pressure','material','wall']);
   assert.equal((stripHtml.match(/class="iso-strip-row/g) ?? []).length, 1);
   assert.ok(stripHtml.includes('data-iso-toggle-edit-mode'));
   assert.ok(stripHtml.includes('data-iso-mode="DRAW"'));
@@ -94,7 +94,10 @@ test('Gate: visible mode, fitting and sketch groups, length and heatmap modes, O
   const unassigned = { id: 'S99', type: 'PIPE', startNodeId: 'N1', endNodeId: 'N2', diameter: 0, thickness: 0, meta: {} };
   for (const [mode] of ISO_COLOR_MODES) {
     const leg = buildIsoOverlayLegend(sample.doc, null, mode, 'Preview');
-    assert.ok(leg.title.length > 0 && leg.items.length > 0, `${mode} legend populated`);
+    if (mode==='temp2') {
+      assert.deepEqual(leg.items, []);
+      assert.equal(leg.missing, sample.doc.segments.length);
+    } else assert.ok(leg.title.length > 0 && leg.items.length > 0, `${mode} legend populated`);
     const info = resolveSegmentOverlayInfo(sample.doc.segments[0], sample.doc, null, mode);
     assert.ok(info.color && info.readout, `${mode} segment info populated`);
   }

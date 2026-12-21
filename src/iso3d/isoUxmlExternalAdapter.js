@@ -7,6 +7,7 @@ import { importIsoOutletAttachments, importIsoTeeAssembly } from './isoUxmlBranc
 import {
   computeElbowArcMeta,
   extractExternalProcessMeta,
+  externalFittingMaterial,
   mapUxmlSegmentType,
   resolveComponentOdWall,
   splitClosestSegmentAtPoint,
@@ -162,9 +163,15 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     }, { sourceSection });
     if (fit.ok) {
       const arcMeta = computeElbowArcMeta(ep1Pt, cpPt, ep2Pt, c2e);
+      const fittingMaterial=externalFittingMaterial(elb);
       doc = {
         ...fit.doc,
-        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? { ...s, meta: { ...s.meta, sourceComponentId: elb.id, sourceSegmentId: null, sourceLineRef: elb.pipelineRef, ...arcMeta, ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}), ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) } } : s)),
+        segments: fit.doc.segments.map((s) => (s.id === fit.fittedSegmentId ? {
+          ...s, material:fittingMaterial?fittingMaterial.material:s.material,
+          meta: { ...s.meta,...fittingMaterial?.meta, sourceComponentId: elb.id, sourceSegmentId: null, sourceLineRef: elb.pipelineRef, ...arcMeta,
+            ...(eraw['BEND-FACTOR-METHOD'] ? { bendFactorMethod: eraw['BEND-FACTOR-METHOD'] } : {}),
+            ...(eraw['BEND-PRESSURE-CORRECTION'] ? { bendPressureCorrection: eraw['BEND-PRESSURE-CORRECTION'] } : {}) },
+        } : s)),
       };
       if (wallMm == null) (doc.importWarnings ??= []).push(elb.id + ': source elbow wall unknown; geometry retained.');
     } else (doc.importWarnings ??= []).push(elb.id + ': ' + fit.error + ' Source corner retained.');

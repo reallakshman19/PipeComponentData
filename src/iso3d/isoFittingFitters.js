@@ -1,5 +1,4 @@
 /** Physical corner/terminal PipeSpec fitting carvers (Elbow C2E, Tee run/branch, Cap / Blind). */
-
 import { pushIsoHistory } from './isoRouteModel.js';
 import { isRigidIsoSegment } from './isoGeometryActions.js';
 import { extractSpecBindingFromRow } from './isoCatalogBinding.js';

@@ -1,19 +1,21 @@
 /** Compact canvas controls and inspector actions for 3D Iso Draw. */
 import { ISO_VIEW_PRESETS, fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { resolveSelectionColor } from '../../../src/iso3d/isoEditGuard.js';
-import { ISO_COLOR_MODES } from '../../../src/iso3d/isoOverlayModes.js';
+import { ISO_COLOR_MODES, normalizeIsoOverlayMode } from '../../../src/iso3d/isoOverlayModes.js';
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { ensureIsoCatalogForSegment } from './isoCatalogLoader.js';
 import { scheduleIsoCanvasRedraw } from './isoCanvasHandlers.js';
 import { closeIsoDrawer, hasIsoDesktopPanel, openIsoDrawer } from './isoPresentation.js';
 import { drawingPlane } from '../../../src/iso3d/isoDrawingAxes.js';
 import { toggleIsoEditing } from './isoCommandBar.js';
+import { ISO_LABEL_CHOICES, isoLabelFields } from './isoLabelOptions.js';
 export { bindIso3dStrip, renderIso3dStripHtml } from './isoCommandBar.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function renderIsoCanvasHudHtml(iso,tableOpen=false) {
-  const mode = iso.overlay.colorMode ?? 'stress';
+  const mode = normalizeIsoOverlayMode(iso.overlay.colorMode);
+  const labels = isoLabelFields(iso.overlay);
   const selCol = resolveSelectionColor(iso);
   const viewPreset = Object.entries(ISO_VIEW_PRESETS).find(([,p])=>p.yawDeg===iso.camera.yawDeg && p.pitchDeg===iso.camera.pitchDeg)?.[0];
   return `<div class="iso-view-controls" role="toolbar" aria-label="Drawing view">
@@ -30,7 +32,11 @@ export function renderIsoCanvasHudHtml(iso,tableOpen=false) {
       <select class="iso-hud-select" data-iso-color-mode aria-label="Color heatmap overlay">${ISO_COLOR_MODES.map(([k, lbl]) =>
         `<option value="${k}" ${mode === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}</select>
       <button type="button" class="iso-hud-btn ${iso.overlay.nts ? 'is-on' : ''}" data-iso-overlay-btn="nts" title="Not to scale" aria-label="Not to scale" aria-pressed="${Boolean(iso.overlay.nts)}">NTS</button>
-      <button type="button" class="iso-hud-btn ${iso.overlay.labels ? 'is-on' : ''}" data-iso-overlay-btn="labels" aria-pressed="${iso.overlay.labels}">Labels</button>
+      <details class="iso-label-menu" data-iso-label-menu>
+        <summary class="iso-hud-btn ${labels.length?'is-on':''}">Labels</summary>
+        <div class="iso-label-options" role="group" aria-label="Canvas labels">${ISO_LABEL_CHOICES.map(([id,label])=>
+          `<label><input type="checkbox" data-iso-label-field="${id}" ${labels.includes(id)?'checked':''}>${esc(label)}</label>`).join('')}</div>
+      </details>
       <input type="color" class="iso-selection-swatch" data-iso-sel-color value="${esc(selCol)}" aria-label="Selection highlight color" title="Selection highlight color">
     </div>
     <button type="button" class="iso-hud-btn" data-iso-table-toggle aria-controls="iso-model-table" aria-pressed="${tableOpen}">Table</button>
@@ -38,7 +44,7 @@ export function renderIsoCanvasHudHtml(iso,tableOpen=false) {
   </div>`;
 }
 
-export function bindIsoStageControls(host, state, rerender) {
+export function bindIsoStageControls(host, state, rerender, persistView) {
   const redrawCanvas = () => {
     const ch = host.querySelector('#iso3d-canvas-host');
     if (ch) scheduleIsoCanvasRedraw(ch, () => state.iso3d);
@@ -60,8 +66,26 @@ export function bindIsoStageControls(host, state, rerender) {
     rerender();
   }));
   host.querySelector('[data-iso-color-mode]')?.addEventListener('change', (e) => {
-    state.iso3d = { ...state.iso3d, overlay: { ...state.iso3d.overlay, colorMode: e.target.value, heatmap: true } };
+    state.iso3d = { ...state.iso3d, overlay: { ...state.iso3d.overlay, colorMode: normalizeIsoOverlayMode(e.target.value), heatmap: true } };
     rerender();
+  });
+  const labelMenu=host.querySelector('[data-iso-label-menu]');
+  labelMenu?.addEventListener('change',event=>{
+    if(!event.target.dataset.isoLabelField)return;
+    const labelFields=[...labelMenu.querySelectorAll('[data-iso-label-field]:checked')].map(input=>input.dataset.isoLabelField);
+    state.iso3d={...state.iso3d,overlay:{...state.iso3d.overlay,labelFields}};
+    labelMenu.querySelector('summary').classList.toggle('is-on',labelFields.length>0);
+    redrawCanvas();
+    persistView?.();
+  });
+  labelMenu?.addEventListener('focusout',event=>{
+    if(event.relatedTarget&&!labelMenu.contains(event.relatedTarget))labelMenu.open=false;
+  });
+  labelMenu?.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||!labelMenu.open)return;
+    event.stopPropagation();
+    labelMenu.open=false;
+    labelMenu.querySelector('summary').focus({preventScroll:true});
   });
   host.querySelector('[data-iso-sel-color]')?.addEventListener('input', (e) => {
     state.iso3d = { ...state.iso3d, selectionColor: e.target.value };

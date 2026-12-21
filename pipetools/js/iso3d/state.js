@@ -13,6 +13,8 @@ import { applySegmentProcessProperties, applyNodeSupport } from '../../../src/is
 import { normalizeIsoSelection } from './isoSelection.js';
 import { isoRecoveryRecord, restoreIsoStagedInputs, saveIsoProjectBaseline } from './isoProjectState.js';
 import { restoreIsoSolverMode } from './isoUiModes.js';
+import { normalizeIsoOverlayMode } from '../../../src/iso3d/isoOverlayModes.js';
+import { DEFAULT_ISO_LABEL_FIELDS, isoLabelFields } from './isoLabelOptions.js';
 
 export function createInitialIso3dState() {
   return saveIsoProjectBaseline({
@@ -45,7 +47,7 @@ export function createInitialIso3dState() {
     cascadeDownstream: true,
     errorBanner: null,
     infoBanner: null,
-    overlay: { heatmap: true, colorMode: 'stress', displaced: true, dispScaleMode: 'auto', dispPhase: 1, reactions: false, labels: true, nts: typeof window !== 'undefined' && window.innerWidth < 768 },
+    overlay: { heatmap: true, colorMode: 'stress', displaced: true, dispScaleMode: 'auto', dispPhase: 1, reactions: false, labelFields: [...DEFAULT_ISO_LABEL_FIELDS], nts: typeof window !== 'undefined' && window.innerWidth < 768 },
     solverMode: 'AUTO',
     solverConfig: {
       accelerationMmS2: [0, 0, -9806.65],
@@ -152,7 +154,8 @@ export function serializeIso3dSession(isoState) {
     selectionColor: isoState.selectionColor ?? '#facc15',
     sidePanelHidden: isoState.sidePanelHidden === true,
     fittingPreferences: isoState.fittingPreferences,
-    colorMode: isoState.overlay?.colorMode ?? 'stress',
+    colorMode: normalizeIsoOverlayMode(isoState.overlay?.colorMode),
+    labelFields: isoLabelFields(isoState.overlay),
     autoFittings: isoState.autoFittings !== false,
     elbowRatioD: isoState.elbowRatioD ?? 1.5,
     recovery: isoRecoveryRecord(isoState),
@@ -183,7 +186,8 @@ export function restoreIso3dSession(saved, baseState = createInitialIso3dState()
     selectionColor: /^#[0-9a-fA-F]{6}$/.test(saved.selectionColor ?? '') ? saved.selectionColor : '#facc15',
     sidePanelHidden: saved.sidePanelHidden === true,
     fittingPreferences: saved.fittingPreferences ?? {},
-    overlay: { ...baseState.overlay, colorMode: saved.colorMode ?? baseState.overlay.colorMode },
+    overlay: { ...baseState.overlay, colorMode:normalizeIsoOverlayMode(saved.colorMode??baseState.overlay.colorMode),
+      labelFields:isoLabelFields({labelFields:saved.labelFields??baseState.overlay.labelFields}) },
     autoFittings: saved.autoFittings !== false,
     elbowRatioD: saved.elbowRatioD === 1 ? 1 : 1.5,
   });

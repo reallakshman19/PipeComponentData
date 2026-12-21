@@ -19,15 +19,15 @@ export function buildAttrs(seg, bore, lineRef) {
   const m = seg.meta ?? {};
   const od = Number(seg.diameter ?? m.od_mm ?? 0) || null;
   const wall = Number(seg.thickness ?? m.wall_mm ?? 0) || null;
-  const mat = seg.material || 'Carbon Steel';
+  const mat = m.materialBasis==='user' ? seg.material : m.rawMaterial ?? seg.material;
   const raw = {
     SIZE: String(bore),
     ...(m.sectionUnavailable ? {'WALL-SPEC-UNAVAILABLE': true} : {}),
     ...(m.schedule ? { SCHEDULE: String(m.schedule) } : {}),
     ...(isoPieceRating(seg) ? { RATING: String(isoPieceRating(seg)) } : {}),
     ...(m.lineNo ? { 'PIPETOOLS-LINE-NO': m.lineNo } : {}),
-    MATERIAL: m.materialBasis==='user' ? mat : m.rawMaterial ?? (/stainless/i.test(mat) ? 'SS304' : 'A106-B'),
-    ...(m.materialBasis==='user' ? { 'PIPETOOLS-MATERIAL-NAME':mat } : {}),
+    ...(mat ? {MATERIAL:mat} : {}),
+    ...(m.materialBasis==='user' && mat ? { 'PIPETOOLS-MATERIAL-NAME':mat } : {}),
     ...(m.tOperate != null ? { 'TEMPERATURE-1': toC(m.tOperate) } : {}),
     ...(m.tInstall != null ? { 'INSTALLATION-TEMPERATURE': toC(m.tInstall) } : {}),
     ...(m.internalMPa != null ? { 'PRESSURE-1': toKPa(m.internalMPa) } : {}),

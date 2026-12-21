@@ -1,4 +1,4 @@
-import { buildIsoOverlayLegend } from '../../../src/iso3d/isoOverlayModes.js';
+import { buildIsoOverlayLegend, normalizeIsoOverlayMode } from '../../../src/iso3d/isoOverlayModes.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { isoPeakResult, resolveIsoPeakMarker } from './isoPeakMarker.js';
 
@@ -6,7 +6,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 
 export function renderIsoOverlayReadouts(iso) {
   if (!iso.doc.segments.length) return '';
-  const mode = iso.overlay.colorMode ?? 'stress';
+  const mode = normalizeIsoOverlayMode(iso.overlay.colorMode);
   const res = iso.job?.status==='DONE' && iso.job.result?.ok ? iso.job.result : null;
   const engineeringMap = ['stress','disp'].includes(mode);
   if (mode==='stress' && !iso.overlay.heatmap && !iso.overlay.displaced) return '';
@@ -15,10 +15,11 @@ export function renderIsoOverlayReadouts(iso) {
     ? legend.items.map(({label,color})=>`<span><i style="--iso-key-color:${esc(color)}" aria-hidden="true"></i>${esc(label)}</span>`).join('')
     : '<span>Run Check for results</span>';
   const button = peak => peak ? `<button type="button" class="iso-mini-btn" data-iso-peak="${peak.mode}" data-iso-peak-id="${esc(peak.id)}" aria-pressed="${iso.peakFocus?.mode===peak.mode && iso.peakFocus.result===peak.result}">${peak.label} · ${esc(peak.id)}</button>` : '';
-  const stress = button(isoPeakResult(iso,'stress'));
-  const disp = button(isoPeakResult(iso,'disp'));
+  const missing = ['temp','temp2','material'].includes(mode)&&legend.missing ? `<span>${legend.missing} unset</span>` : '';
+  const stress = engineeringMap ? button(isoPeakResult(iso,'stress')) : '';
+  const disp = engineeringMap ? button(isoPeakResult(iso,'disp')) : '';
   return `<div class="iso-map-readouts">
-    <div class="iso-map-key" data-iso-legend="${esc(mode)}" aria-label="${esc(legend.title)} legend">${res?.caseId && engineeringMap?`<strong data-iso-overlay-case>${esc(res.caseId)}</strong>`:''}<strong>${esc(legend.title)}</strong>${swatches}</div>
+    <div class="iso-map-key" data-iso-legend="${esc(mode)}" aria-label="${esc(legend.title)} legend">${res?.caseId && engineeringMap?`<strong data-iso-overlay-case>${esc(res.caseId)}</strong>`:''}<strong>${esc(legend.title)}</strong>${swatches}${missing}</div>
     ${stress || disp ? `<div class="iso-map-peaks">${stress}${disp}</div>` : ''}
     ${disp ? '<small data-iso-deflection-scale></small>' : ''}
   </div>`;

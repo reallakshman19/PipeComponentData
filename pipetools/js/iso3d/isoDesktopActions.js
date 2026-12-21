@@ -12,7 +12,7 @@ function formatHoverReadout(iso, hit) {
   if (hit.seg) {
     const s = hit.seg;
     const mode = iso.overlay?.colorMode ?? 'stress';
-    if (['FLANGE','VALVE'].includes(s.type) && mode !== 'temp' && mode !== 'pressure') {
+    if (['FLANGE','VALVE'].includes(s.type) && mode==='stress') {
       const a=iso.doc.nodes.find(n=>n.id===s.startNodeId), b=iso.doc.nodes.find(n=>n.id===s.endNodeId);
       const length=a&&b ? Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z) : null;
       return `${s.id} · ${s.type} · ${isoInlineHardwareLabel(s,length)}`;
