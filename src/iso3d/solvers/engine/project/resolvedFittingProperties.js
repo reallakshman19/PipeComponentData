@@ -49,9 +49,14 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
   else if(!arc||!plane||!['PIPE','ELBOW','BEND','ARC'].includes(type))result={factors:null,warnings:['Selected B31J bend method requires actual circular elbow geometry and bend plane.']};
   else if(!a||!b||!positive(R)||!Number.isFinite(arc.sweepRad)||Math.abs(dot(scale(normal,1/norm(normal)),sub(xyz(a),arc.centerMm)))>R*1e-7||norm(sub(add(arc.centerMm,add(scale(sub(xyz(a),arc.centerMm),Math.cos(arc.sweepRad)),scale(cross(scale(normal,1/norm(normal)),sub(xyz(a),arc.centerMm)),Math.sin(arc.sweepRad)))),xyz(b)))>Math.max(1e-5,R*1e-7))result={factors:null,warnings:['Actual arc endpoints, normal and sweep disagree; automatic elbow factors unavailable.']};
   else{
+   const pressureMPa=pressureForFactors(s,settings);
+   const defaultWithoutPressure=m.bendPressureCorrection==='YES'&&pressureMPa==null
+    &&['PROJECT_DEFAULT','SOLVER_INPUT'].includes(m.bendPressureCorrectionSource);
+   const pressureCorrection=defaultWithoutPressure?'NO':m.bendPressureCorrection;
    let E=null;
-   if(m.bendPressureCorrection==='YES')try{E=resolveMemberConstitutive(s,settings).E;}catch(error){warnings.push(error.message);}
-   result=weldingElbowFactors({odMm:od,wallMm:wall,bendRadiusMm:R,sweepRad:arc.sweepRad,pressureCorrection:m.bendPressureCorrection,pressureMPa:pressureForFactors(s,settings),modulusMPa:E,method:m.bendFactorMethod,flexibilityOption:m.bendFlexibilityOption,rigidEnds,rigidCorrection:m.bendRigidCorrection});
+   if(pressureCorrection==='YES')try{E=resolveMemberConstitutive(s,settings).E;}catch(error){warnings.push(error.message);}
+   result=weldingElbowFactors({odMm:od,wallMm:wall,bendRadiusMm:R,sweepRad:arc.sweepRad,pressureCorrection,pressureMPa,modulusMPa:E,method:m.bendFactorMethod,flexibilityOption:m.bendFlexibilityOption,rigidEnds,rigidCorrection:m.bendRigidCorrection});
+   if(defaultWithoutPressure&&result.factors)warnings.push('Case pressure is unset. Calculated B31J factors without pressure correction.');
   }
   warnings.push(...result.warnings);
   if(result.factors){df=result.factors;directionalSource='B31J_ELBOW';}

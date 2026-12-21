@@ -3,10 +3,11 @@ const supportSource = node => {
   const label=node.meta?.isoSupport?.supportLabel;
   return spring ?? (label && (label.endsWith(':SUPPORT')?label:label+':SUPPORT'));
 };
+const roleNames = {guide:'guide',stop:'line stop',rest:'vertical bearing'};
 
 /** Resolve only exact, unique source identities when linking historical notices. */
 export function isoSupportIssues(nodes,warnings,needsSupport,checkGaps=needsSupport) {
-  const links={}, blockers=[], resolved=new Set();
+  const links={}, blockers=[], notices=[], resolved=new Set();
   const bySource=new Map();
   for (const node of nodes) {
     const source=supportSource(node);
@@ -17,6 +18,13 @@ export function isoSupportIssues(nodes,warnings,needsSupport,checkGaps=needsSupp
       const message=`Support gap at ${node.id} is unresolved. Confirm the clearance and side in Supports.`;
       links[message]={nodeId:node.id,role};
       blockers.push(message);
+    }
+    for (const gap of node.meta?.assumedZeroSupportGaps ?? []) {
+      const axis=gap.negative && gap.positive ? `±${gap.axis}` : `${gap.negative?'−':'+'}${gap.axis}`;
+      const source=gap.sourceGapMm == null ? '' : ` Imported ${gap.sourceGapMm} mm is still unassigned.`;
+      const message=`Support ${node.id} ${roleNames[gap.role]} (${axis}) uses assumed 0 mm clearance for this solve.${source}`;
+      links[message]={nodeId:node.id,role:gap.role};
+      notices.push(message);
     }
     if (spring && !(node.meta.springs?.z>0) && needsSupport) {
       const message=`${spring.id} at ${node.id}: enter ${spring.direction} spring stiffness (N/mm) before running this check.`;
@@ -34,5 +42,5 @@ export function isoSupportIssues(nodes,warnings,needsSupport,checkGaps=needsSupp
     if (springIssue ? spring && !(springs?.z>0) : gap) links[message]={nodeId:node.id,role:springIssue?'spring':gap};
     else if (springIssue ? springs?.z>0 : isoSupport?.clearances?.some(row=>row.role!=='rest')) resolved.add(message);
   }
-  return {blockers,links,resolved};
+  return {blockers,links,notices,resolved};
 }

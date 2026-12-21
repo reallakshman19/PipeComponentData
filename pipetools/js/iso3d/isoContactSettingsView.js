@@ -1,5 +1,5 @@
 import { ISO_CONTACT_BASES, ISO_CONTACT_NUMBERS, isoContactBasis, validateIsoContactControls } from '../../../src/iso3d/isoContactControls.js';
-import { ISO_BEND_PRESSURE_CHOICES, validateIsoFrameSettings } from '../../../src/iso3d/isoFrameSettings.js';
+import { ISO_BEND_PRESSURE_CHOICES, ISO_DEFAULT_BEND_PRESSURE_CORRECTION, validateIsoFrameSettings } from '../../../src/iso3d/isoFrameSettings.js';
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { invalidateIsoResults } from './isoSolveJob.js';
 import { isoSupportLinkEsc as esc, renderIsoSupportIssue } from './isoSupportFocus.js';
@@ -15,13 +15,15 @@ const PRESSURE_BASIS_LABELS = {
 };
 const FRAME_CHOICES = [
   { key: 'pressureAxialBasis', label: 'Default pressure axial basis', choices: PRESSURE_AXIAL_BASIS_OPTIONS, labels: PRESSURE_BASIS_LABELS },
-  { key: 'bendPressureCorrection', label: 'Default elbow pressure correction', choices: ISO_BEND_PRESSURE_CHOICES, labels: { YES:'Yes', NO:'No' }, defaultLabel:'Use piece input' },
+  { key: 'bendPressureCorrection', label: 'Default elbow pressure correction', choices: ISO_BEND_PRESSURE_CHOICES, labels: { YES:'Yes', NO:'No' }, defaultValue:ISO_DEFAULT_BEND_PRESSURE_CORRECTION },
   { key: 'structuralWallBasis', label: 'Structural wall basis', choices: ['NOMINAL'], labels: { NOMINAL:'Nominal wall' }, defaultLabel:'Effective wall with allowances' },
 ];
 
-function frameChoice({key,label,choices,labels,defaultLabel='Use model basis'}, config) {
-  const options = choices.map(value=>`<option value="${value}" ${config[key]===value?'selected':''}>${labels[value]}</option>`);
-  return `<label>${label}<select name="${key}"><option value="">${defaultLabel}</option>${options.join('')}</select></label>`;
+function frameChoice({key,label,choices,labels,defaultLabel='Use model basis',defaultValue}, config) {
+  const selected = config[key] || defaultValue;
+  const options = choices.map(value=>`<option value="${value}" ${selected===value?'selected':''}>${labels[value]}</option>`);
+  const empty=defaultValue?'':`<option value="">${defaultLabel}</option>`;
+  return `<label>${label}<select name="${key}">${empty}${options.join('')}</select></label>`;
 }
 
 function numericField({key,label,min,max,placeholder,integer}, config, disabled) {
@@ -48,7 +50,7 @@ export function renderIsoContactSettings(iso) {
       </div>
       ${caseMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Automatic increments retry a failed hot step in four smaller steps.</small>`:''}
       ${screening?'':'<small>A tangential stiffness default applies to one-way friction contacts without an entered stiffness. A blank default uses ideal stick for those contacts.</small>'}
-      <small>The elbow pressure correction default applies to supported B31J elbows with no piece-level choice.</small>
+      <small>For supported B31J elbows without a piece-level choice, Yes uses case pressure when available. With pressure unset, Check reports uncorrected factors.</small>
       ${screening?'':'<small>The structural wall is used for frame stress and pressure strain. The code wall check still uses the entered allowances.</small>'}
       <button type="submit" class="iso-mini-btn">Apply solver settings</button>
       <output role="alert"></output>
@@ -108,9 +110,9 @@ export function bindIsoContactSettings(host,state,rerender) {
         else config[key] = Number(value);
       }
     }
-    for (const {key} of FRAME_CHOICES) {
+    for (const {key,defaultValue} of FRAME_CHOICES) {
       const value = data.get(key);
-      if (value === '') delete config[key];
+      if (value === '' || value === defaultValue && !before[key]) delete config[key];
       else if (value !== null) config[key] = value;
     }
     const message = form.querySelector('output');

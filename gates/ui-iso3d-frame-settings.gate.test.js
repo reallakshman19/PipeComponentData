@@ -9,6 +9,8 @@ import { projectIsoFittingFactorReport } from '../src/iso3d/isoFittingFactorRepo
 import { isoFittingReportHtml } from '../pipetools/js/iso3d/isoFittingReportView.js';
 import { renderIsoInspectorTabs } from '../pipetools/js/iso3d/isoInspectorLayout.js';
 import { renderIsoSolverPanelHtml } from '../pipetools/js/iso3d/isoSolverPanel.js';
+import { createIso3dEngine } from '../src/iso3d/solvers/isoSolverRegistry.js';
+import { runIsoCaseSuite } from '../src/iso3d/isoCaseSolver.js';
 
 const node = (id, x, y=0) => ({ id, x, y, z:0, meta:{} });
 const member = (id, startNodeId, endNodeId, meta={}) => ({
@@ -57,22 +59,46 @@ test('the Check setting adds pressure extension without displacing member and OP
 });
 
 test('the elbow setting changes resolved stiffness and respects an explicit fitting choice', () => {
-  const model = elbow();
+  const model = elbow(Math.PI/2,{bendFactorMethod:undefined});
+  const original=structuredClone(model);
   const bend = result => Object.values(frame(result).elementResults).find(el=>el.sourceMemberId === 'S1');
   const bare = runIsoSolver(model, 'ISO_CASES');
-  assert.equal(bend(bare).bendFactors, null);
+  assert.equal(bare.readiness.geometry.segments[0].meta.bendPressureCorrectionSource,'PROJECT_DEFAULT');
+  assert.equal(bend(bare).bendFactors.pressureMPa,4.14);
+  assert.ok(bend(bare).bendFactors.sifInPlane>1);
   const without = runIsoSolver(model, 'ISO_CASES', { bendPressureCorrection:'NO' });
   const withPressure = runIsoSolver(model, 'ISO_CASES', config);
   assert.equal(withPressure.readiness.geometry.segments[0].meta.bendPressureCorrectionSource, 'SOLVER_INPUT');
   assert.equal(bend(withPressure).bendFactors.pressureCorrection, 'YES');
+  assert.deepEqual(bend(bare).bendFactors,bend(withPressure).bendFactors);
   assert.ok(bend(withPressure).bendFactors.flexibilityInPlane < bend(without).bendFactors.flexibilityInPlane);
   assert.ok(bend(withPressure).EIy > bend(without).EIy);
+  assert.deepEqual(model,original);
 
   model.segments[0].meta.bendPressureCorrection = 'NO';
   const explicit = runIsoSolver(model, 'ISO_CASES', config);
   assert.equal(explicit.readiness.geometry.segments[0].meta.bendPressureCorrectionSource, 'MEMBER');
   assert.equal(bend(explicit).bendFactors.pressureCorrection, 'NO');
   assert.equal(bend(explicit).EIy, bend(without).EIy);
+});
+
+test('only a supported default elbow uses uncorrected factors when pressure is missing', () => {
+  const model=elbow(Math.PI/2,{internalMPa:undefined});
+  const run=config=>projectIsoFittingFactorReport(acceptedJob(runIsoSolver(model,'ISO_CASES',config))).sections[0].rows[0];
+  const automatic=run({});
+  const without=run({bendPressureCorrection:'NO'});
+  assert.equal(automatic.basis,'Calculated B31J-2017 elbow');
+  assert.equal(automatic.pressureCorrection,'NO');
+  assert.equal(automatic.pressureMPa,null);
+  assert.deepEqual([automatic.kIn,automatic.sifIn],[without.kIn,without.sifIn]);
+  assert.match(automatic.warnings.join(' '),/Case pressure is unset/);
+
+  model.segments[0].meta.bendPressureCorrection='YES';
+  const explicit=run({});
+  assert.equal(explicit.basis,'Nominal mechanics');
+  assert.match(explicit.warnings.join(' '),/requires known pressure and elastic modulus/);
+  model.segments[0].meta.bendPressureCorrection='INVALID';
+  assert.match(run({}).warnings.join(' '),/must be Yes or No/);
 });
 
 test('the report traces the fitting factors actually applied by the selected case', () => {
@@ -108,7 +134,10 @@ test('Report sits beside Check and gives a way to resolve nominal elbow flexibil
   assert.match(tabs,/data-iso-open="solver">Check<\/button>\s*<button[^>]+data-iso-fitting-report[^>]*>Report<\/button>/);
   assert.doesNotMatch(renderIsoSolverPanelHtml(createInitialIso3dState()),/data-iso-fitting-report/);
 
-  const job=acceptedJob(runIsoSolver(elbow(),'ISO_CASES'));
+  // Reproduce a retained solve from before the sketch compiler assigned a default.
+  const model=elbow(), geometry={...model,unit:'mm'};
+  const raw=runIsoCaseSuite(createIso3dEngine(),model,geometry,{isoMaterialMassScreening:true},[]);
+  const job=acceptedJob({ok:true,solverId:'piping-load-cases',readiness:{geometry},raw});
   const report=projectIsoFittingFactorReport(job,'EXP');
   assert.deepEqual(report.sections.map(section=>section.id),['SUS','OPE1']);
   for(const {rows:[row]} of report.sections) {
@@ -163,6 +192,8 @@ test('resolved port indices appear separately from branch stiffness factors',()=
 
 test('Check exposes the saved defaults and rejects unsupported values before solving', () => {
   const model = doc();
+  assert.match(renderIsoContactSettings(createInitialIso3dState()),
+    /name="bendPressureCorrection"><option value="YES" selected>/);
   const iso = { ...createInitialIso3dState(), doc:model, solverConfig:{...config, structuralWallBasis:'NOMINAL'} };
   const restored = restoreIso3dSession(serializeIso3dSession(iso));
   assert.equal(restored.solverConfig.pressureAxialBasis, 'CLOSED_END_EXTENSION');

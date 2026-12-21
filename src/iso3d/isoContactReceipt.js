@@ -72,7 +72,7 @@ export function summarizeIsoContactRun(doc,geometry,settings,out,basis,staticFai
       tangentialStiffnessSource:c.tangentialStiffnessNPerMm==null?null:c.tangentialStiffnessSource??'SUPPORT_INPUT',
       bilateral:c.bilateral===true,
     })),
-    sourceMappingChanges:isoContactSourceChanges(doc,specs),
+    sourceMappingChanges:isoContactSourceChanges(doc,specs,geometry.nodes),
     paths,cases,
   };
 }

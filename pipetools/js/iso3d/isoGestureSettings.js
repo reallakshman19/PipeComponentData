@@ -1,6 +1,7 @@
 /** User-editable gesture thresholds, persisted with the existing Iso session. */
 import { parseTypedXYZ } from '../../../src/iso3d/isoDraftingCoords.js';
 import { drawingPointFromModel, modelPointFromDrawing } from '../../../src/iso3d/isoDrawingAxes.js';
+import { invalidateIsoResults } from './isoSolveJob.js';
 
 const schema={
  moveSlopPx:['Drag threshold (CSS px)',2,40,6],
@@ -25,10 +26,22 @@ export function renderIsoGestureSettings(iso){
   <div class="iso-form-grid"><label>Drawing vertical axis<select data-iso-drawing-up data-iso-saved-value="${iso.drawingUpAxis === 'Y' ? 'Y' : 'Z'}"><option value="Z">Z up</option><option value="Y" ${iso.drawingUpAxis === 'Y' ? 'selected' : ''}>Y up</option></select></label>
   <label>Default pipe rating (Class)<select data-iso-default-pipe-class aria-describedby="iso-pipe-class-help" data-iso-saved-value="${pipeClass}"><option value="">Unspecified</option>${pipeClasses.map(rating => `<option value="${rating}" ${rating === pipeClass ? 'selected' : ''}>Class ${rating}</option>`).join('')}</select></label></div>
   <small id="iso-pipe-class-help" class="iso-muted">Default Class for flange and valve catalogue picks. A declared Class on the part or connected line takes priority.</small>
+  <label class="iso-case-check"><input type="checkbox" data-iso-zero-gap-default aria-describedby="iso-zero-gap-help" ${iso.solverConfig?.assumeUndefinedSupportGaps === true ? 'checked' : ''}> Consider undefined gap as 0 mm gap</label>
+  <small id="iso-zero-gap-help" class="iso-muted">Use 0 mm in Check for unset sides of mapped supports. Enter a gap or choose Free to set a side explicitly.</small>
   <div class="iso-form-grid">${Object.entries(schema).map(([k,[label,lo,hi]])=>`<label>${label}<input type="number" data-iso-gesture="${k}" min="${lo}" max="${hi}" step="1" value="${s[k]}" data-iso-saved-value="${s[k]}"></label>`).join('')}</div>
   <button type="button" class="iso-apply-btn" data-iso-apply-gestures>Apply settings</button></div>`;
 }
 export function bindIsoGestureSettings(host,state,rerender){
+ const gapDefault = '[data-iso-zero-gap-default]';
+ host.querySelector(gapDefault)?.addEventListener('change',event=>{
+  const solverConfig={...state.iso3d.solverConfig};
+  if (event.target.checked) solverConfig.assumeUndefinedSupportGaps=true;
+  else delete solverConfig.assumeUndefinedSupportGaps;
+  invalidateIsoResults(state);
+  state.iso3d={...state.iso3d,solverConfig};
+  rerender();
+  host.querySelector(gapDefault)?.focus({preventScroll:true});
+ });
  const classSelect = '[data-iso-default-pipe-class]';
  host.querySelector(classSelect)?.addEventListener('change', e => {
   const iso=state.iso3d;

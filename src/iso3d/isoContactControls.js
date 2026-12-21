@@ -20,6 +20,9 @@ export function isoContactBasis(mode, config = {}) {
 
 export function validateIsoContactControls(config = {}) {
   const issues = [];
+  if (config.assumeUndefinedSupportGaps != null && typeof config.assumeUndefinedSupportGaps !== 'boolean') {
+    issues.push('Choose whether undefined support gaps use 0 mm.');
+  }
   if (config.contactFriction != null && typeof config.contactFriction !== 'boolean') issues.push('Choose whether to include support friction.');
   if (config.contactSustainedFriction != null && typeof config.contactSustainedFriction !== 'boolean') issues.push('Choose whether to include friction in the initial sustained step.');
   if (config.contactBasis != null && !ISO_CONTACT_BASES.some(([basis])=>basis===config.contactBasis)) issues.push('Choose a supported load-case basis.');
