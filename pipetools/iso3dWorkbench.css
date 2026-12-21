@@ -1076,7 +1076,7 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-zoom-controls, .iso-display-controls { flex-wrap: nowrap; gap: 3px; min-width: 0; }
 .iso-view-controls .iso-hud-select { max-width: 188px; min-width: 0; }
 .iso-label-menu { position: relative; flex: 0 0 auto; z-index: 5; }
-.iso-label-menu summary { display: flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; }
+.iso-label-menu summary { display: flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; touch-action: manipulation; }
 .iso-label-menu summary::-webkit-details-marker { display: none; }
 .iso-label-menu summary::after { content: ""; border: solid currentColor; border-width: 0 1px 1px 0; width: 5px; height: 5px; transform: rotate(45deg); }
 .iso-label-options {

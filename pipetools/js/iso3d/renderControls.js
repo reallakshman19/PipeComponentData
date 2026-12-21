@@ -78,9 +78,10 @@ export function bindIsoStageControls(host, state, rerender, persistView) {
     redrawCanvas();
     persistView?.();
   });
-  labelMenu?.addEventListener('focusout',event=>{
-    if(event.relatedTarget&&!labelMenu.contains(event.relatedTarget))labelMenu.open=false;
-  });
+  const workbench=host.querySelector('[data-iso3d-workbench]');
+  if(workbench)workbench.onpointerdown=event=>{
+    if(labelMenu?.open&&!labelMenu.contains(event.target))labelMenu.open=false;
+  };
   labelMenu?.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||!labelMenu.open)return;
     event.stopPropagation();
