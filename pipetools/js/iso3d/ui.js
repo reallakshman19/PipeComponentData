@@ -15,7 +15,7 @@ import { mountAndBindIsoSpecDrawer, renderIsoSpecDrawerHtml } from './isoSpecPic
 import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
 import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from './isoSheets.js';
 import { bindIsoSolverPanel, renderIsoSolverPanelHtml } from './isoSolverPanel.js';
-import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCanvasHudHtml } from './renderControls.js';
+import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCanvasHud } from './renderControls.js';
 import { bindDesktopHudBreakpoint, restoreIsoHudDetails, syncIsoHudDetails } from './isoDesktopHud.js';
 import { visibleIsoDrawer } from './isoPresentation.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
@@ -135,7 +135,7 @@ export function renderIso3dMain(state, actions) {
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   host.querySelector('[data-iso-view-note]').hidden=iso.editMode===true;
   const hudSlot = host.querySelector('[data-iso-hud-slot]');
-  hudSlot.innerHTML = renderIsoCanvasHudHtml(iso,isIsoModelTableOpen(host));
+  renderIsoCanvasHud(hudSlot,iso,isIsoModelTableOpen(host));
   const readouts = host.querySelector('[data-iso-readouts]');
   readouts.innerHTML = renderIsoOverlayReadouts(iso);
   bindIsoOverlayReadouts(readouts,state,rerender,canvasHost);

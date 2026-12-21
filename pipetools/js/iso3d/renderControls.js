@@ -13,7 +13,7 @@ export { bindIso3dStrip, renderIso3dStripHtml } from './isoCommandBar.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function renderIsoCanvasHudHtml(iso,tableOpen=false) {
+function renderIsoCanvasHudHtml(iso,tableOpen=false) {
   const mode = normalizeIsoOverlayMode(iso.overlay.colorMode);
   const labels = isoLabelFields(iso.overlay);
   const selCol = resolveSelectionColor(iso);
@@ -44,6 +44,19 @@ export function renderIsoCanvasHudHtml(iso,tableOpen=false) {
   </div>`;
 }
 
+export function renderIsoCanvasHud(slot,iso,tableOpen) {
+  const previous=slot.querySelector('[data-iso-label-menu]');
+  const open=Boolean(previous?.open);
+  const focus=slot.ownerDocument.activeElement;
+  const field=previous?.contains(focus)?focus.dataset.isoLabelField:null;
+  slot.innerHTML=renderIsoCanvasHudHtml(iso,tableOpen);
+  if(!open)return;
+  const menu=slot.querySelector('[data-iso-label-menu]');
+  menu.open=true;
+  if(field)[...menu.querySelectorAll('[data-iso-label-field]')]
+    .find(input=>input.dataset.isoLabelField===field)?.focus({preventScroll:true});
+}
+
 export function bindIsoStageControls(host, state, rerender, persistView) {
   const redrawCanvas = () => {
     const ch = host.querySelector('#iso3d-canvas-host');
@@ -70,6 +83,10 @@ export function bindIsoStageControls(host, state, rerender, persistView) {
     rerender();
   });
   const labelMenu=host.querySelector('[data-iso-label-menu]');
+  labelMenu?.querySelector('summary').addEventListener('click',event=>{
+    event.preventDefault();
+    labelMenu.open=!labelMenu.open;
+  });
   labelMenu?.addEventListener('change',event=>{
     if(!event.target.dataset.isoLabelField)return;
     const labelFields=[...labelMenu.querySelectorAll('[data-iso-label-field]:checked')].map(input=>input.dataset.isoLabelField);
