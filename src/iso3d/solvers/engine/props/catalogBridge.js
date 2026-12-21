@@ -2,6 +2,7 @@ import { PSI_TO_MPA } from '../units.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 import { circularSection } from './sectionProps.js';
 import { interpolateCurve, validCurve } from './materialProps.js';
+import { pipeDimensionRecords } from '../../../../db/runtimeCatalog.js';
 
 export const B165_RATINGS_PSI = Object.freeze({
   '150#': [[-20, 285], [100, 285], [200, 260], [300, 230], [400, 200], [500, 170], [600, 140], [700, 110], [800, 80]],
@@ -43,13 +44,14 @@ export function resolveCatalogPipe(sizeNps, schedule, assets = {}) {
   const sch = normalizeSchedule(schedule);
   const rows = Array.isArray(assets.pipeRows) ? assets.pipeRows : [];
   if (nps === null || !sch) return { missing: true, dataSource: 'MISSING_DATA', odMm: null, wallMm: null, OD: null, wallIn: null };
-  const candidates = rows.filter((r) => {
+  const matches = rows.filter((r) => {
     const rn = parseNps(r.nps);
     return rn !== null && Math.abs(rn - nps) < 1e-6 && normalizeSchedule(r.schedule) === sch;
   });
+  const dimensionKey=r=>[readFinite(readTag(r.odMm??r.dimensions?.odMm)),readFinite(readTag(r.wallMm??r.dimensions?.wallMm))].join('|');
+  const candidates=pipeDimensionRecords(matches,dimensionKey);
   const exact=candidates[0];
   if (!exact) return { missing: true, dataSource: 'MISSING_DATA', odMm: null, wallMm: null, OD: null, wallIn: null };
-  const dimensionKey=r=>[readFinite(readTag(r.odMm??r.dimensions?.odMm)),readFinite(readTag(r.wallMm??r.dimensions?.wallMm))].join('|');
   if(candidates.some(r=>dimensionKey(r)!==dimensionKey(exact)))return {missing:true,dataSource:'AMBIGUOUS_SECTION',odMm:null,wallMm:null,OD:null,wallIn:null,candidateIds:candidates.map(r=>r.id??null)};
   const odMm = readFinite(readTag(exact.odMm ?? exact.dimensions?.odMm));
   const wallMm = readFinite(readTag(exact.wallMm ?? exact.dimensions?.wallMm));

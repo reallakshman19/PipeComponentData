@@ -10,6 +10,16 @@ export function canonicalCatalogRows(rows = []) {
 
 const identityFields=['nps','schedule','classRating','subtype','endType','endConnection','facing','odMm','wallMm','weightKg','weightKgPerM'];
 const comparable=v=>v&&typeof v==='object'&&'value' in v?v.value:v;
+
+/** Collapse grade rows that only reference a dimension record already in the lookup. */
+export function pipeDimensionRecords(rows, sectionKey) {
+  const sources = new Map(rows.filter(row => row.id && !row.dimensionRowId).map(row => [row.id,row]));
+  return rows.filter(row => {
+    const source = sources.get(row.dimensionRowId);
+    return !source || comparable(row.weightKgPerM) != null || sectionKey(row) !== sectionKey(source);
+  });
+}
+
 function fields(row){
  const out=new Map();
  for(const k of identityFields){const v=comparable(row[k]);if(v!=null&&['number','string','boolean'].includes(typeof v))out.set(k,v);}

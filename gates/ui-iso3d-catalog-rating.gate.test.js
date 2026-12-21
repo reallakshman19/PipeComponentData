@@ -11,6 +11,8 @@ import { assignCatalogRowToSegment } from '../src/iso3d/isoCatalogBinding.js';
 import { createEmptyIsoDoc, extricateRouteFromNode, undoIsoDoc } from '../src/iso3d/isoRouteModel.js';
 import { fromIsoUxmlXml, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
 import { isoBundleMaterialChoices, resolveMaterialProperties } from '../src/iso3d/solvers/engine/props/materialProps.js';
+import { resolveCatalogPipe } from '../src/engine/props/catalogBridge.js';
+import { resolveCatalogPipe as resolveIsoCatalogPipe } from '../src/iso3d/solvers/engine/props/catalogBridge.js';
 
 const read = family => normalizeRows(JSON.parse(readFileSync(
   new URL(`../data/normalized/${family}.json`,import.meta.url),'utf8',
@@ -50,6 +52,24 @@ test('stainless pipe filters return grades with matching schedule geometry and n
   assert.deepEqual([changed.material,changed.diameter,changed.thickness,changed.meta.massKgPerM],['A790 S32205',323.8,12.7,undefined]);
   assert.deepEqual(undoIsoDoc(result.doc).segments,base.segments);
   assert.equal(fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(result.doc)).segments[0].material,'A790 S32205');
+});
+
+test('grade aliases preserve the schedule source and retain independent engineering values', () => {
+  const source=read('pipes').find(row=>row.id==='PIPE|NPS16|SCH40S');
+  const grade=read('pipes-stainless').find(row=>row.dimensionRowId===source.id && row.material==='A790 S32205');
+  for (const resolve of [resolveCatalogPipe,resolveIsoCatalogPipe]) {
+    const shared=resolve(16,'40S',{pipeRows:[grade,source]});
+    assert.deepEqual(shared.candidateIds,[source.id]);
+    assert.deepEqual([shared.sourceId,shared.wallMm,shared.weightKgPerM],[source.id,9.53,source.weightKgPerM]);
+    const selected=resolve(16,'40S',{pipeRows:[grade]});
+    assert.deepEqual([selected.sourceId,selected.wallMm,selected.weightKgPerM],[grade.id,9.53,null]);
+    const independent={...grade,weightKgPerM:100};
+    assert.equal(resolve(16,'40S',{pipeRows:[source,independent]}).sourceId,null);
+    const conflicting={...grade,wallMm:10.5};
+    const rejected=resolve(16,'40S',{pipeRows:[source,conflicting]});
+    assert.equal(rejected.dataSource,'AMBIGUOUS_SECTION');
+    assert.deepEqual(rejected.candidateIds,[source.id,grade.id]);
+  }
 });
 
 test('Iso Draw exposes rating alongside size, subtype, schedule and branch when rated rows exist', () => {
