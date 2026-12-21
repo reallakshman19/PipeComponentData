@@ -1,4 +1,6 @@
 /** Project the factors retained by an accepted solve. No fitting rules run here. */
+import { needsIsoElbowPressureChoice } from './isoFrameSettings.js';
+
 const fittingTypes=new Set(['ELBOW','BEND','ARC','TEE','OLET','REDUCER','FLANGE','VALVE','CAP','GASKET']);
 const finite=value=>Number.isFinite(value)?value:null;
 const hasFactorOverride=values=>values.some(value=>Number.isFinite(value) && value!==1);
@@ -35,8 +37,12 @@ function memberFactorRow(seg,member,component,physical) {
   const override=hasFactorOverride([values.sifIn,values.sifOut,values.kIn,values.kOut]) || values.eiIn!==null || values.eiOut!==null;
   if (!seg.meta?.arc && !fittingTypes.has(seg.type) && !resolution?.factors && !resolution?.stressFactors && !override) return null;
   const factors=resolution?.factors;
+  const warnings=resolution?.warnings??[];
+  const elbow=Boolean(seg.meta?.arc) || ['ELBOW','BEND','ARC'].includes(seg.type);
+  const nominalElbowFlexibility=elbow && !factors && values.kIn===1 && values.kOut===1 && values.eiIn===null && values.eiOut===null;
   return {...values,pieceId:seg.id,type:seg.type,sourceId:seg.meta?.sourceComponentId??null,
-    basis:factorBasis(resolution,override),source:factors?.source??null,warnings:resolution?.warnings??[],
+    basis:factorBasis(resolution,override),source:factors?.source??null,warnings,
+    nominalElbowFlexibility,needsPressureChoice:needsIsoElbowPressureChoice(warnings),
     pressureCorrection:factors?.pressureCorrection??null,pressureMPa:finite(factors?.pressureMPa)};
 }
 

@@ -409,9 +409,12 @@ body:has(.app-shell[data-active-module="3D Stress & Network"]) {
 
 .iso-drawer-tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  grid-template-columns: repeat(12,minmax(0,1fr));
   gap: 5px;
 }
+
+.iso-drawer-tabs > .iso-dtab { grid-column: span 3; }
+.iso-drawer-tabs > :is([data-iso-open="spec"],[data-iso-open="edit"],[data-iso-open="process"]) { grid-column: span 4; }
 
 .iso-dtab {
   padding: 5px 4px;
@@ -1106,7 +1109,6 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-preset-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .iso-preset-btn { grid-template-columns: 26px minmax(0, 1fr); justify-items: start; gap: 5px; text-align: start; }
 .iso-preset-btn svg { max-width: 100%; }
-.iso-drawer-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .iso-drawer-host { min-width: 0; overflow-wrap: anywhere; }
 .iso-drawer-host summary, .iso-hud-body summary { cursor: pointer; }
 .iso-gesture-editor[data-iso-gesture-editor="length"] .iso-form-grid {
@@ -1198,10 +1200,14 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
     height: clamp(108px,13dvh,145px);
   }
   .iso-side-col { grid-template-rows: auto minmax(0,1fr); }
-  .iso-drawer-tabs { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 3px; }
+  .iso-drawer-tabs { gap: 3px; }
   .iso-dtab { font-size: 11px; padding-inline: 0; min-width: 0 !important; }
   .iso-dtab-short { display: inline; }
   .iso-dtab-wide { display: none; }
+}
+@media (min-width: 390px) and (max-width: 639px), (min-width: 390px) and (max-width: 959px) and (orientation: portrait) {
+  .iso-workbench:not([data-iso-inspector-floating="true"]) .iso-drawer-tabs { grid-template-columns: repeat(7,minmax(0,1fr)); }
+  .iso-workbench:not([data-iso-inspector-floating="true"]) .iso-drawer-tabs > .iso-dtab { grid-column: auto; }
 }
 @media (max-width: 639px) {
   .iso-strip-row { display: grid; grid-template-columns: minmax(0,1fr); justify-content: stretch; gap: 3px; }
@@ -1661,10 +1667,17 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-factor-report button, .iso-factor-report select { min-height: 44px; }
 .iso-factor-report-body { grid-row: 3; min-height: 0; overflow: auto; }
 .iso-factor-report-body > p:first-child { margin-top: 0; }
+.iso-factor-guidance { font-size: .875rem; }
+.iso-factor-guidance p { margin: .35rem 0; }
 .iso-factor-table { overflow-x: auto; margin-bottom: .75rem; }
 .iso-factor-table table { border-collapse: collapse; width: 100%; font-size: .85rem; }
 .iso-factor-table caption { padding-block: .35rem; font-weight: 600; text-align: start; }
 .iso-factor-table th, .iso-factor-table td { padding: .45rem; border-bottom: 1px solid var(--border, #304765); text-align: start; vertical-align: top; }
 .iso-factor-table thead th { white-space: nowrap; }
-.iso-factor-table td:last-child { min-width: 12rem; }
+.iso-factor-table td:last-child { min-width: 12rem; white-space: normal; }
 .iso-factor-table small { display: block; font-weight: 400; overflow-wrap: anywhere; }
+.iso-factor-source-id { max-width: 10rem; font-weight: 400; white-space: normal; }
+.iso-factor-source-id summary { cursor: pointer; }
+@media (max-width: 560px) {
+  .iso-factor-table thead th span { display: block; }
+}

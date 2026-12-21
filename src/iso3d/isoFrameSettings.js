@@ -2,6 +2,8 @@ import { PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
 import { isB31JElbowMethod } from './solvers/engine/props/bendFactors.js';
 
 export const ISO_BEND_PRESSURE_CHOICES = Object.freeze(['YES', 'NO']);
+export const needsIsoElbowPressureChoice = warnings =>
+  Boolean(warnings?.includes('Select whether to apply the B31J pressure correction.'));
 
 const present = value => value != null && value !== '';
 

@@ -17,19 +17,20 @@ import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from '.
 import { bindIsoSolverPanel, renderIsoSolverPanelHtml } from './isoSolverPanel.js';
 import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCanvasHud } from './renderControls.js';
 import { bindDesktopHudBreakpoint, restoreIsoHudDetails, syncIsoHudDetails } from './isoDesktopHud.js';
-import { visibleIsoDrawer } from './isoPresentation.js';
+import { openIsoDrawer, visibleIsoDrawer } from './isoPresentation.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { bindIsoBottomHud, isoBottomHudContext, renderIsoBottomHud, renderIsoHudNotice } from './isoBottomHud.js';
 import { normalizeIsoSelection, selectedIsoSegment } from './isoSelection.js';
 import { isoCatalogTarget } from './isoCatalogContext.js';
 import { isIsoModelTableOpen, renderIsoModelTable } from './isoModelTable.js';
 import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
-import { bindIsoInspectorLayout } from './isoInspectorLayout.js';
+import { bindIsoInspectorLayout, renderIsoInspectorTabs } from './isoInspectorLayout.js';
+import { bindIsoFittingReport } from './isoFittingReportView.js';
+import { focusIsoElbowSettings } from './isoContactSettingsView.js';
 import { shellSkeletonHtml } from './isoWorkbenchShell.js';
 import { bindIsoBulkFixPanel, renderIsoBulkPopup, syncIsoBulkPopup } from './isoBulkFixPanel.js';
 import { changesOnlyIsoFittingReview } from '../../../src/iso3d/isoFittingReviewPlan.js';
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function disposeIso3d(state) {
   const canvas=document.getElementById('iso3d-canvas-host');
   canvas?._isoCancelPointer?.(); canvas?._isoDisconnectResize?.(); canvas?._isoDisposePointer?.(); canvas?._isoDisposeBreakpoint?.();
@@ -159,17 +160,18 @@ export function renderIso3dMain(state, actions) {
   const notice=hud.querySelector('[data-iso-hud-notices]'), noticeMarkup=renderIsoHudNotice(iso);
   if (notice._isoMarkup!==noticeMarkup) { notice._isoMarkup=noticeMarkup; notice.innerHTML=noticeMarkup; }
   const topo = validateIsoTopology(iso.doc);
-  const topoWarn = topo.issues.length > 0;
   const panelShown=!iso.sidePanelHidden || workbench.dataset.isoDetails==='true';
   const panelLabel=panelShown?'Hide right panel':'Show right panel';
   host.querySelector('[data-iso-panel-controls]').innerHTML = `<button type="button" class="iso-mini-btn" data-iso-side-toggle aria-label="${panelLabel}" aria-controls="iso-inspector-panel" aria-expanded="${panelShown}" title="${panelLabel}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14${iso.sidePanelHidden?'M8 9l3 3-3 3':'M11 9l-3 3 3 3'}"/></svg></button>`;
-  host.querySelector('[data-iso-drawer-tabs]').innerHTML = `
-    <button type="button" class="iso-dtab ${drawer === 'spec' ? 'active' : ''}" data-iso-open="spec" aria-label="Properties${seg ? ` (${esc(seg.id)})` : ''}"><span class="iso-dtab-wide">Properties${seg ? ` (${esc(seg.id)})` : ''}</span><span class="iso-dtab-short">Spec</span></button>
-    <button type="button" class="iso-dtab ${drawer === 'edit' ? 'active' : ''} ${topoWarn ? 'is-warn' : ''}" data-iso-open="edit">Edit${topoWarn ? ` (${topo.issues.length}!)` : ''}</button>
-    <button type="button" class="iso-dtab ${drawer === 'process' ? 'active' : ''}" data-iso-open="process">Process</button>
-    <button type="button" class="iso-dtab ${drawer === 'support' ? 'active' : ''}" data-iso-open="support" aria-label="Supports"><span class="iso-dtab-wide">Supports</span><span class="iso-dtab-short">Support</span></button>
-    <button type="button" class="iso-dtab ${drawer === 'solver' ? 'active' : ''}" data-iso-open="solver" >Check</button>
-    <button type="button" class="iso-dtab ${drawer==='settings'?'active':''}" data-iso-open="settings">Settings</button>`;
+  const tabs = host.querySelector('[data-iso-drawer-tabs]');
+  tabs.innerHTML = renderIsoInspectorTabs(drawer, seg?.id, topo.issues.length);
+  bindIsoFittingReport(tabs, () => state.iso3d.job, () => {
+    if (workbench.dataset.isoDetails === 'true' || !host.querySelector('[data-iso-contact-settings]')) {
+      state.iso3d = openIsoDrawer({...state.iso3d, contactSettingsOpen:true}, 'solver');
+      rerender();
+    }
+    focusIsoElbowSettings(host);
+  });
 
   const drawerHost = host.querySelector('[data-iso-drawer-host]');
   const prevDrawerScroll = drawerHost.scrollTop;

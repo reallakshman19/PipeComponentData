@@ -7,6 +7,8 @@ import { projectIsoSolveResult } from '../src/iso3d/isoResultProjection.js';
 import { projectIsoCaseResults } from '../src/iso3d/isoCaseResultProjection.js';
 import { projectIsoFittingFactorReport } from '../src/iso3d/isoFittingFactorReport.js';
 import { isoFittingReportHtml } from '../pipetools/js/iso3d/isoFittingReportView.js';
+import { renderIsoInspectorTabs } from '../pipetools/js/iso3d/isoInspectorLayout.js';
+import { renderIsoSolverPanelHtml } from '../pipetools/js/iso3d/isoSolverPanel.js';
 
 const node = (id, x, y=0) => ({ id, x, y, z:0, meta:{} });
 const member = (id, startNodeId, endNodeId, meta={}) => ({
@@ -98,15 +100,41 @@ test('the report traces the fitting factors actually applied by the selected cas
   assert.match(html,/test-receipt/);
   assert.match(html,/nominal basis/);
   assert.match(html,/Calculated B31J-2017 elbow/);
+  assert.doesNotMatch(isoFittingReportHtml(ope1,true),/Why elbow k = 1|data-iso-report-elbow-settings/);
+});
+
+test('Report sits beside Check and gives a way to resolve nominal elbow flexibility', () => {
+  const tabs=renderIsoInspectorTabs('spec','S1',0);
+  assert.match(tabs,/data-iso-open="solver">Check<\/button>\s*<button[^>]+data-iso-fitting-report[^>]*>Report<\/button>/);
+  assert.doesNotMatch(renderIsoSolverPanelHtml(createInitialIso3dState()),/data-iso-fitting-report/);
+
+  const job=acceptedJob(runIsoSolver(elbow(),'ISO_CASES'));
+  const report=projectIsoFittingFactorReport(job,'EXP');
+  assert.deepEqual(report.sections.map(section=>section.id),['SUS','OPE1']);
+  for(const {rows:[row]} of report.sections) {
+    assert.deepEqual([row.kIn,row.kOut],[1,1]);
+    assert.equal(row.nominalElbowFlexibility,true);
+    assert.equal(row.needsPressureChoice,true);
+  }
+  const html=isoFittingReportHtml(report,true);
+  assert.match(html,/Why elbow k = 1/);
+  assert.match(html,/Default elbow pressure correction/);
+  assert.match(html,/B31J pressure correction was unset for S1\./);
+  assert.equal([...html.matchAll(/data-iso-report-elbow-settings/g)].length,1);
+  assert.match(html,/Apply solver settings/);
+  assert.doesNotMatch(isoFittingReportHtml(report),/data-iso-report-elbow-settings/);
 });
 
 test('the report identifies nominal mechanics, supplied EI and unavailable or stale cases', () => {
-  const job=acceptedJob(runIsoSolver(elbow(Math.PI/4),'ISO_CASES',config));
+  const job=acceptedJob(runIsoSolver(elbow(Math.PI/4),'ISO_CASES'));
   assert.ok(job.result.ok);
-  const nominal=projectIsoFittingFactorReport(job).sections[0].rows[0];
+  const report=projectIsoFittingFactorReport(job);
+  const nominal=report.sections[0].rows[0];
   assert.equal(nominal.basis,'Nominal mechanics');
   assert.deepEqual([nominal.sifIn,nominal.sifOut,nominal.kIn,nominal.kOut],[1,1,1,1]);
   assert.match(nominal.warnings.join(' '),/90-degree/);
+  assert.match(isoFittingReportHtml(report,true),/Why elbow k = 1/);
+  assert.doesNotMatch(isoFittingReportHtml(report,true),/data-iso-report-elbow-settings/);
   assert.match(projectIsoFittingFactorReport(job,'OPE2').message,/Enable and configure OPE2/);
   const stale=projectIsoFittingFactorReport({...job,status:'STALE'});
   assert.match(stale.message,/Run Check/);
@@ -144,6 +172,10 @@ test('Check exposes the saved defaults and rejects unsupported values before sol
   assert.match(html, /name="pressureAxialBasis"[\s\S]+value="CLOSED_END_EXTENSION" selected/);
   assert.match(html, /name="bendPressureCorrection"[\s\S]+value="YES" selected/);
   assert.match(html, /name="structuralWallBasis"[\s\S]+value="NOMINAL" selected/);
+  const screenHtml=renderIsoContactSettings({...restored,solverMode:'gc3d-cantilever'});
+  assert.match(screenHtml, /Elbow settings/);
+  assert.match(screenHtml, /name="bendPressureCorrection"[\s\S]+value="YES" selected/);
+  assert.doesNotMatch(screenHtml, /name="contactFriction"|name="pressureAxialBasis"/);
 
   const invalid = runIsoSolver(model, 'AUTO', { pressureAxialBasis:'RAW', bendPressureCorrection:true, structuralWallBasis:'ACTUAL' });
   assert.equal(invalid.ok, false);

@@ -15,7 +15,6 @@ import { bindIsoSupportIssueLinks, isoSupportLinkEsc as esc, renderIsoSupportIss
 import { renderIsoBulkFixPanel } from './isoBulkFixPanel.js';
 import { bindIsoContactSettings, renderIsoContactBasis, renderIsoContactFailure, renderIsoContactSettings } from './isoContactSettingsView.js';
 import { renderIsoContactAnalysis, renderIsoOperatingScreen } from './isoSolveAssessmentView.js';
-import { bindIsoFittingReport } from './isoFittingReportView.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 function readinessPill(ok, label, target) {
@@ -91,7 +90,6 @@ export function renderIsoSolverPanelHtml(iso) {
     </div>` : ''}
 
     <div class="iso-sheet-foot">
-      <button type="button" class="iso-mini-btn" data-iso-fitting-report aria-haspopup="dialog" title="SIF and flexibility factors">Report</button>
       <button type="button" class="iso-mini-btn" data-iso-export-svg>Export ISO SVG</button>
       <button type="button" class="iso-mini-btn" data-iso-export-uxml>Export UXML</button>
       ${hasIsoCaseInputs(iso.doc)?'<button type="button" class="iso-mini-btn" data-iso-export-case-project>Export ISO project UXML</button>':''}
@@ -114,7 +112,6 @@ export function downloadText(filename, content, mime) {
 
 export function bindIsoSolverPanel(host, state, rerender, onMutate) {
   bindIsoCaseControls(host,state,onMutate,rerender); bindIsoSupportIssueLinks(host,state,rerender);
-  bindIsoFittingReport(host,()=>state.iso3d.job);
   bindIsoContactSettings(host,state,rerender);
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
     if (!isIsoUiSolverMode(e.target.value)) return;

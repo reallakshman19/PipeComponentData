@@ -16,13 +16,29 @@ function factorBasis(row) {
   return `<strong>${esc(row.basis)}</strong>${text.filter(Boolean).length?`<small>${esc(text.filter(Boolean).join(' · '))}</small>`:''}`;
 }
 
+function elbowFlexibilityGuidance(sections, canOpenElbowSettings) {
+  const rows=sections.flatMap(section=>section.rows);
+  const nominal=[...new Set(rows.filter(row=>row.nominalElbowFlexibility).map(row=>row.pieceId))];
+  const unset=[...new Set(rows.filter(row=>row.needsPressureChoice).map(row=>row.pieceId))];
+  if (!nominal.length && !unset.length) return '';
+  return `<section class="iso-warn-box iso-factor-guidance" aria-label="Elbow flexibility guidance">
+    <strong>${nominal.length?'Why elbow k = 1':'Elbow pressure correction is unset'}</strong>
+    ${nominal.length?`<p>${esc(nominal.join(', '))} used nominal section stiffness in this solve. See Basis for each elbow’s reason.</p>`:''}
+    ${unset.length?`<p>B31J pressure correction was unset for ${esc(unset.join(', '))}.</p>
+      <p>In <strong>Check</strong>, open <strong>Contact settings</strong> (<strong>Elbow settings</strong> in GC3D) and find <strong>Default elbow pressure correction</strong>.
+      Choose <strong>Yes</strong> to use case pressure and elastic modulus, or <strong>No</strong> to calculate without the correction.
+      Select <strong>Apply solver settings</strong>, then <strong>Solve Isolated</strong>.</p>
+      ${canOpenElbowSettings?'<button type="button" class="iso-mini-btn" data-iso-report-elbow-settings>Open elbow settings</button>':''}`:''}
+  </section>`;
+}
+
 function fittingTable(rows) {
   if (!rows.length) return '';
   return `<div class="iso-factor-table" tabindex="0" aria-label="Scroll member factors">
     <table><caption>Member stiffness and bending recovery</caption><thead><tr>
-      <th scope="col">Piece</th><th scope="col">SIF in-plane</th><th scope="col">SIF out-of-plane</th>
-      <th scope="col">k in-plane</th><th scope="col">k out-of-plane</th><th scope="col">Basis</th>
-    </tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.pieceId)}<small>${esc(row.type)}</small>${row.sourceId?`<small>${esc(row.sourceId)}</small>`:''}</th>
+      <th scope="col">Piece</th><th scope="col">SIF <span>in-plane</span></th><th scope="col">SIF <span>out-of-plane</span></th>
+      <th scope="col">k <span>in-plane</span></th><th scope="col">k <span>out-of-plane</span></th><th scope="col">Basis</th>
+    </tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.pieceId)}<small>${esc(row.type)}</small>${row.sourceId?`<details class="iso-factor-source-id"><summary>Source ID</summary><small>${esc(row.sourceId)}</small></details>`:''}</th>
       ${cell(row.sifIn)}${cell(row.sifOut)}${cell(row.kIn)}${cell(row.kOut)}<td>${factorBasis(row)}</td></tr>`).join('')}</tbody></table>
   </div>`;
 }
@@ -38,16 +54,17 @@ function indexTable(rows) {
   </div>`;
 }
 
-export function isoFittingReportHtml(report) {
+export function isoFittingReportHtml(report, canOpenElbowSettings = false) {
   if(report.message) return `<p role="status">${esc(report.message)}</p>`;
   const basis=[report.solverId,report.inputFingerprint&&`Inputs ${report.inputFingerprint}`].filter(Boolean).join(' · ');
   return `<p class="muted" data-iso-fitting-report-basis>${esc(basis)}</p>${report.note?`<p>${esc(report.note)}</p>`:''}
+    ${elbowFlexibilityGuidance(report.sections, canOpenElbowSettings)}
     ${report.sections.map(section=>`<section>${section.id?`<h3>${esc(section.id)}</h3>`:''}
       ${fittingTable(section.rows)}${indexTable(section.indices)}${!section.rows.length && !section.indices.length && !section.notes.length?`<p>${noFactors}</p>`:''}
       ${section.notes.length?`<ul>${section.notes.map(note=>`<li>${esc(note)}</li>`).join('')}</ul>`:''}</section>`).join('')}`;
 }
 
-export function bindIsoFittingReport(host,getJob) {
+export function bindIsoFittingReport(host,getJob,openElbowSettings) {
   for(const button of host.querySelectorAll('[data-iso-fitting-report]')) button.addEventListener('click',()=>{
     const job=getJob();
     const cases=Object.values(job?.cases??{});
@@ -62,13 +79,22 @@ export function bindIsoFittingReport(host,getJob) {
       </select></label>`:''}
       <div class="iso-factor-report-body" data-iso-fitting-report-body></div>`;
     const selector=dialog.querySelector('[data-iso-fitting-report-case]');
+    const body=dialog.querySelector('[data-iso-fitting-report-body]');
+    let showSettings=false;
     const show=()=>{
-      dialog.querySelector('[data-iso-fitting-report-body]').innerHTML=isoFittingReportHtml(projectIsoFittingFactorReport(getJob(),selector?.value??activeCase));
+      const report=projectIsoFittingFactorReport(getJob(),selector?.value??activeCase);
+      body.innerHTML=isoFittingReportHtml(report, Boolean(openElbowSettings));
+      body.scrollTop=0;
+      body.querySelector('[data-iso-report-elbow-settings]')?.addEventListener('click',()=>{
+        showSettings=true;
+        dialog.close();
+      });
     };
     selector?.addEventListener('change',show);
     dialog.addEventListener('close',()=>{
       dialog.remove();
-      if(button.isConnected)button.focus({preventScroll:true});
+      if(showSettings) openElbowSettings();
+      else if(button.isConnected)button.focus({preventScroll:true});
     },{once:true});
     show();
     document.body.append(dialog);
