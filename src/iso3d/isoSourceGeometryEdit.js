@@ -56,7 +56,7 @@ export function reconcilePhysicalSourceGeometry(source,doc,moved){
    if(candidates.length===1)anchorDeltas.set(aid,candidates[0].delta);
   }
  }
- const changedParents=new Set(),translations=new Map();
+ const changedParents=new Set(),changedRigids=new Set(),translations=new Map();
  for(const c of graph.components){
   const ss=componentSegments.get(c.id)??[],ids=c.anchorIds??[];
   const ds=ids.map(id=>anchorDeltas.get(id)),eds=ss.flatMap(s=>[nodeDelta(s.startNodeId),nodeDelta(s.endNodeId)]);
@@ -65,13 +65,15 @@ export function reconcilePhysicalSourceGeometry(source,doc,moved){
   if(ds.some(d=>!d)||eds.some(d=>!d)){lossIds.push(c.id);continue;}
   const rigidShift=agree([...ds,...eds]);
   if(rigidShift){translations.set(c.id,rigidShift);continue;}
-  // Any nonuniform deformation other than a straight physical pipe length edit is not a qualified source edit.
-  if(c.type!=='PIPE'||ids.length!==2||!ss.length||ss.some(s=>s.type!=='PIPE')){lossIds.push(c.id);continue;}
+  // A single explicitly edited rigid span can change length along its existing axis.
+  const rigid=ss.length===1 && ss[0].type==='RIGID' && doc.segments.some(s=>s.id===ss[0].id && s.meta?.installedLengthSource==='manual');
+  if(ids.length!==2 || !rigid && (c.type!=='PIPE'||!ss.length||ss.some(s=>s.type!=='PIPE'))){lossIds.push(c.id);continue;}
   const [a,b]=ids.map(id=>add(point(anchors.get(id).point),anchorDeltas.get(id)));
   const oldAxis=sub(point(anchors.get(ids[1]).point),point(anchors.get(ids[0]).point)),axis=sub(b,a);
   if(!(norm(oldAxis)>0&&norm(axis)>0)||!close(mul(axis,1/norm(axis)),mul(oldAxis,1/norm(oldAxis)),1e-7)||
      !ss.every(s=>[s.startNodeId,s.endNodeId].every(id=>station(a,b,xyz(newNodes.get(id)))))){lossIds.push(c.id);continue;}
   changedParents.add(c.id);
+  if(rigid)changedRigids.add(c.id);
  }
  // No unaccounted moved editor node: a source virtual position can follow its fully translated physical owners.
  for(const id of moved){
@@ -104,8 +106,11 @@ export function reconcilePhysicalSourceGeometry(source,doc,moved){
   if(annotations?.squarePos!=null||annotations?.circleCoord!=null)lossIds.push(c.id);
  }
  for(const s of graph.segments.filter(s=>changedParents.has(s.componentId))){
-  if(s.type!=='PIPE_AXIS'||String(s.lengthUnit).toUpperCase()!==String(graph.units.coordinates).toUpperCase()){lossIds.push(s.id);continue;}
+  const rigid=changedRigids.has(s.componentId);
+  const unit=String(s.lengthUnit ?? (rigid?graph.units.length:'')).toUpperCase();
+  if((s.type!=='PIPE_AXIS' && !(rigid && s.type==='RIGID_AXIS')) || unit!==String(graph.units.coordinates).toUpperCase()){lossIds.push(s.id);continue;}
   s.length=norm(sub(point(anchors.get(s.endAnchorId).point),point(anchors.get(s.startAnchorId).point)));
+  if(rigid && !s.lengthUnit)s.lengthUnit=graph.units.length;
  }
  for(const sup of graph.supports){
   const d=anchorDeltas.get(sup.supportAnchorId)??zero;

@@ -35,7 +35,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   if (!ui.nodes && draftIsCurrent(iso,stored)) {
     Object.assign(ui,{open:true,view:stored.view,group:stored.group});
     beginDraft(iso,ui,stored.ids,stored.kind,stored.field);
-    if (ui.draft) ui.draft.values=stored.values;
+    if (ui.draft) Object.assign(ui.draft,{values:stored.values,fixedEnd:stored.fixedEnd});
   }
   if (!draftIsCurrent(iso,ui.draft)) ui.draft=null;
   const trackDraft=()=>{
@@ -132,6 +132,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
     if (Object.hasOwn(d,'isoTableBulk')) beginDraft(state.iso3d,ui,[...ui.marked],'process',ui.group==='wall'?'corrosionMm':'tOperate');
     if (Object.hasOwn(d,'isoTableClearMarked')) { ui.marked.clear(); ui.draft=null; }
     if (d.isoTableAction==='properties') return editInTable(ui.group);
+    if (d.isoTableAction==='rigid') return editInTable('section');
     if (d.isoTableAction) tableAction(host,state,ui,selected(),d.isoTableAction);
     const hit=rowHit(row,ui.view);
     if (hit && (d.isoTableSelect || d.isoTableCell || d.isoTableFill || !button && !event.target.closest('input'))) {
@@ -140,7 +141,7 @@ export function renderIsoModelTable(host,state,commit,refresh) {
       if (d.isoTableFill) {
         beginFillDown(state.iso3d,ui,filteredTableRows(ui,rows),row.id,d.kind,d.isoTableFill);
         ui.reveal=Boolean(ui.draft);
-      } else if (['section','process','designation','nodeName','material'].includes(d.kind)) beginDraft(state.iso3d,ui,[row.id],d.kind,d.isoTableCell);
+      } else if (['section','process','designation','nodeName','material','rigid'].includes(d.kind)) beginDraft(state.iso3d,ui,[row.id],d.kind,d.isoTableCell);
       if (['geometry','hardware'].includes(d.kind)) tableAction(host,state,ui,row,'geometry');
     }
     if (!event.target.closest('[data-iso-source-rest-form]') && !event.target.matches('[data-iso-table-include], [data-iso-table-input], [data-iso-table-query], [data-iso-table-width], select, [data-iso-table-apply]')) rerender();
@@ -167,6 +168,8 @@ export function renderIsoModelTable(host,state,commit,refresh) {
       ui.draft=null;
     } else if (target.matches('[data-iso-table-field]') && ui.draft) {
       ui.draft.field=target.value; ui.focus='[data-iso-table-input]';
+    } else if (target.matches('[data-iso-table-fixed-end]') && ui.draft?.kind==='rigid') {
+      ui.draft.fixedEnd=target.value;
     } else if (target.matches('[data-iso-table-line], [data-iso-table-type]')) {
       ui[target.matches('[data-iso-table-line]')?'line':'type']=target.value;
       if (ui.draft?.fill) ui.draft=null;

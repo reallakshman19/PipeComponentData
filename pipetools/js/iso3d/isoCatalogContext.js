@@ -47,7 +47,7 @@ export function isoCatalogContext(iso, seg) {
     adjacent[0].type==='PIPE' && !adjacent[0].meta?.arc && isIsoNodeUnrestrained(doc.nodes.find(node=>node.id===nodeId));
   return { type, kind: draft?.kind, sizeSource, preceding, outlet, valveFace, defaultPipeClass, allowBlind, turn,
     own: !draft || draft.kind === 'inline' && seg?.type === type ? seg : null,
-    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, isoPieceRating(sizeSource), preceding?.id, isoPieceRating(preceding), defaultPipeClass, allowBlind, turn]) };
+    key: JSON.stringify([type, draft?.kind, draft?.nodeId, seg?.id, sizeSource?.diameter, seg?.meta?.catalogRowId, seg?.material, isoPieceRating(sizeSource), preceding?.id, isoPieceRating(preceding), defaultPipeClass, allowBlind, turn]) };
 }
 
 export const isIsoBlindFlange = row => /(?:^|_)(?:BL|BLIND)(?:_|$)/.test(String(getRowSubtype(row ?? {})));
@@ -82,6 +82,7 @@ export function defaultIsoCatalogFilters(context, preferences, family, rows, pip
     }
   };
   if (nps) filters.nps = nps;
+  if (type==='PIPE' && own?.material) useAvailable('materialFamily',rows.find(row=>row.material===own.material)?.materialFamily);
   if (type==='ELBOW' && context.kind==='node' && [45,90].includes(context.turn)) {
     useAvailable('subtype','ELBOW_'+context.turn);
     useAvailable('schedule',sizeSource?.meta?.schedule);

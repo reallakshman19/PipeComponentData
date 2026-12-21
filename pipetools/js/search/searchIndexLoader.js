@@ -43,6 +43,8 @@ export function expandSearchIndexEntries(entries = []) {
     ...(e.ocls != null ? {outletClassRating:e.ocls} : {}),
     dn: e.dn ?? null,
     schedule: e.sch ?? null,
+    ...(e.mf ? {materialFamily:e.mf} : {}),
+    ...(e.mat ? {material:e.mat} : {}),
     standard: e.std ?? null,
     dataStatus: e.st ?? 'PARTIAL',
     fromSearchIndex: true,

@@ -19,6 +19,7 @@ export const COMPONENT_CATALOG = Object.freeze([
       'data/normalized/pipes-sch80-wave2.json',
       'data/normalized/pipes-sch80-wave3.json',
       'data/normalized/pipes-sch80-wave4.json',
+      'data/normalized/pipes-stainless.json',
       'data/normalized/pipes.json',
     ],
   },

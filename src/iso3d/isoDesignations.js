@@ -3,7 +3,8 @@ import { pushIsoHistory } from './isoRouteModel.js';
 const reject=error=>({ok:false,error});
 const sourceLine=seg=>seg.meta?.sourceLineRef || seg.meta?.sourceRackLineId || '';
 export const isoLineNo=seg=>seg.meta?.lineNo || sourceLine(seg);
-export const isoPieceRating=seg=>seg?.type==='PIPE' && Object.hasOwn(seg.meta ?? {},'rating')
+export const canEditIsoRating=seg=>seg?.type==='PIPE' || seg?.type==='RIGID';
+export const isoPieceRating=seg=>canEditIsoRating(seg) && Object.hasOwn(seg.meta ?? {},'rating')
   ? String(seg.meta.rating ?? '') : String(seg?.meta?.classRating || seg?.meta?.rating || seg?.meta?.component?.classRating || '');
 export const isoNodeName=node=>node.meta?.nodeName ?? '';
 const plainText=raw=>String(raw ?? '').trim();
@@ -43,10 +44,11 @@ export function planIsoDesignations(doc,{ids,values,cascade=false}) {
   const targets=isoDesignationTargets(doc,ids,cascade);
   if (!targets.length) return reject('Select existing pieces.');
   const setRating=Object.hasOwn(values,'rating'), setLine=Object.hasOwn(values,'lineNo');
-  if (setRating && ids.some(id=>targets.find(seg=>seg.id===id)?.type!=='PIPE')) {
-    return reject('Set the line rating on a pipe. Fittings carry their catalogue rating.');
+  if (setRating && ids.some(id=>!canEditIsoRating(targets.find(seg=>seg.id===id)))) {
+    return reject('Set Rating on a pipe or rigid element. Catalogue fittings carry their assigned rating.');
   }
   const source=targets.find(seg=>seg.id===ids[0]);
+  const directOwners=new Set(targets.filter(seg=>ids.includes(seg.id)).map(seg=>seg.meta?.sourceComponentId ?? seg.id));
   const rawRating=plainText(values.rating), rating=normalizeRating(rawRating) ?? (rawRating===isoPieceRating(source)?rawRating:null);
   if (setRating && rawRating && !rating) return reject('Enter a Class such as 150 or 600, or clear the rating.');
   const lineNo=plainText(values.lineNo);
@@ -54,7 +56,8 @@ export function planIsoDesignations(doc,{ids,values,cascade=false}) {
   const edits=new Map();
   for (const seg of targets) {
     const patch={};
-    if (setRating && seg.type==='PIPE' && (rating || '')!==isoPieceRating(seg)) patch.rating=rating || null;
+    const ratingTarget=canEditIsoRating(seg) && (directOwners.has(seg.meta?.sourceComponentId ?? seg.id) || source.type==='PIPE' && seg.type==='PIPE');
+    if (setRating && ratingTarget && (rating || '')!==isoPieceRating(seg)) patch.rating=rating || null;
     if (setLine && (lineNo || sourceLine(seg))!==isoLineNo(seg)) patch.lineNo=lineNo || null;
     if (Object.keys(patch).length) edits.set(seg.id,{...seg,meta:{...seg.meta,...patch}});
   }

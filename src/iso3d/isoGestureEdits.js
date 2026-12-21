@@ -46,11 +46,15 @@ export function planIsoLength(doc, id, lengthMm, fixedEnd, hardware = false, mas
   const span = isoStraightSpan(doc, id);
   if (!span) return blocked('This element has no editable installed length.');
   const { seg, lengthMm:old } = span;
-  if (hardware && (!['VALVE','FLANGE','REDUCER'].includes(seg.type) || seg.meta?.terminalKind || seg.meta?.arc)) {
+  const rigid = seg.type==='RIGID';
+  if (hardware && (!['VALVE','FLANGE','REDUCER','RIGID'].includes(seg.type) || seg.meta?.terminalKind || seg.meta?.arc)) {
     return blocked('This fitting uses catalogue geometry at its connected ports.');
   }
-  if (!Number.isFinite(lengthMm) || lengthMm <= 1) return blocked('Enter a length greater than 1 mm.');
-  if (massKg !== null && massKg !== undefined && (!(massKg > 0) || !Number.isFinite(massKg))) return blocked('Enter a positive weight in kg or leave it blank.');
+  const minLength = rigid ? 0.001 : 1;
+  if (!Number.isFinite(lengthMm) || lengthMm <= minLength) return blocked(`Enter a length greater than ${minLength} mm.`);
+  if (massKg != null && (!Number.isFinite(massKg) || (rigid ? massKg < 0 : massKg <= 0))) {
+    return blocked(rigid ? 'Enter a nonnegative mass in kg.' : 'Enter a positive weight in kg or leave it blank.');
+  }
   let movingIds = [];
   if (!near(old, lengthMm)) {
     const moving = fixedEnd === 'end' ? seg.startNodeId : seg.endNodeId;
@@ -73,6 +77,7 @@ export function planIsoLength(doc, id, lengthMm, fixedEnd, hardware = false, mas
     return { ...result, movingIds, movingSupports };
   }
   const oldMass = seg.meta?.massKg ?? seg.meta?.weightKg ?? null;
+  if (rigid && massKg===null && oldMass!==null) return blocked('Enter a nonnegative mass in kg.');
   if (flatSide !== undefined && (!isEccentricIsoReducer(seg) || !['top','bottom'].includes(flatSide))) return blocked('Flat-side orientation applies to an eccentric reducer.');
   if (near(old, lengthMm) && (massKg === undefined || massKg === oldMass) && (flatSide === undefined || flatSide === (seg.meta?.eccentricFlatSide ?? 'bottom'))) {
     return { ok:true, unchanged:true, doc, shiftedNodes:0 };
@@ -83,14 +88,15 @@ export function planIsoLength(doc, id, lengthMm, fixedEnd, hardware = false, mas
       if (s.id !== id) return s;
       const meta = { ...s.meta };
       if (flatSide) meta.eccentricFlatSide = flatSide;
-      if (!near(old, lengthMm) && massKg !== undefined) {
+      if (!near(old, lengthMm) && (rigid || massKg !== undefined)) {
         meta.installedLengthSource = 'manual';
-        meta.catalogFaceToFaceMm ??= meta.faceToFaceMm;
+        if (!rigid) meta.catalogFaceToFaceMm ??= meta.faceToFaceMm;
         meta.faceToFaceMm = lengthMm;
       }
       if (massKg !== undefined && massKg !== oldMass) {
-        meta.catalogMassKg ??= oldMass;
+        if (!rigid) meta.catalogMassKg ??= oldMass;
         delete meta.weightKg;
+        if (rigid) delete meta.massSourceRow;
         meta.massKg = massKg;
         meta.massSource = 'manual';
         meta.massBasis = 'manual installed weight';

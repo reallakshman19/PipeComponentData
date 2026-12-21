@@ -78,11 +78,9 @@ export function extractSpecBindingFromRow(row, context = {}) {
   const outletWallMm = readRowMeasure(row, ['outletWallMm', 'branchWallMm']) ?? outletMatch?.wallMm ?? null;
   const weightKg = isoCatalogComponentMass(row);
   const weightKgPerM = readRowMeasure(row, ['weightKgPerM', 'massKgPerM']);
-  const material = typeof row.materialFamily === 'string' && row.materialFamily.trim() && !/^(CS|SS)$/i.test(row.materialFamily.trim())
-    ? row.materialFamily.trim()
-    : row.materialFamily === 'CS' ? 'Carbon Steel'
-    : row.materialFamily === 'SS' ? 'Austenitic Stainless Steel 18 Cr 8 Ni'
-    : typeof row.material === 'string' && row.material.trim() ? row.material.trim() : undefined;
+  const family = typeof row.materialFamily==='string' ? row.materialFamily.trim() : '';
+  const exactMaterial = typeof row.material==='string' ? row.material.trim() : '';
+  const material = exactMaterial || ({CS:'Carbon Steel',SS:'Austenitic Stainless Steel 18 Cr 8 Ni'})[family] || family || undefined;
 
   return {
     ok: true,

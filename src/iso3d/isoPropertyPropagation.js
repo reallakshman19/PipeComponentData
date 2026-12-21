@@ -45,7 +45,10 @@ function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers =
       delete next.meta.catalogRowId;
     }
   }
-  if (sectionPatch.weightKgPerM != null && next.type === 'PIPE') next.meta.massKgPerM = sectionPatch.weightKgPerM;
+  if (next.type==='PIPE') {
+    if (sectionPatch.weightKgPerM!=null) next.meta.massKgPerM=sectionPatch.weightKgPerM;
+    else if (sectionPatch.sourceType==='PIPE' && sectionPatch.catalogRowId) delete next.meta.massKgPerM;
+  }
   if (sectionPatch.outletOdMm != null && next.type === 'REDUCER') next.meta.outletOdMm = sectionPatch.outletOdMm;
   if (sectionPatch.outletWallMm != null && next.type === 'REDUCER') next.meta.outletWallMm = sectionPatch.outletWallMm;
   if (sectionPatch.componentMeta && !preserveCatalogIfTypeDiffers) {

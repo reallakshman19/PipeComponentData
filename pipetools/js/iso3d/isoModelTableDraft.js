@@ -37,8 +37,8 @@ export function beginTablePropertyEdit(iso,ui,request) {
   if (group==='wall') field='corrosionMm';
   if (fromSheet && iso.procSection==='fluid') field='fluidDensityKgM3';
   if (group==='section') {
-    kind=canEditIsoTableSection(seg) && seg.diameter>0 && seg.thickness>0 ? 'section' : 'designation';
-    field=kind==='section'?'odMm':'lineNo';
+    kind=seg.type==='RIGID'?'rigid':canEditIsoTableSection(seg) && seg.diameter>0 && seg.thickness>0 ? 'section' : 'designation';
+    field=kind==='rigid'?'customRigidName':kind==='section'?'odMm':'lineNo';
   }
   Object.assign(ui,{open:true,view:'pieces',group,query:'',line:'',type:'',reveal:true});
   ui.marked.clear();

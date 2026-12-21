@@ -30,6 +30,11 @@ export function renderIsoSpecDrawerHtml(iso) {
     return renderIsoNodeProperties(iso) || `<div class="iso-drawer-empty">${drawing}</div>`;
   }
   const draft = currentIsoPlacement(iso), context = isoCatalogContext(iso, seg), basis = context.valveFace?.valve ?? seg;
+  if (context.type==='RIGID' && !draft) return `<div class="iso-spec-drawer">
+    <div class="iso-drawer-head"><strong>${esc(seg.id)} · ${esc(seg.meta?.customRigidName || 'Rigid')}</strong><button type="button" class="iso-mini-btn" data-iso-close-drawer aria-label="Close properties">✕</button></div>
+    ${renderIsoMemberInputBasis(seg)}${renderIsoLineProperties(iso,seg)}
+    <button type="button" class="iso-mini-btn" data-iso-edit-in-table="section" ${iso.editMode?'':'disabled'}>Edit rigid in table</button>
+  </div>`;
   const m = basis.meta ?? {};
   const attachment = iso.doc.nodes.find(node => node.meta?.branchFitting?.branchSegmentId === seg.id && node.meta.branchFitting.catalogRowId);
   const od = m.pipe?.od_mm ?? basis.diameter ?? '';
@@ -53,7 +58,7 @@ export function renderIsoSpecDrawerHtml(iso) {
     const facts = context.type==='FLANGE' ? isoFlangeCatalogFacts(r) : buildPrimaryReadout(r).slice(0, 2).map((p) => `${p.label}:${p.value}`).join(' · ');
     const active = (draft?.row?.id ?? m.catalogRowId) === r.id;
     const schedule = filterValue(r,'schedule'), rating = filterValue(r,'pressureRating');
-    const spec = [schedule && `Sch ${schedule}`, r.classRating && `CL ${r.classRating}`, rating && `Rating ${rating}`].filter(Boolean).join(' · ');
+    const spec = [schedule && `Sch ${schedule}`, r.classRating && `CL ${r.classRating}`, rating && `Rating ${rating}`, context.type==='PIPE' && r.material].filter(Boolean).join(' · ');
     return `<div class="iso-catalog-row-wrap"><button type="button" class="iso-catalog-chip ${active ? 'is-active' : ''}" data-iso-pick-row="${esc(r.id)}" ${dis}>
       <span>${esc(r.subtype || r.componentType)} · ${esc(r.nps || (r.largeNps ? `${r.largeNps}×${r.smallNps}` : ''))}" ${esc(spec)}</span>
       <small>${esc(facts)}</small>
@@ -141,6 +146,7 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
   });
 
   const context = isoCatalogContext(iso, seg);
+  if (context.type==='RIGID' && !currentIsoPlacement(iso)) return;
   if (iso.catalog.family !== dbFamilyForIsoType(context.type) || iso.catalog.contextKey !== context.key) {
     if (!iso.catalog.loading) void ensureIsoCatalogForSegment(state, context.type, rerender);
     return;

@@ -1,6 +1,7 @@
 import { buildLeftDialModel, buildRightDialModel, buildHorizontalDialModel } from '../mobileDialModel.js';
 import { catalogFacet, reconcileCatalogSelection } from '../pipespecFilters.js';
 import { rememberIsoCatalogChoice } from './isoCatalogContext.js';
+import { PIPE_MATERIAL_LABELS } from '../../../src/db/stainlessPipeGrades.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -27,7 +28,7 @@ export function renderIsoCatalogFilters(rows, filters) {
     ? '<label>Rating<select disabled><option>Not listed</option></select></label>' : '';
   return `<div class="iso-catalog-filters" aria-label="PipeSpec filters">${usable.map(model=>
     `<label>${esc(model.label)}<select data-iso-catalog-filter="${esc(model.filterKey)}">${model.items.map(item=>
-      `<option value="${esc(item.value)}" ${String(item.value)===String(model.activeValue)?'selected':''}>${item.value ? esc(item.label) : 'All'}</option>`).join('')}</select></label>`).join('')}${unrated}</div>`;
+      `<option value="${esc(item.value)}" ${String(item.value)===String(model.activeValue)?'selected':''}>${item.value ? esc(model.filterKey==='materialFamily'?PIPE_MATERIAL_LABELS[item.value]??item.label:item.label) : 'All'}</option>`).join('')}</select></label>`).join('')}${unrated}</div>`;
 }
 
 export function bindIsoCatalogFilters(host, state, rows, type, rerender) {

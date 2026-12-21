@@ -1,4 +1,4 @@
-import { isoDesignationTargets, isoLineNo, isoNodeName, isoPieceRating, planIsoDesignations, planIsoNodeName } from '../../../src/iso3d/isoDesignations.js';
+import { canEditIsoRating, isoDesignationTargets, isoLineNo, isoNodeName, isoPieceRating, planIsoDesignations, planIsoNodeName } from '../../../src/iso3d/isoDesignations.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { selectedIsoNode } from './isoSelection.js';
 import { isoSavedAttr } from './isoSavedFields.js';
@@ -15,7 +15,7 @@ export function renderIsoLineProperties(iso,seg) {
   const downstream=isoDesignationTargets(iso.doc,[seg.id],true).filter(piece=>piece.id!==seg.id);
   const title=downstream.length ? 'Downstream: '+downstream.map(piece=>piece.id).join(', ') : 'No downstream pieces on this line';
   return `<form class="iso-line-properties" data-iso-line-properties="${esc(seg.id)}" aria-label="Pipe and line properties">
-    <div class="iso-form-grid"><label>Rating (Class)<input name="rating" data-iso-line-rating value="${esc(draft.rating ?? isoPieceRating(seg))}" placeholder="${pipe && iso.defaultPipeClass ? 'Default CL '+esc(iso.defaultPipeClass) : 'Unspecified'}" ${pipe?disabled:'readonly'}${isoSavedAttr(isoPieceRating(seg))}></label>
+    <div class="iso-form-grid"><label>Rating (Class)<input name="rating" data-iso-line-rating value="${esc(draft.rating ?? isoPieceRating(seg))}" placeholder="${pipe && iso.defaultPipeClass ? 'Default CL '+esc(iso.defaultPipeClass) : 'Unspecified'}" ${canEditIsoRating(seg)?disabled:'readonly'}${isoSavedAttr(isoPieceRating(seg))}></label>
     <label>Line No<input name="lineNo" data-iso-line-no maxlength="100" value="${esc(draft.lineNo ?? isoLineNo(seg))}" ${disabled}${isoSavedAttr(isoLineNo(seg))}></label></div>
     <div class="iso-head-actions"><button class="iso-mini-btn" type="submit" ${disabled}>Set line properties</button>
     <button class="iso-apply-btn" type="submit" data-iso-line-cascade title="${esc(title)}" ${disabled}>Set &amp; Cascade</button></div>
@@ -56,7 +56,7 @@ export function bindIsoDesignationControls(host,state,seg,commit,rerender) {
   };
   bind('[data-iso-line-properties]',(iso,form,submitter)=>{
     const values={lineNo:form.querySelector('[data-iso-line-no]').value};
-    if (seg.type==='PIPE') values.rating=form.querySelector('[data-iso-line-rating]').value;
+    if (canEditIsoRating(seg)) values.rating=form.querySelector('[data-iso-line-rating]').value;
     return planIsoDesignations(iso.doc,{ids:[seg.id],values,cascade:Boolean(submitter?.hasAttribute('data-iso-line-cascade'))});
   });
   bind('[data-iso-node-properties]',(iso,form)=>planIsoNodeName(iso.doc,iso.doc.selectedNodeId,form.querySelector('[data-iso-node-name]').value));
