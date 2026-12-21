@@ -123,7 +123,7 @@ function formHtml(draft,doc) {
     if (!span) return '';
     const {seg,a,b,lengthMm,arcLengthMm}=span;
     const lengths=arcLengthMm?tableValue(arcLengthMm)+' mm → '+tableValue(lengthMm)+' mm straight':tableValue(lengthMm)+' mm';
-    return '<form class="iso-table-edit iso-table-fill-review" data-iso-table-form>'+
+    return '<form class="iso-table-edit iso-table-convert-review" data-iso-table-form>'+
       '<div class="iso-table-edit-target"><strong>Convert to pipe · '+esc(seg.id)+'</strong>'+
       '<span>'+esc(seg.type+' → PIPE · '+a.id+' to '+b.id+' · '+lengths)+'</span></div>'+
       '<span class="iso-table-fill-scope">'+(seg.type==='ELBOW'?
