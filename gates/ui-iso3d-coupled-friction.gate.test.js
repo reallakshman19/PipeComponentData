@@ -20,7 +20,7 @@ function nearVector(actual, expected, tolerance, label) {
   }
 }
 
-function equilibriumFixture() {
+function equilibriumFixture(stiffness = []) {
   const nodes = ['A', 'B', 'C', 'D', 'E'].map((id, i) => ({ id, x: 1000 * i, y: 0, z: 0 }));
   const dimension = 6 * nodes.length;
   const fixed = new Map([[7, 0], [12, 0], [13, 0]]); // B is guided in Y. C has a guide and line stop.
@@ -46,15 +46,17 @@ function equilibriumFixture() {
     const load = -mu * normal[i] / Math.hypot(x, y);
     return [x * load, y * load];
   };
-  const displacement = travel.flatMap(v => [...v, 0, 0, 0, 0]);
   const reaction = travel.flatMap((v, i) => [...tangent(v, i), normal[i], 0, 0, 0]);
+  const displacement = travel.flatMap((v,i) => [...v.map((x,j) =>
+    stiffness[i] == null ? x : x - reaction[6*i+j]/stiffness[i]), 0, 0, 0, 0]);
   const rhs = K.map((row, i) => row.reduce((load, stiffness, j) => load + stiffness * displacement[j], 0) - reaction[i]);
-  return { problem: { K, rhs, fixed, spring: Array(dimension).fill(0), nodes }, contacts: nodes.map(n => rest(n.id)),
+  return { problem: { K, rhs, fixed, spring: Array(dimension).fill(0), nodes },
+    contacts: nodes.map((n,i) => ({...rest(n.id),tangentialStiffnessNPerMm:stiffness[i]??null})),
     expected: { displacement, reaction, normal } };
 }
 
-test('coupled ideal friction satisfies equilibrium and every contact law in both support orders', () => {
-  const { problem, contacts, expected } = equilibriumFixture();
+function assertCoupledEquilibrium(stiffness) {
+  const { problem, contacts, expected } = equilibriumFixture(stiffness);
   for (const [order, ordered] of [['forward', contacts], ['reverse', contacts.toReversed()]]) {
     const result = solveGeneralContactStep({ ...problem, settings: {
       contacts: ordered, contactMaxIterations: 55, contactToleranceN: tolN, contactToleranceMm: tolMm,
@@ -69,6 +71,9 @@ test('coupled ideal friction satisfies equilibrium and every contact law in both
       nearVector([current.clearanceMm], [0], tolMm, node.id + ' bearing clearance');
       nearVector([current.normalReactionN], [expected.normal[i]], tolN, node.id + ' normal reaction');
       assert.ok(Math.hypot(...current.frictionN) <= current.frictionLimitN + tolN);
+      if (stiffness[i] != null) {
+        nearVector(current.tangentialElasticDisplacementMm, [...current.frictionN.map(f => -f/stiffness[i]),0],tolMm,'pre-slip compliance');
+      }
       const slip = Math.hypot(...current.slipMm);
       if (['A', 'B', 'D'].includes(node.id)) {
         assert.equal(current.mode, 'SLIP');
@@ -81,6 +86,14 @@ test('coupled ideal friction satisfies equilibrium and every contact law in both
       }
     }
   }
+}
+
+test('coupled ideal friction satisfies equilibrium and every contact law in both support orders', () => {
+  assertCoupledEquilibrium([]);
+});
+
+test('coupled finite and ideal contacts converge with the same signed force and clearance checks', () => {
+  assertCoupledEquilibrium([1600,3100,null,null,2700]);
 });
 
 function pipingFixture(guided = false) {
@@ -125,9 +138,17 @@ test('Auto withholds an operating trial and its range when the contact budget is
   assert.equal(cases.EXP.status, 'UNAVAILABLE');
   assert.equal(cases.OPE1.maxDispMm, undefined);
   assert.equal(cases.OPE1.contactFailure.iterations, 1);
+  assert.equal(cases.OPE1.contactFailure.loadStep, 'OPE1');
   const contactNodes = new Set(model.nodes.slice(1).map(node => node.id));
   const violations = cases.OPE1.contactFailure.nodes;
   const frictionViolation = violations.find(row => contactNodes.has(row.nodeId) && Number.isFinite(row.value) &&
     row.value > tolN && row.unit === 'N' && ['Friction exceeds its limit by', 'Sliding friction imbalance'].includes(row.message));
   assert.ok(frictionViolation, JSON.stringify(violations));
+  assert.equal(frictionViolation.tolerance,tolN);
+  assert.equal(frictionViolation.trial.previousAcceptedMode,'STICK');
+  const {frictionGlobalN,frictionLimitN,slipGlobalMm}=frictionViolation.trial;
+  const actualResidual = frictionViolation.message==='Friction exceeds its limit by'
+    ? Math.hypot(...frictionGlobalN)-frictionLimitN
+    : Math.hypot(...frictionGlobalN.map((f,i)=>f+frictionLimitN*slipGlobalMm[i]/Math.hypot(...slipGlobalMm)));
+  nearVector([actualResidual],[frictionViolation.value],tolN,'named friction residual');
 });

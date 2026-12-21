@@ -6,6 +6,7 @@ import { runIsoCaseSuite } from './isoCaseSolver.js';
 import { runIsoContactHistory } from './isoContactCases.js';
 import { checkIsoWallCoverage } from './isoPressureCoverage.js';
 import { isoContactBasis } from './isoContactControls.js';
+import { summarizeIsoContactRun } from './isoContactReceipt.js';
 import { describeContactFailure } from './solvers/engine/frame/contactFailure.js';
 import { frozenSupportSettings } from './solvers/engine/frame/frameCaseInputs.js';
 
@@ -108,7 +109,7 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
   const out = useCases
     ? runIsoCaseSuite(engine,doc,geometry,{...baseSettings,requireContactEquilibrium:true},componentRows,{contactHistory:basis==='HISTORY'})
     : runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
-  const contactFailure = describeContactFailure(out,baseSettings);
+  const contactFailure = describeContactFailure(out,baseSettings,{loadStep:'STATIC'});
   const companionChecks = {};
   if (mode === 'AUTO') {
     if (sid !== 'straight-pipe-pressure-design' && (checklist.pressureOk || Number(solverConfig.pressureMPa) > 0)) {
@@ -137,7 +138,9 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
     warnings: [...readiness.warnings, ...(out.warnings ?? [])],
     readiness,
     raw: out,
-    ...(checklist.contactsCount ? {contactSolve:{basis,friction:baseSettings.contactFriction!==false}} : {}),
+    ...(checklist.contactsCount ? {contactSolve:{basis,friction:baseSettings.contactFriction!==false},
+      ...(['piping-load-cases','spatial-frame-3d','contact-history'].includes(sid)
+        ? {contactAnalysis:summarizeIsoContactRun(doc,geometry,baseSettings,out,basis,contactFailure)} : {})} : {}),
     ...(contactFailure ? {contactFailure} : {}),
     ...(Object.keys(companionChecks).length ? { companionChecks } : {}),
   };

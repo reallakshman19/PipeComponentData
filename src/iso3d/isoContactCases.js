@@ -1,4 +1,6 @@
 import { describeContactFailure } from './solvers/engine/frame/contactFailure.js';
+import { isoSustainedContactSettings } from './isoContactControls.js';
+import { settingsFor } from './solvers/engine/frame/caseExecution.js';
 
 const AUTO_RETRY_INCREMENTS = 4;
 
@@ -11,18 +13,27 @@ function operatingHistory(engine, geometry, baseSettings, componentRows, [cold, 
     const end = i+1 === increments;
     return contactStage(end ? hot : {...hot,id:hot.id+'@'+(i+1)+'/'+increments}, (i+1)/increments);
   });
-  const run = engine.runSolver('contact-history', {
-    geometry, baseSettings, steps: [contactStage(cold), ...hotSteps],
-  }, { assets: { componentRows } });
+  const initial = contactStage({...cold,settings:{...cold.settings,...isoSustainedContactSettings(baseSettings)}});
+  const steps = [initial, ...hotSteps];
+  const run = engine.runSolver('contact-history', { geometry, baseSettings, steps }, { assets: { componentRows } });
   const rows = run.results?.steps ?? [];
   const accepted = rows.findIndex(step=>step.id===run.results?.lastConvergedStep);
   const failed = rows[accepted+1];
-  const failure = failed && describeContactFailure(failed.frame, baseSettings, {
-    thermalFactor:(accepted+1)/increments,
+  const failedStep = steps[accepted+1];
+  const failure = failed && describeContactFailure(failed.frame, settingsFor(baseSettings, failedStep), {
+    loadStep:failed.id,
+    thermalFactor:failedStep.settings.caseThermalFactor,
     lastConvergedStep:run.results?.lastConvergedStep,
+    previousModes:Object.fromEntries((rows[accepted]?.transitions??[]).map(r=>[r.id,r.to])),
     reason:failed.warnings?.join(' '),
   });
-  return { ...run, increments, lastThermalFactor:Math.max(0,accepted)/increments, failure };
+  const stages = rows.map(({id,status,referenceStep,transitions,warnings,frame}, i) => ({
+    id,status,referenceStep,transitions,warnings,thermalFactor:steps[i].settings.caseThermalFactor,
+    mechanicalFactor:steps[i].settings.caseMechanicalFactor,
+    friction:settingsFor(baseSettings,steps[i]).contactFriction!==false,
+    iterations:frame?.results?.contact?.iterations??null, contactConverged:frame?.results?.contactConverged??null,
+  }));
+  return { ...run, increments, stages, lastThermalFactor:Math.max(0,accepted)/increments, failure };
 }
 
 export function runIsoContactHistory(engine, geometry, baseSettings, componentRows, definitions) {
@@ -49,7 +60,7 @@ export function isoHistoryCaseFrames(engine, geometry, baseSettings, componentRo
     const { steps = [], lastConvergedStep } = history.results ?? {};
     histories.push({ from, to, status: history.status, methodId: history.methodId, lastConvergedStep,
       attempts:history.attempts, failure:history.failure??null,
-      warnings: history.warnings, stages: steps.map(({ id, status, transitions, warnings }) => ({ id, status, transitions, warnings })) });
+      warnings: history.warnings, stages: history.stages });
     for (const id of [from, to]) {
       if (Object.hasOwn(frames, id)) continue;
       const step = steps.find(s => s.id === id);

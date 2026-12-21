@@ -4,10 +4,11 @@ import {solveCoupledFriction} from './coupledFriction.js';
 import {recoverCoupledContactBranch} from './coupledContactBranches.js';
 import {solveLinearConstraints} from './constraintElimination.js';
 import {cross,dot} from './stiffness3d.js';
-import {hasCoupledIdealFriction,resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
+import {hasCoupledFriction,resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
 import {contactResiduals} from './contactFailure.js';
 import {solveGeneralContactPath} from './contactLoadPath.js';
 import {applyFrictionIncrement,measureFrictionResponse,solveFrictionProjection} from './multiContactFriction.js';
+import {contactTrialActivity} from './contactTrialActivity.js';
 const finite=Number.isFinite,keys=['x','y','z','rx','ry','rz'],norm=a=>Math.hypot(...a),mul=(a,s)=>a.map(v=>v*s),unit=a=>mul(a,1/norm(a)),vec=a=>Array.isArray(a)&&a.length===3&&a.every(finite),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 export function requiresGeneralContact(nodes,settings){return requiresGeneralSpecs(resolveContactSpecs(nodes,settings),settings);}
 function contactBasis(n){
@@ -37,7 +38,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  const base=[...fixed].map(([i,value])=>({id:'fixed:'+i,row:[[i,1]],value}));
  for(const c of settings.constraints??[]){const row=(c.terms??[]).map(t=>{const i=idx.get(t.nodeId),j=keys.indexOf(t.dof);if(i==null||j<0||!finite(t.coefficient))throw Error('Invalid constraint term '+c.id);return [6*i+j,t.coefficient];});base.push({id:'user:'+c.id,row,value:c.value??0});}
  const frozen=settings.frozenContactStates??null,specs=resolveContactSpecs(nodes,settings),counts=new Map();specs.forEach(c=>counts.set(c.nodeId,(counts.get(c.nodeId)??0)+1));
- let coupled=!frozen&&!settings.modalAnalysis&&hasCoupledIdealFriction(specs),normalSeeded=false;
+ let coupled=!frozen&&!settings.modalAnalysis&&hasCoupledFriction(specs),normalSeeded=false;
  if(coupled)specs.sort((a,b)=>a.id.localeCompare(b.id));
  const modeFor=mu=>mu>0?(coupled?'SLIP':'STICK'):'NORMAL';
  const contacts=specs.map((c,i)=>{
@@ -49,6 +50,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,bilateral,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,kt:c.tangentialStiffnessNPerMm,active,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):modeFor(c.frictionCoefficient),slip:[0,0]};
  });
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80,cacheSize=settings.factorCacheSize??16;
+ const activity=contactTrialActivity(settings,tolU);
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
  const admissible=records=>records.every(q=>contactResiduals(q,tolN,tolU).length===0);
  let last=null,converged=false,iterations=0,warnings=[],failure=null;
@@ -106,7 +108,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    // Establish bearing normals as an initial iterate. Keep the authored stick/slip reference.
    if(!normalSeeded){
     last=recordTrial(s,load,elasticRows);
-    if(adjustNormals(contacts,last.records,tolN,tolU,modeFor))continue;
+    if(adjustNormals(contacts,last.records,tolN,tolU,modeFor)){activity?.observe(last.records);continue;}
     normalSeeded=true;
    }
    const bearing=contacts.filter(c=>c.active&&c.mu>0);
@@ -131,10 +133,14 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    }
   }
   last=recordTrial(s,load,elasticRows);const records=last.records;
+  activity?.observe(records);
   if(frozen){converged=true;break;}
   if(adjustNormals(contacts,records,tolN,tolU,modeFor))continue;
   if(coupled){
-   for(const q of records)if(q.mode==='SLIP'&&norm(q.slipMm)<=tolU)q.mode='STICK';
+   for(const q of records)if(q.mode==='SLIP'&&norm(q.slipMm)<=tolU){
+    q.mode='STICK';
+    if(q.tangentialStiffnessNPerMm!=null)q.plasticReferenceMm=q.referenceDisplacementMm;
+   }
    if(admissible(records)){converged=true;break;}
    if(!coupledMove)break;
    continue;
@@ -181,7 +187,8 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  if(ambiguous.size){warnings.push('Coincident ideal contact reactions cannot be uniquely assigned; total node reactions retained.');last.records.forEach((q,i)=>{if(ambiguous.has(contacts[i].id))q.reactionSharing='INDETERMINATE';});}
  if(frozen){warnings.push('Frozen operating support tangent: zero incremental offsets, bilateral active normal/stick restraints; signed incremental reactions are not a new unilateral equilibrium.');for(const q of last.records){q.operatingMode=frozen[q.id];q.resultBasis='FROZEN_OPERATING_TANGENT';}if(Object.values(frozen).includes('SLIP'))warnings.push('Sliding operating contact: normal tangent retained; coupled friction tangent unavailable.');}
  if(!converged)warnings.push('General contact iteration did not converge; retained last equilibrium iterate.');
- return {...last,statistics:{...last.statistics,...stats},contact:{converged:converged&&!ambiguous.size,iterations,records:last.records,model:frozen?'FROZEN_OPERATING_TANGENT':coupled?'GENERAL_CONSTRAINT_COUPLED_COULOMB':'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings},constraintReactions:Object.fromEntries(last.multipliers),contactTangentRows:last.elasticRows};
+ const settled=converged&&!ambiguous.size;
+ return {...last,statistics:{...last.statistics,...stats},contact:{converged:settled,iterations,records:last.records,model:frozen?'FROZEN_OPERATING_TANGENT':coupled?'GENERAL_CONSTRAINT_COUPLED_COULOMB':'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings,...(!settled&&activity?{trialActivity:activity.snapshot()}:{})},constraintReactions:Object.fromEntries(last.multipliers),contactTangentRows:last.elasticRows};
 }
 export function solveGeneralContact(problem){
  const {nodes,settings}=problem,specs=resolveContactSpecs(nodes,settings);

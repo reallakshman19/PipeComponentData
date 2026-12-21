@@ -9,6 +9,7 @@ export const ISO_CONTACT_NUMBERS = Object.freeze([
   { key:'contactMaxIterations', label:'Iterations per increment', min:1, max:1000, placeholder:'80', integer:true },
   { key:'contactToleranceN', label:'Force tolerance (N)', min:0, placeholder:'0.000001' },
   { key:'contactToleranceMm', label:'Gap tolerance (mm)', min:0, placeholder:'0.0000001' },
+  { key:'contactDefaultTangentialStiffnessNPerMm', label:'Default tangential stiffness (N/mm)', min:0, placeholder:'Ideal stick' },
 ]);
 
 export function isoContactBasis(mode, config = {}) {
@@ -20,6 +21,7 @@ export function isoContactBasis(mode, config = {}) {
 export function validateIsoContactControls(config = {}) {
   const issues = [];
   if (config.contactFriction != null && typeof config.contactFriction !== 'boolean') issues.push('Choose whether to include support friction.');
+  if (config.contactSustainedFriction != null && typeof config.contactSustainedFriction !== 'boolean') issues.push('Choose whether to include friction in the initial sustained step.');
   if (config.contactBasis != null && !ISO_CONTACT_BASES.some(([basis])=>basis===config.contactBasis)) issues.push('Choose a supported load-case basis.');
   for (const {key,label,min,max,integer} of ISO_CONTACT_NUMBERS) {
     const value = config[key];
@@ -32,8 +34,24 @@ export function validateIsoContactControls(config = {}) {
 }
 
 export function isoContactEngineSettings(config = {}) {
-  const settings = {};
+  const settings = { trackContactTrials:true };
   if (config.contactFriction === false) settings.contactFriction = false;
-  for (const {key} of ISO_CONTACT_NUMBERS) if (Number.isFinite(config[key])) settings[key] = config[key];
+  if (config.contactSustainedFriction === false) settings.contactSustainedFriction = false;
+  for (const {key} of ISO_CONTACT_NUMBERS) if (config[key] > 0 && Number.isFinite(config[key])) settings[key] = config[key];
   return settings;
+}
+
+export function isoSustainedContactSettings(baseSettings) {
+  return baseSettings.contactSustainedFriction === false ? { contactFriction:false } : {};
+}
+
+export function isoModelContacts(nodes, settings) {
+  const stiffness = settings.contactDefaultTangentialStiffnessNPerMm;
+  return nodes.flatMap(n => [...(n.meta?.contacts ?? []), ...(n.meta?.contact ? [n.meta.contact] : [])]
+    .filter(c => c.enabled !== false).map(c => {
+      const useDefault = stiffness != null && c.frictionCoefficient > 0 && !c.bilateral && c.tangentialStiffnessNPerMm == null;
+      return { ...c, nodeId:n.id, ...(useDefault ? {
+        tangentialStiffnessNPerMm:stiffness, tangentialStiffnessSource:'SOLVER_DEFAULT',
+      } : {}) };
+    }));
 }

@@ -1486,6 +1486,9 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-case-inputs :is(input[type="file"],textarea) { box-sizing: border-box; width: 100%; }
 .iso-case-inputs textarea { resize: vertical; font: inherit; color: inherit; background: var(--canvas-bg); }
 .iso-case-check { display: flex; gap: 6px; align-items: center; }
+.iso-case-check[hidden] { display: none; }
+.iso-result-summary [data-iso-contact-analysis],
+.iso-result-summary [data-iso-operating-screen] { overflow-wrap: anywhere; }
 .iso-case-select {
   position: sticky;
   z-index: 4;

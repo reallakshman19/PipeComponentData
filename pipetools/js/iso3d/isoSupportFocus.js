@@ -13,11 +13,12 @@ export function focusIsoSupport(iso,id,role,projection) {
 }
 
 export function renderIsoSupportIssueList(messages,links) {
+  return messages.map(message=>`<li>${renderIsoSupportIssue(message,links?.[message])}</li>`).join('');
+}
+
+export function renderIsoSupportIssue(message,link) {
   const esc=isoSupportLinkEsc;
-  return messages.map(message=>{
-    const link=links?.[message];
-    return `<li>${link?`<a href="#iso3d-canvas-host" data-iso-focus-support="${esc(link.nodeId)}" data-iso-focus-role="${esc(link.role)}">${esc(message)}</a>`:esc(message)}</li>`;
-  }).join('');
+  return link?`<a href="#iso3d-canvas-host" data-iso-focus-support="${esc(link.nodeId)}" data-iso-focus-role="${esc(link.role)}">${esc(message)}</a>`:esc(message);
 }
 
 export function bindIsoSupportIssueLinks(host,state,rerender) {

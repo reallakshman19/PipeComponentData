@@ -7,7 +7,7 @@ import { isoVerticalSupport } from './isoVerticalSupport.js';
 import { isoSupportIssues } from './isoSupportIssues.js';
 import { isoSupportStability } from './isoSupportStability.js';
 import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
-import { isoContactEngineSettings, validateIsoContactControls } from './isoContactControls.js';
+import { isoContactEngineSettings, isoModelContacts, validateIsoContactControls } from './isoContactControls.js';
 import { applyIsoMemberFrameSettings, validateIsoFrameSettings } from './isoFrameSettings.js';
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
 import { isoFittingRows } from './isoFittingRows.js';
@@ -59,9 +59,8 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     };
   });
 
-  const contacts = nodes.flatMap(n => [...(n.meta?.contacts ?? []), ...(n.meta?.contact ? [n.meta.contact] : [])]
-    .filter(c => c.enabled !== false).map(c => ({ ...c, nodeId: n.id })));
   const baseSettings = {...isoContactEngineSettings(solverConfig),isoMaterialMassScreening:true};
+  const contacts = isoModelContacts(nodes,baseSettings);
   if (solverConfig.structuralWallBasis === 'NOMINAL') baseSettings.structuralWallBasis = 'NOMINAL';
   if (doc?.caseInputs?.registry) baseSettings.engineeringData=doc.caseInputs.registry;
   for (const k of ['tOperate', 'tInstall', 'densityKgM3', 'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm', 'millTolerance', 'allowableMPa']) {

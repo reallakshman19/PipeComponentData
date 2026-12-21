@@ -2,7 +2,7 @@ import { ISO_CONTACT_BASES, ISO_CONTACT_NUMBERS, isoContactBasis, validateIsoCon
 import { ISO_BEND_PRESSURE_CHOICES, validateIsoFrameSettings } from '../../../src/iso3d/isoFrameSettings.js';
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import { invalidateIsoResults } from './isoSolveJob.js';
-import { isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
+import { isoSupportLinkEsc as esc, renderIsoSupportIssue } from './isoSupportFocus.js';
 
 const CASE_MODES = ['AUTO','ISO_CASES'];
 const basisLabel = value => ISO_CONTACT_BASES.find(([key])=>key===value)?.[1] ?? 'Static frame';
@@ -38,6 +38,8 @@ export function renderIsoContactSettings(iso) {
     <summary>Contact settings · ${config.contactFriction===false?'Without friction':'With friction'}</summary>
     <form data-iso-contact-config>
       <label class="iso-case-check"><input type="checkbox" name="contactFriction" ${config.contactFriction!==false?'checked':''}> Include support friction</label>
+      ${caseMode?'<label class="iso-case-check" data-iso-sustained-friction'+(independent?' hidden':'')+'><input type="checkbox" name="contactSustainedFriction" '+
+        (config.contactSustainedFriction!==false?'checked ':'')+(independent||config.contactFriction===false?'disabled':'')+'> Include friction in the initial SUS step</label>':''}
       <div class="iso-form-grid">
         ${caseMode?`<label>Load-case basis<select name="contactBasis">${ISO_CONTACT_BASES.map(([value,label])=>
           `<option value="${value}" ${(config.contactBasis??'DEFAULT')===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}
@@ -45,6 +47,7 @@ export function renderIsoContactSettings(iso) {
         ${FRAME_CHOICES.map(row=>frameChoice(row,config)).join('')}
       </div>
       ${caseMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Automatic increments retry a failed hot step in four smaller steps.</small>`:''}
+      <small>A tangential stiffness default applies to one-way friction contacts without an entered stiffness. A blank default uses ideal stick for those contacts.</small>
       <small>Defaults apply where the piece or case leaves the basis unset. Elbow pressure correction applies to supported B31J elbows.</small>
       <small>The structural wall is used for frame stress and pressure strain. The code wall check still uses the entered allowances.</small>
       <button type="submit" class="iso-mini-btn">Apply solver settings</button>
@@ -61,17 +64,35 @@ export function bindIsoContactSettings(host,state,rerender) {
   };
   const form = details.querySelector('form');
   const basis = form.elements.namedItem('contactBasis');
-  if (basis) basis.onchange = () => {
-    const independent = isoContactBasis(state.iso3d.solverMode,{contactBasis:basis.value})==='INDEPENDENT';
-    form.elements.namedItem('contactThermalSteps').disabled = independent;
-    form.querySelector('[data-iso-contact-increments-note]').hidden = independent;
+  const friction = form.elements.namedItem('contactFriction');
+  const sustained = form.elements.namedItem('contactSustainedFriction');
+  const refresh = () => {
+    const independent = !basis || isoContactBasis(state.iso3d.solverMode,{contactBasis:basis.value})==='INDEPENDENT';
+    const increments = form.elements.namedItem('contactThermalSteps');
+    if (increments) increments.disabled = independent;
+    const hint = form.querySelector('[data-iso-contact-increments-note]');
+    if (hint) hint.hidden = independent;
+    if (sustained) {
+      sustained.closest('label').hidden = independent;
+      sustained.disabled = independent || !friction.checked;
+    }
   };
+  if (basis) basis.onchange = refresh;
+  friction.onchange = refresh;
+  host.querySelector('[data-iso-review-elbows]')?.addEventListener('click',()=>{
+    details.open = true;
+    form.elements.namedItem('bendPressureCorrection').focus();
+  });
   form.onsubmit = event => {
     event.preventDefault();
     const iso = state.iso3d, before = iso.solverConfig ?? {}, data = new FormData(form);
     const config = {...before};
     if (data.has('contactFriction')) delete config.contactFriction;
     else config.contactFriction = false;
+    if (sustained && !sustained.disabled) {
+      if (data.has('contactSustainedFriction')) delete config.contactSustainedFriction;
+      else config.contactSustainedFriction = false;
+    }
     if (basis?.value === 'DEFAULT') delete config.contactBasis;
     else if (basis) config.contactBasis = basis.value;
     for (const {key} of ISO_CONTACT_NUMBERS) {
@@ -112,20 +133,32 @@ export function renderIsoContactFailure(job,fresh) {
   const attempts = history?.attempts ?? [];
   const title = [result.caseId,'Contact convergence failed'].filter(Boolean).join(' · ');
   const progress = [
+    failure.loadStep ? `Step ${failure.loadStep}` : '',
     failure.iterations==null?'':`${failure.iterations} of ${failure.iterationLimit} iterations`,
     failure.thermalFactor==null?'':`${Number((failure.thermalFactor*100).toFixed(1))}% operating temperature change`,
     failure.lastConvergedStep?`Last converged step ${failure.lastConvergedStep}`:'',
   ].filter(Boolean).join(' · ');
-  const items = failure.nodes.map(issue=>{
-    const side = /:([XYZ]):(-?1)$/.exec(issue.contactId??'');
-    const axis = side ? (side[2]==='-1'?'−':'+')+side[1] : '';
-    const value = issue.value==null?'':`${Number(issue.value.toPrecision(4))} ${issue.unit}`;
-    return {nodeId:issue.nodeId,text:[issue.nodeId,axis,issue.message,value].filter(Boolean).join(' · ')};
+  const number = value => Number.isFinite(value)?Number(value.toPrecision(4)):'—';
+  const vectorNorm = values => Array.isArray(values) ? Math.hypot(...values) : null;
+  const items = (failure.nodes ?? []).map(issue=>{
+    const trial = issue.trial ?? {};
+    const value = issue.value==null?'':`${number(issue.value)} ${issue.unit} (tolerance ${number(issue.tolerance)} ${issue.unit})`;
+    const title = [issue.nodeId,issue.message,value].filter(Boolean).join(' · ');
+    const detail = issue.trial ? [
+      trial.previousAcceptedMode?`Prior step ${trial.previousAcceptedMode}`:'',
+      trial.previousMode?`Previous trial ${trial.previousMode}`:'',
+      `Trial ${trial.mode}`,
+      `Normal ${number(trial.normalReactionN)} N`,
+      `Friction ${number(vectorNorm(trial.frictionGlobalN))} N / μN ${number(trial.frictionLimitN)} N`,
+      `Slip ${number(vectorNorm(trial.slipGlobalMm))} mm`,
+      `Clearance ${number(trial.clearanceMm)} mm`,
+    ].filter(Boolean).join(' · ') : '';
+    const label = renderIsoSupportIssue(title,fresh ? {nodeId:issue.nodeId} : null);
+    return `<li>${label}${detail?`<p>${esc(detail)}</p>`:''}</li>`;
   });
-  const links = fresh ? Object.fromEntries(items.map(item=>[item.text,{nodeId:item.nodeId}])) : {};
   return `<div class="iso-warn-box" role="status"><strong>${esc(title)}</strong>
     ${progress?`<p>${esc(progress)}</p>`:''}<p>${esc(failure.reason)}</p>
     ${attempts.length>1?`<p>Tried ${esc(attempts.map(a=>a.increments).join(' and '))} operating increments.</p>`:''}
-    ${items.length?`<details open><summary>Unresolved contact nodes</summary><ul>${renderIsoSupportIssueList(items.map(item=>item.text),links)}</ul></details>`:''}
+    ${items.length?`<details open><summary>Unresolved contact nodes</summary><ul>${items.join('')}</ul></details>`:''}
   </div>`;
 }

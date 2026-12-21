@@ -19,12 +19,12 @@ export function resolveContactSpecs(nodes,settings={}){
   return {...c,id,axis,sign,normal:normal.map(v=>v/Math.hypot(...normal)),gapMm:gap,settlementMm:settlement,frictionCoefficient:friction?mu:0,normalStiffnessNPerMm:stiffness,tangentialStiffnessNPerMm:friction?kt:null,referenceDisplacementMm:c.referenceDisplacementMm??[0,0,0]};
  });
 }
-export function hasCoupledIdealFriction(specs){
- return specs.filter(c=>c.frictionCoefficient>0).length>=3&&specs.every(c=>c.tangentialStiffnessNPerMm==null);
+export function hasCoupledFriction(specs){
+ return specs.filter(c=>c.frictionCoefficient>0).length>=3;
 }
 export function requiresGeneralSpecs(specs,settings={}){
  const nodes=new Set();
- return Boolean(hasCoupledIdealFriction(specs)||settings.frozenContactStates||settings.incrementalContact||settings.modalAnalysis||settings.constraints?.length||settings.contactLoadStages||settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT'||specs.some(c=>{
+ return Boolean(hasCoupledFriction(specs)||settings.frozenContactStates||settings.incrementalContact||settings.modalAnalysis||settings.constraints?.length||settings.contactLoadStages||settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT'||specs.some(c=>{
   const repeated=nodes.has(c.nodeId);nodes.add(c.nodeId);
  return repeated||c.bilateral===true||c.axis==='CUSTOM'||c.normalVector!=null||c.normalStiffnessNPerMm!=null||c.tangentialStiffnessNPerMm!=null||c.settlementMm!==0||!axes.includes(c.axis)||c.normal.some((v,i)=>v!==(axes[i]===c.axis?c.sign:0));
  }));

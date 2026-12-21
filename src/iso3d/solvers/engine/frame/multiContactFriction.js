@@ -22,7 +22,12 @@ export function measureFrictionResponse(contacts, size, base, solveIncrement) {
     const b = columns.map(col => col.tangent[2 * i + 1]);
     const dn = columns.map(col => col.normal[i]);
     const v0 = c.tangentRows.map((row, axis) => at(row, base.u) - c.ref[axis] - dot(axis ? b : a, force));
-    // This scale is used only for the projection equation. It is not a spring.
+    // Plastic slip is total relative motion plus the signed force divided by tangential stiffness.
+    if (c.kt != null) {
+      a[2 * i] += 1 / c.kt;
+      b[2 * i + 1] += 1 / c.kt;
+    }
+    // Numerical scale of the projection equation only.
     const scale = 1 / Math.max(1e-8, Math.abs(a[2 * i]) + Math.abs(b[2 * i + 1]));
     return { c, a, b, dn, v0, n0: normal(c, base) - dot(dn, force), scale };
   });
@@ -36,8 +41,8 @@ export function applyFrictionIncrement(base, increment) {
     residual: base.residual+increment.residual };
 }
 
-// The projection residual is zero for ideal sticking or maximum-dissipation
-// sliding. Its disk radius uses the normal reaction at the same trial force.
+// Zero residual implies zero plastic slip inside the disk or opposing friction at its edge.
+// The disk radius uses the normal reaction at the same trial force.
 function projection(rows, f, derivative) {
   const residual = [], jacobian = [];
   for (const [i, { c, a, b, dn, v0, n0, scale }] of rows.entries()) {
