@@ -13,6 +13,7 @@ import { bindIsoCaseControls, renderIsoCaseInputViews } from './isoCaseInputView
 import { renderIsoCaseResultTables, renderIsoCaseSelector, renderLegacyIsoResultTables } from './isoCaseResultViews.js';
 import { bindIsoSupportIssueLinks, isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
 import { renderIsoBulkFixPanel } from './isoBulkFixPanel.js';
+import { bindIsoContactSettings, renderIsoContactBasis, renderIsoContactFailure, renderIsoContactSettings } from './isoContactSettingsView.js';
 const SCALE_MODES = ['auto', 5, 25, 50];
 let flexAnimId = null;
 function readinessPill(ok, label, target) {
@@ -60,10 +61,10 @@ export function renderIsoSolverPanelHtml(iso) {
       <button type="button" class="iso-mini-btn ${iso.overlay.reactions ? 'is-on' : ''}" data-iso-overlay="reactions">React</button>
       <button type="button" class="iso-mini-btn" data-iso-cycle-scale title="Cycle deflection scale">${(iso.overlay.dispScaleMode ?? 'auto') === 'auto' ? '×Auto' : `×${iso.overlay.dispScaleMode}`}</button>
     </div>
-    ${renderIsoCaseSelector(iso.job)}${renderIsoCaseInputViews(iso)}
+    ${renderIsoContactSettings(iso)}${renderIsoCaseSelector(iso.job)}${renderIsoCaseInputViews(iso)}
     ${res ? `<div class="iso-result-summary">
       <div role="status">${fresh ? `Current · ${esc(res.solverId??iso.job.solverId)} · ${esc(iso.job.identity?.inputFingerprint??'')}` : `STALE / ${esc(iso.job.status)} · prior result, not valid for current inputs`}</div>
-      <div>${esc([caseBasis(iso.job),res.contactBasis,res.governingSegmentId].filter(Boolean).join(' · '))}</div>
+      <div>${esc([caseBasis(iso.job),renderIsoContactBasis(iso.job)||res.contactBasis,res.governingSegmentId].filter(Boolean).join(' · '))}</div>
       ${renderIsoSolveInputBasis(iso.job)}
       <div class="iso-kpi-row">
         <div><span>Status</span><strong>${fresh ? res.status==='PARTIAL' ? 'Partial results' : res.status==='SCREENING_ONLY' ? 'Screening only' : esc(res.status) : 'STALE'}</strong></div>
@@ -80,6 +81,7 @@ export function renderIsoSolverPanelHtml(iso) {
         ${modalCheckHtml(res)}
         ${pressurePillHtml(res.pressureDesign)}
       </div>` : ''}
+      ${renderIsoContactFailure(iso.job,fresh)}
       ${res.caseId?renderIsoCaseResultTables(iso,res,fresh):renderLegacyIsoResultTables(iso,res,fresh)}
       ${res.warnings?.length ? `<details class="iso-warns-details"><summary>Solver Notes (${res.warnings.length})</summary>${res.warnings.map((w) => `<p>${esc(w)}</p>`).join('')}</details>` : ''}
     </div>` : ''}
@@ -107,6 +109,7 @@ export function downloadText(filename, content, mime) {
 
 export function bindIsoSolverPanel(host, state, rerender, onMutate) {
   bindIsoCaseControls(host,state,onMutate,rerender); bindIsoSupportIssueLinks(host,state,rerender);
+  bindIsoContactSettings(host,state,rerender);
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
     if (!isIsoUiSolverMode(e.target.value)) return;
     invalidateIsoResults(state);

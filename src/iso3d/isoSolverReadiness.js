@@ -7,6 +7,7 @@ import { isoVerticalSupport } from './isoVerticalSupport.js';
 import { isoSupportIssues } from './isoSupportIssues.js';
 import { isoSupportStability } from './isoSupportStability.js';
 import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
+import { isoContactEngineSettings, validateIsoContactControls } from './isoContactControls.js';
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
 import { isoFittingRows } from './isoFittingRows.js';
 
@@ -64,7 +65,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
 
   const contacts = nodes.flatMap(n => [...(n.meta?.contacts ?? []), ...(n.meta?.contact ? [n.meta.contact] : [])]
     .filter(c => c.enabled !== false).map(c => ({ ...c, nodeId: n.id })));
-  const baseSettings = {};
+  const baseSettings = isoContactEngineSettings(solverConfig);
   for (const k of ['tOperate', 'tInstall', 'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm', 'millTolerance', 'allowableMPa']) {
     if (Number.isFinite(solverConfig[k])) baseSettings[k] = solverConfig[k];
   }
@@ -136,7 +137,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   const badReducers = geometry.segments
     .filter((s) => s.type === 'REDUCER' && !(s.meta?.outletOdMm > 0 && (s.meta?.outletWallMm > 0 || s.thickness > 0)))
     .map((s) => s.id);
-  const blockers = [];
+  const blockers = validateIsoContactControls(solverConfig);
   if (!geometry.segments.length) blockers.push('Draw at least one pipe segment.');
   if (missingSpecs.length) blockers.push(`Missing OD/Wall on: ${missingSpecs.join(', ')} (tap element -> PipeSpec DB).`);
   if (badReducers.length) blockers.push(`Reducer outlet size missing on: ${badReducers.join(', ')} (tap element -> Spec to pick Reducer).`);

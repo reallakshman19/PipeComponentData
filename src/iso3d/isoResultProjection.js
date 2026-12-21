@@ -16,7 +16,7 @@ function rollupArcStresses(stresses) {
   }
 }
 export function projectIsoSolveResult(solveOut, selectedCase = null) {
-  if (!solveOut || !solveOut.ok || !solveOut.raw) {
+  if (!solveOut || !solveOut.ok || !solveOut.raw || solveOut.contactFailure) {
     return {
       ok: false,
       solverId: solveOut?.solverId ?? null,
@@ -31,6 +31,7 @@ export function projectIsoSolveResult(solveOut, selectedCase = null) {
       maxRatio: null,
       equilibriumBalance: null,
       warnings: solveOut?.warnings ?? [],
+      ...(solveOut?.contactFailure ? {contactFailure:solveOut.contactFailure} : {}),
     };
   }
 

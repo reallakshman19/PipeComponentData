@@ -10,6 +10,7 @@ import { recoverMemberSections } from './memberRecovery.js';
 import {nativeArcRange} from './nativeArcElement.js';
 import {physicalIndexedPeak} from '../flexibility/physicalCodeAssessment.js';
 import { pressureMembrane,straightPipePressureDesign } from '../props/pressureDesign.js';
+import {describeContactFailure} from './contactFailure.js';
 const finite=Number.isFinite;
 const max=(a,f)=>a.reduce((v,x)=>Math.max(v,f(x)),0);
 const pick=(a,b,k)=>b?.[k]??a?.[k];
@@ -77,8 +78,16 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
   if(!c?.id||Object.hasOwn(solved,c.id)){warnings.push('Duplicate or missing case ID.');continue;}
   try{
    const contactFrame=contactCaseFrames[c.id];
-   if(contactFrame?.reason)throw Error(contactFrame.reason);
+   if(contactFrame?.reason){
+    solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[contactFrame.reason],contactFailure:contactFrame.contactFailure};
+    continue;
+   }
    const settings=settingsFor(baseSettings,c),frame=contactFrame?.frame??executeStaticCase(geometry,multiCase?settings:{...settings,memberRecoveryReuse:false},factorSession);
+   if(settings.requireContactEquilibrium&&frame.results?.contactConverged===false){
+    const contactFailure=describeContactFailure(frame,settings);
+    solved[c.id]={id:c.id,status:'UNDEFINED',warnings:[contactFailure.reason],contactFailure};
+    continue;
+   }
    const assessAt=settings.profileExecution===true?performance.now():null;
    const members={},assessmentWarnings=[],thermalZero=Object.values(frame.results.elementResults??{}).every(x=>(x.thermalStrain??x.strain)===0);
    // The static equilibrium remains available even when an optional code/allowable

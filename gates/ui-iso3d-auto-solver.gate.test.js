@@ -134,6 +134,80 @@ test('Auto never uses another member temperature as an undeclared default', () =
   assert.ok(receipt.inputSources.find(group=>group.members.includes('S2')).inputs.some(input=>input.value===200&&input.source==='Project default'));
 });
 
+test('contact settings retain the model and compare loaded friction on both case bases', () => {
+  const model=doc();
+  contact(model,'B',{frictionCoefficient:0.3});
+  const before=structuredClone(model);
+  const withFriction=runIsoSolver(model,'AUTO',config);
+  const without=runIsoSolver(model,'AUTO',{...config,contactFriction:false,contactThermalSteps:3});
+  assert.deepEqual(model,before);
+  assert.deepEqual(withFriction.contactSolve,{basis:'HISTORY',friction:true});
+  assert.deepEqual(without.contactSolve,{basis:'HISTORY',friction:false});
+  assert.deepEqual(without.raw.contactHistories[0].stages.map(stage=>stage.id),['SUS','OPE1@1/3','OPE1@2/3','OPE1']);
+  const normal=frame(without,'OPE1').contact.records[0];
+  assert.ok(normal.normalReactionN>0);
+  assert.equal(normal.frictionLimitN,0);
+  assert.ok(frame(withFriction,'OPE1').contact.records[0].frictionLimitN>0);
+  assert.equal(without.raw.results.cases.HYD.effectiveSettings.fluidDensityOverrideKgM3,1000);
+  const independent=runIsoSolver(model,'AUTO',{...config,contactBasis:'INDEPENDENT'});
+  assert.deepEqual(independent.contactSolve,{basis:'INDEPENDENT',friction:true});
+  assert.equal(independent.raw.contactHistories,undefined);
+  const history=runIsoSolver(model,'ISO_CASES',{...config,contactBasis:'HISTORY'});
+  assert.equal(history.raw.contactHistories[0].lastConvergedStep,'OPE1');
+  const settings={contactFriction:false,contactBasis:'INDEPENDENT',contactMaxIterations:160,contactToleranceN:1e-5,contactToleranceMm:1e-6,contactThermalSteps:3};
+  const iso={...createInitialIso3dState(),doc:model,solverConfig:settings};
+  assert.deepEqual(restoreIso3dSession(serializeIso3dSession(iso)).solverConfig,{...createInitialIso3dState().solverConfig,...settings});
+  const panel=renderIsoSolverPanelHtml(iso);
+  assert.match(panel,/Contact settings · Without friction/);
+  assert.match(panel,/value="INDEPENDENT" selected/);
+  assert.match(panel,/name="contactMaxIterations" value="160"/);
+  assert.match(panel,/name="contactThermalSteps"[^>]+disabled/);
+});
+
+test('a failed contact increment names the trial node and withholds operating and range results', () => {
+  const model=doc();
+  contact(model,'B',{frictionCoefficient:0.15});
+  const manual=runIsoSolver(model,'AUTO',{...config,contactMaxIterations:1,contactThermalSteps:3});
+  const cases=projectIsoCaseResults(manual);
+  assert.equal(manual.raw.contactHistories[0].lastConvergedStep,'SUS');
+  assert.equal(cases.SUS.ok,true);
+  assert.equal(cases.OPE1.status,'UNAVAILABLE');
+  assert.equal(cases.EXP.status,'UNAVAILABLE');
+  assert.equal(cases.OPE1.maxDispMm,undefined);
+  const failure=cases.OPE1.contactFailure;
+  assert.equal(failure.iterations,1);
+  assert.equal(failure.thermalFactor,1/3);
+  assert.deepEqual([...new Set(failure.nodes.map(row=>row.nodeId))],['B']);
+  assert.match(failure.nodes[0].message,/Friction exceeds its limit/);
+  const iso={...createInitialIso3dState(),doc:model,job:{status:'DONE',result:cases.SUS,cases,raw:manual}};
+  const panel=renderIsoSolverPanelHtml(iso);
+  assert.match(panel,/OPE1 · Contact convergence failed/);
+  assert.match(panel,/data-iso-focus-support="B"/);
+  const automatic=runIsoSolver(model,'AUTO',{...config,contactMaxIterations:1});
+  assert.deepEqual(automatic.raw.contactHistories[0].attempts.map(row=>row.increments),[1,4]);
+  const automaticCases=projectIsoCaseResults(automatic);
+  const automaticPanel=renderIsoSolverPanelHtml({...iso,job:{status:'DONE',result:automaticCases.SUS,cases:automaticCases,raw:automatic}});
+  assert.match(automaticPanel,/Tried 1 and 4 operating increments/);
+  const independent=projectIsoCaseResults(runIsoSolver(model,'ISO_CASES',{...config,contactMaxIterations:1}));
+  assert.equal(independent.OPE1.status,'UNAVAILABLE');
+  assert.equal(independent.EXP.status,'UNAVAILABLE');
+  assert.equal(independent.OPE1.contactFailure.nodes[0].nodeId,'B');
+  const staticResult=projectIsoSolveResult(runIsoSolver(model,'spatial-frame-3d',{...config,contactMaxIterations:1}));
+  assert.equal(staticResult.ok,false);
+  assert.equal(staticResult.contactFailure.nodes[0].nodeId,'B');
+  assert.deepEqual(staticResult.nodeDisplacements,{});
+});
+
+test('invalid manual contact controls block solving before any case is evaluated', () => {
+  const out=runIsoSolver(doc(),'AUTO',{...config,contactMaxIterations:0,contactThermalSteps:40,
+    contactToleranceN:-1,contactBasis:'unknown',contactFriction:'off'});
+  assert.equal(out.ok,false);
+  assert.equal(out.status,'MISSING_DATA');
+  for (const label of ['support friction','load-case basis','Iterations per increment','Operating increments','Force tolerance']) {
+    assert.ok(out.warnings.some(w=>w.includes(label)),label);
+  }
+});
+
 test('the workbench picker only dispatches the three supported methods and Auto', () => {
   const initial=createInitialIso3dState(), saved=serializeIso3dSession(initial);
   const allowed=['AUTO','ISO_CASES','spatial-frame-3d','gc3d-cantilever'];
