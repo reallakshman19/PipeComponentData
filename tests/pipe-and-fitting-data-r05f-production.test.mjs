@@ -34,8 +34,15 @@ test('F05 every new record routes to the correct original family, never a fabric
  for(const r of rows){const s=selectDxfSymbol(manifest,r);assert.ok(s?.referenceOnly,r.id);assert.equal(s.dbLookup.sourceSeries,r.sourceSeries);assert.ok(s.sourceAlternatives.length>=2);}
 });
 test('G01 original 13022 runtime identities remain, no new ID collision',()=>{
- const old=index.families.flatMap(f=>f.repositoryPaths.filter(p=>!p.includes('flanges-specialty-source-expanded')&&!p.includes('valves-loadcalc-expanded')).flatMap(p=>json(p).rows));
- const ids=new Set(old.map(r=>r.id));assert.equal(ids.size,13022);assert.ok(rows.every(r=>!ids.has(r.id)));assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),14327);
+ const grades='data/normalized/pipes-stainless.json';
+ const old=index.families.flatMap(f=>f.repositoryPaths.filter(p=>!p.includes('flanges-specialty-source-expanded')&&!p.includes('valves-loadcalc-expanded')&&p!==grades).flatMap(p=>json(p).rows));
+ const ids=new Set(old.map(r=>r.id));
+ assert.equal(ids.size,13022);
+ assert.ok(rows.every(r=>!ids.has(r.id)));
+ const gradeIds=new Set(json(grades).rows.map(r=>r.id));
+ assert.equal(gradeIds.size,640);
+ assert.ok([...gradeIds].every(id=>!ids.has(id)));
+ assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),14327 + 640);
 });
 test('G02 old reference symbols and unresolved PSV/support rows remain distinct',()=>{
  assert.equal(manifest.symbols.filter(s=>s.referenceOnly&&!s.sourceAlternatives).length,8);assert.equal(json('data/normalized/valves-psv-expanded.json').rows.length,38);assert.equal(json('data/normalized/supports.json').rows.length,2);
@@ -53,7 +60,7 @@ test('G-plan exact row identity and radial geometry',()=>{const m=flangePlanMode
 test('G-plan refuses intersecting holes or insufficient ligament',()=>{assert.equal(flangePlanModel(example,{...first,holeDiaMm:35}),null);assert.equal(flangePlanModel({...example,sourceRow:999},first),null);});
 test('G-plan physical hole count, blind envelope and no invented bore',()=>{const {markup}=renderFlangePlan(flangePlanModel(example,first));assert.equal((markup.match(/data-flange-hole=/g)||[]).length,4);assert.match(markup,/data-blind-envelope/);assert.doesNotMatch(markup,/data-flange-bore/);assert.match(markup,/illustrative/);});
 test('G-plan stroke-aware clearance includes near misses',()=>{const b={left:0,top:0,right:10,bottom:10};assert.equal(lineInsideRect([-3,-1,12,-1],b),0);assert.ok(lineInsideRect([-3,-1,12,-1,2],b)>0);});
-test('G-plan original assets remain accessible and mapped',()=>{assert.equal(manifest.symbols.length,63);assert.equal(json('pipetools/symbols/dxf/symbol-audit.json').convertedBatch.totalSvgFiles,68);assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),14327);});
+test('G-plan original assets remain accessible and mapped',()=>{assert.equal(manifest.symbols.length,63);assert.equal(json('pipetools/symbols/dxf/symbol-audit.json').convertedBatch.totalSvgFiles,68);assert.equal(index.families.reduce((n,f)=>n+f.rowCount,0),14327 + 640);});
 
 import {spreadCandidates} from '../pipetools/js/svg/nativeLabelSpread.js';
 test('H optional presentation positions stay within viewport',()=>{const a=spreadCandidates({x:30,y:30},{width:20,height:10},{left:0,top:0,right:60,bottom:60});assert.ok(a.length);assert.ok(a.every(v=>v.box.left>=0&&v.box.right<=60&&v.box.top>=0&&v.box.bottom<=60));});

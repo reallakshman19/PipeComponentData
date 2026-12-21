@@ -3,8 +3,8 @@
   "policy": "Direct canonical runtime row provenance; case-only and legacy Database/ aliases resolved; a referenced file is not evidence of complete cell coverage; unit name hints are not proof of equivalence.",
   "summary": {
     "csvFiles": 914,
-    "runtimeRows": 14327,
-    "linkedRows": 13510,
+    "runtimeRows": 14967,
+    "linkedRows": 14150,
     "externalRows": 815,
     "unresolvedRows": 2,
     "projectDefaultRows": 2,
@@ -210,7 +210,7 @@
       "alternateUnitCandidates": 18,
       "unreferencedAuxiliary": 0,
       "unreferencedComponent": 0,
-      "runtimeRows": 489
+      "runtimeRows": 1129
     },
     "Piwt": {
       "sourceFamily": "PIPE_AUX",
@@ -8216,10 +8216,10 @@
     {
       "path": "docs/Pipedata/Database/Pipe/PIPE10S.csv",
       "folder": "Pipe",
-      "runtimeRows": 27,
+      "runtimeRows": 187,
       "caseAliasRows": 0,
       "families": {
-        "PIPE": 27
+        "PIPE": 187
       },
       "sourceFamily": "PIPE",
       "sourceSubfamily": "ASME_PIPE",
@@ -8268,10 +8268,10 @@
     {
       "path": "docs/Pipedata/Database/Pipe/PIPE40S.csv",
       "folder": "Pipe",
-      "runtimeRows": 27,
+      "runtimeRows": 187,
       "caseAliasRows": 0,
       "families": {
-        "PIPE": 27
+        "PIPE": 187
       },
       "sourceFamily": "PIPE",
       "sourceSubfamily": "ASME_PIPE",
@@ -8320,10 +8320,10 @@
     {
       "path": "docs/Pipedata/Database/Pipe/PIPE80S.csv",
       "folder": "Pipe",
-      "runtimeRows": 27,
+      "runtimeRows": 187,
       "caseAliasRows": 0,
       "families": {
-        "PIPE": 27
+        "PIPE": 187
       },
       "sourceFamily": "PIPE",
       "sourceSubfamily": "ASME_PIPE",
@@ -8596,10 +8596,10 @@
     {
       "path": "docs/Pipedata/Database/Pipe/pipe5s.csv",
       "folder": "Pipe",
-      "runtimeRows": 27,
+      "runtimeRows": 187,
       "caseAliasRows": 0,
       "families": {
-        "PIPE": 27
+        "PIPE": 187
       },
       "sourceFamily": "PIPE",
       "sourceSubfamily": "ASME_PIPE",
