@@ -20,7 +20,7 @@ export function resolveContactSpecs(nodes,settings={}){
  });
 }
 export function hasCoupledFriction(specs){
- return specs.filter(c=>c.frictionCoefficient>0).length>=3;
+ return specs.filter(c=>c.frictionCoefficient>0).length>=2;
 }
 export function requiresGeneralSpecs(specs,settings={}){
  const nodes=new Set();

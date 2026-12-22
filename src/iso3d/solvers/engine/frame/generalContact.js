@@ -4,7 +4,8 @@ import {solveCoupledFriction} from './coupledFriction.js';
 import {recoverCoupledContactBranch} from './coupledContactBranches.js';
 import {solveLinearConstraints} from './constraintElimination.js';
 import {cross,dot} from './stiffness3d.js';
-import {hasCoupledFriction,resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
+import {withFrictionRecovery} from './hybridFriction.js';
+import {resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
 import {contactResiduals} from './contactFailure.js';
 import {solveGeneralContactPath} from './contactLoadPath.js';
 import {applyFrictionIncrement,measureFrictionResponse,solveFrictionProjection} from './multiContactFriction.js';
@@ -33,12 +34,12 @@ function adjustNormals(contacts,records,tolN,tolU,modeFor){
  const {c}=violated;
  c.active=true;c.mode=modeFor(c.mu);c.slip=[0,0];return true;
 }
-export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},factorCache=new Map()){
+export const solveGeneralContactStep=withFrictionRecovery(solveTrial);
+function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},{factorCache,specs,coupled,max,stats,probe}){
  const nd=rhs.length,T=transform??Array.from({length:nd},(_,i)=>[[i,1]]),dim=dimension??nd,idx=new Map(nodes.map((n,i)=>[n.id,i]));
  const base=[...fixed].map(([i,value])=>({id:'fixed:'+i,row:[[i,1]],value}));
  for(const c of settings.constraints??[]){const row=(c.terms??[]).map(t=>{const i=idx.get(t.nodeId),j=keys.indexOf(t.dof);if(i==null||j<0||!finite(t.coefficient))throw Error('Invalid constraint term '+c.id);return [6*i+j,t.coefficient];});base.push({id:'user:'+c.id,row,value:c.value??0});}
- const frozen=settings.frozenContactStates??null,specs=resolveContactSpecs(nodes,settings),counts=new Map();specs.forEach(c=>counts.set(c.nodeId,(counts.get(c.nodeId)??0)+1));
- let coupled=!frozen&&!settings.modalAnalysis&&hasCoupledFriction(specs),normalSeeded=false;
+ const frozen=settings.frozenContactStates??null,counts=new Map();specs.forEach(c=>counts.set(c.nodeId,(counts.get(c.nodeId)??0)+1));
  if(coupled)specs.sort((a,b)=>a.id.localeCompare(b.id));
  const modeFor=mu=>mu>0?(coupled?'SLIP':'STICK'):'NORMAL';
  const contacts=specs.map((c,i)=>{
@@ -49,12 +50,11 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   const active=bilateral||(frozen?frozen[c.id]!=='OPEN':counts.get(c.nodeId)===1);
   return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,bilateral,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,kt:c.tangentialStiffnessNPerMm,active,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):modeFor(c.frictionCoefficient),slip:[0,0]};
  });
- const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80,cacheSize=settings.factorCacheSize??16;
+ const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,cacheSize=settings.factorCacheSize??16;
  const activity=contactTrialActivity(settings,tolU);
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
  const admissible=records=>records.every(q=>contactResiduals(q,tolN,tolU).length===0);
- let last=null,converged=false,iterations=0,warnings=[],failure=null;
- const stats={factorizations:0,reusedFactorizations:0,linearSolves:0};
+ let normalSeeded=false,last=null,converged=false,iterations=0,warnings=[],failure=null;
  const seeds=[...contacts].sort((a,b)=>dot(rhs.slice(6*a.j,6*a.j+3),a.n)-dot(rhs.slice(6*b.j,6*b.j+3),b.n)||a.sourceId.localeCompare(b.sourceId));
  const attempted=new Set();
  const buildTrial=()=>{
@@ -85,7 +85,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  for(let iter=0;iter<(contacts.length?max:1);iter++){
   iterations=iter+1;
   const signature=JSON.stringify(contacts.map(c=>[c.active,c.mode,...c.slip.map(v=>Math.round(v/tolN))]));
-  if(!frozen&&!recoveryAttempted&&last&&seenTrials.has(signature)&&contacts.length===2&&contacts.every(c=>c.kt!=null&&c.mu&&c.stiffness==null)){
+  if(!probe&&!frozen&&!recoveryAttempted&&last&&seenTrials.has(signature)&&contacts.length===2&&contacts.every(c=>c.kt!=null&&c.mu&&c.stiffness==null)){
    recoveryAttempted=true;const recovery=recoverCoupledContactBranch({contacts,records:last.records,evaluate,tolN,tolU,budget:max-iter});
    if(recovery.result&&admissible(recovery.result.records)){last=recovery.result;iterations=iter+recovery.attempts;converged=true;warnings.push('Repeated contact active set recovered by coupled two-contact branch equilibrium.');break;}
    iter+=recovery.attempts;iterations=Math.min(max,iter+1);if(iter>=max)break;
@@ -96,6 +96,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   catch(e){
    failure=e.message;
    if(!frozen&&!last&&/singular|unrestrained|zero-stiffness|ill-conditioned/i.test(failure)){
+    if(probe)return {contact:{iterations,converged:false}};
     if(coupled){coupled=false;for(const c of contacts)c.mode=modeFor(c.mu);continue;}
     const next=seeds.find(c=>!c.active&&!attempted.has(c.id)&&!contacts.some(a=>a.active&&a.j===c.j&&dot(a.n,c.n)<-1+1e-10&&a.stiffness==null&&c.stiffness==null));
     if(next){next.active=true;attempted.add(next.id);continue;}
@@ -193,5 +194,5 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
 export function solveGeneralContact(problem){
  const {nodes,settings}=problem,specs=resolveContactSpecs(nodes,settings);
  if(specs.length&&!settings.frozenContactStates&&!settings.incrementalContact&&(settings.contactLoadStages||settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT'))return solveGeneralContactPath(problem,settings,specs,solveGeneralContactStep);
- return solveGeneralContactStep({...problem,settings:{...settings,contacts:specs}});
+ return solveGeneralContactStep(problem);
 }
