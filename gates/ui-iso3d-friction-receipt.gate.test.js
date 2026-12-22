@@ -73,7 +73,7 @@ test('Results JSON reports applied contact settings and source changes for the s
   const doc = model(), node = doc.nodes[1];
   node.meta.isoSupport = {preset:'REST',sourceSupportId:'REST-A'};
   doc.sourceMap = {graph:{supports:[{id:'REST-A',componentId:'REST',restraint:{kind:'REST',unilateral:true,frictionCoefficient:0.26,gap:null}}]}};
-  const config = {contactDefaultTangentialStiffnessNPerMm:kt,contactSustainedFriction:false,contactThermalSteps:2};
+  const config = {contactDefaultTangentialStiffnessNPerMm:kt,contactSustainedFriction:false,contactRampSustained:false,contactThermalSteps:2};
   const before = structuredClone(doc);
   const raw = runIsoSolver(doc,'AUTO',config);
   const cases = projectIsoCaseResults(raw);

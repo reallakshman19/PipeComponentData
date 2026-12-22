@@ -1,3 +1,4 @@
+import {adaptiveContactSteps} from './adaptiveContactSteps.js';
 import {nextFrictionReference,frictionIncrementWork} from './finiteFriction.js';
 import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
 import {settingsFor} from './loadCases.js';
@@ -6,10 +7,14 @@ import {exactContactInputKey,unchangedContactIncrement} from './unchangedContact
 const finite=Number.isFinite,dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 function contactsOf(geometry,settings){return resolveContactSpecs(geometry.nodes??[],settings);}
 function normalOf(c){const k=['x','y','z'].indexOf(c.axis),v=c.normal??[0,1,2].map(i=>i===k?(c.sign??1):0);const m=Math.hypot(...v);return m>0?v.map(x=>x/m):null;}
-export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}){
+export function solveContactHistoryKernel({geometry,baseSettings={},steps=[],adaptive}={}){
  const warnings=['Quasi-static displacement-referenced Coulomb increments; no dynamic impact, wear or continuous event-location integration. Specify sufficiently small load steps, particularly near recontact.'];
  const records=[],seen=new Set();let state=new Map(),totalDissipationNmm=0,previous=null,acceptedFrame=null,acceptedKey=null;
- for(const step of steps){
+ const plan=adaptive && adaptiveContactSteps(steps,adaptive);
+ const queue=plan?.queue??steps;
+ for(let i=0;i<queue.length;i++){
+  plan?.start(i);
+  const step=queue[i];
   if(!step?.id||seen.has(step.id)){warnings.push('Missing or duplicate history step ID.');continue;}seen.add(step.id);
   if(Object.hasOwn(step,'unresolvedCaseId')){records.push({id:step.id,status:'UNDEFINED',warnings:['Load history case is not selected or no longer exists: '+step.unresolvedCaseId]});break;}
   const settings=settingsFor(baseSettings,step),contacts=contactsOf(geometry,settings),specById=new Map();
@@ -25,6 +30,11 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
    const retained=key!==null&&key===acceptedKey?unchangedContactIncrement(acceptedFrame,mapped):null;
    const frame=retained??solveSpatialFrameKernel(geometry,{...settings,contacts:mapped,incrementalContact:true,modalAnalysis:false});
    const result=frame.results,converged=result.contact.converged&&frame.status!=='UNDEFINED',next=new Map(),transitions=[];
+   if(frame.status!=='UNDEFINED' && plan?.finish(i,result.contact,previous)){
+    seen.delete(step.id);
+    i--;
+    continue;
+   }
    let incrementDissipation=0;
    for(const c of result.contact.records){
     const spec=specById.get(c.id),old=state.get(c.id),u=result.nodeResults[c.nodeId].displacement.slice(0,3),ref=mapped.find(x=>x.id===c.id).referenceDisplacementMm;
@@ -41,5 +51,8 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
    if(!converged)break;
   }catch(e){records.push({id:step.id,status:'UNDEFINED',warnings:[e.message],referenceStep:previous});break;}
  }
- return {methodId:'QUASISTATIC_COULOMB_HISTORY',engineeringLevel:'LINEAR_ELASTIC_FRAME',status:!records.length?'UNDEFINED':records.length!==steps.length||records.some(r=>r.status!=='CALCULATED')?'PARTIAL':'CALCULATED',warnings:[...new Set(warnings)],results:{steps:records,totalDissipationNmm,lastConvergedStep:previous}};
+ const trace=plan ? {attempts:plan.attempts,stageFactors:queue.slice(0,records.length).map(({settings})=>({
+  mechanicalFactor:settings.caseMechanicalFactor,thermalFactor:settings.caseThermalFactor
+ }))} : {};
+ return {methodId:'QUASISTATIC_COULOMB_HISTORY',engineeringLevel:'LINEAR_ELASTIC_FRAME',status:!records.length?'UNDEFINED':records.length!==queue.length||records.some(r=>r.status!=='CALCULATED')?'PARTIAL':'CALCULATED',warnings:[...new Set(warnings)],results:{...trace,steps:records,totalDissipationNmm,lastConvergedStep:previous}};
 }

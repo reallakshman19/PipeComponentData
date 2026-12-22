@@ -35,20 +35,22 @@ export function renderIsoContactSettings(iso) {
   const config = iso.solverConfig ?? {};
   const screening = iso.solverMode === 'gc3d-cantilever';
   const caseMode = CASE_MODES.includes(iso.solverMode);
-  const independent = !caseMode || isoContactBasis(iso.solverMode,config)==='INDEPENDENT';
+  const historyMode = caseMode || iso.solverMode === 'contact-history';
+  const independent = !historyMode || (caseMode && isoContactBasis(iso.solverMode,config)==='INDEPENDENT');
   return `<details class="iso-case-inputs" data-iso-contact-settings ${iso.contactSettingsOpen?'open':''}>
     <summary>${screening?'Elbow settings':`Contact settings · ${config.contactFriction===false?'Without friction':'With friction'}`}</summary>
     <form data-iso-contact-config>
       ${screening?'':`<label class="iso-case-check"><input type="checkbox" name="contactFriction" ${config.contactFriction!==false?'checked':''}> Include support friction</label>`}
-      ${caseMode?'<label class="iso-case-check" data-iso-sustained-friction'+(independent?' hidden':'')+'><input type="checkbox" name="contactSustainedFriction" '+
+      ${historyMode?'<label class="iso-case-check" data-iso-sustained-friction'+(independent?' hidden':'')+'><input type="checkbox" name="contactSustainedFriction" '+
         (config.contactSustainedFriction!==false?'checked ':'')+(independent||config.contactFriction===false?'disabled':'')+'> Include friction in the initial SUS step</label>':''}
+      ${historyMode?`<label class="iso-case-check" ${independent?'hidden':''}><input type="checkbox" name="contactRampSustained" ${config.contactRampSustained!==false?'checked':''} ${independent?'disabled':''}> Ramp initial SUS loads adaptively (changes load history)</label>`:''}
       <div class="iso-form-grid">
         ${caseMode?`<label>Load-case basis<select name="contactBasis">${ISO_CONTACT_BASES.map(([value,label])=>
           `<option value="${value}" ${(config.contactBasis??'DEFAULT')===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}
-        ${screening?'':ISO_CONTACT_NUMBERS.filter(row=>caseMode||row.key!=='contactThermalSteps').map(row=>numericField(row,config,independent&&row.key==='contactThermalSteps')).join('')}
+        ${screening?'':ISO_CONTACT_NUMBERS.filter(row=>historyMode||row.key!=='contactThermalSteps').map(row=>numericField(row,config,independent&&row.key==='contactThermalSteps')).join('')}
         ${FRAME_CHOICES.filter(row=>!screening||row.key==='bendPressureCorrection').map(row=>frameChoice(row,config)).join('')}
       </div>
-      ${caseMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Automatic increments retry a failed hot step in four smaller steps.</small>`:''}
+      ${historyMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Leave operating increments blank to retry a failed hot step at 10%, then adapt from the last converged load. Enter a count for fixed steps.</small>`:''}
       ${screening?'':'<small>A tangential stiffness default applies to one-way friction contacts without an entered stiffness. A blank default uses ideal stick for those contacts.</small>'}
       <small>For supported B31J elbows without a piece-level choice, Yes uses case pressure when available. With pressure unset, Check reports uncorrected factors.</small>
       ${screening?'':'<small>The structural wall is used for frame stress and pressure strain. The code wall check still uses the entered allowances.</small>'}
@@ -75,12 +77,14 @@ export function bindIsoContactSettings(host,state,rerender) {
   const basis = form.elements.namedItem('contactBasis');
   const friction = form.elements.namedItem('contactFriction');
   const sustained = form.elements.namedItem('contactSustainedFriction');
+  const ramp = form.elements.namedItem('contactRampSustained');
   const refresh = () => {
-    const independent = !basis || isoContactBasis(state.iso3d.solverMode,{contactBasis:basis.value})==='INDEPENDENT';
+    const independent = basis ? isoContactBasis(state.iso3d.solverMode,{contactBasis:basis.value})==='INDEPENDENT' : state.iso3d.solverMode!=='contact-history';
     const increments = form.elements.namedItem('contactThermalSteps');
     if (increments) increments.disabled = independent;
     const hint = form.querySelector('[data-iso-contact-increments-note]');
     if (hint) hint.hidden = independent;
+    if (ramp) { ramp.disabled = independent; ramp.closest('label').hidden = independent; }
     if (sustained) {
       sustained.closest('label').hidden = independent;
       sustained.disabled = independent || !friction.checked;
@@ -100,6 +104,10 @@ export function bindIsoContactSettings(host,state,rerender) {
     if (sustained && !sustained.disabled) {
       if (data.has('contactSustainedFriction')) delete config.contactSustainedFriction;
       else config.contactSustainedFriction = false;
+    }
+    if (ramp && !ramp.disabled) {
+      if (!data.has('contactRampSustained')) config.contactRampSustained = false;
+      else if (before.contactRampSustained === false) config.contactRampSustained = true;
     }
     if (basis?.value === 'DEFAULT') delete config.contactBasis;
     else if (basis) config.contactBasis = basis.value;
@@ -137,13 +145,14 @@ export function renderIsoContactFailure(job,fresh) {
     : ['OPE1','OPE','SUS','OPE2','HYD'].map(id=>job?.cases?.[id]).find(c=>c?.contactFailure);
   if (!result) return '';
   const failure = result.contactFailure;
-  const history = job.raw?.raw?.contactHistories?.find(run=>run.to===result.caseId);
-  const attempts = history?.attempts ?? [];
+  const history = job.raw?.raw?.contactHistories?.find(run=>run.to===result.caseId || run.from===result.caseId);
+  const attempts = history?.attempts ?? job.raw?.raw?.attempts ?? [];
   const title = [result.caseId,'Contact convergence failed'].filter(Boolean).join(' · ');
   const progress = [
     failure.loadStep ? `Step ${failure.loadStep}` : '',
     failure.iterations==null?'':`${failure.iterations} of ${failure.iterationLimit} iterations`,
-    failure.thermalFactor==null?'':`${Number((failure.thermalFactor*100).toFixed(1))}% operating temperature change`,
+    failure.mechanicalFactor<1?`${Number((failure.mechanicalFactor*100).toFixed(4))}% sustained load`:'',
+    failure.thermalFactor==null?'':`${Number((failure.thermalFactor*100).toFixed(4))}% operating temperature change`,
     failure.lastConvergedStep?`Last converged step ${failure.lastConvergedStep}`:'',
   ].filter(Boolean).join(' · ');
   const number = value => Number.isFinite(value)?Number(value.toPrecision(4)):'—';
@@ -166,7 +175,7 @@ export function renderIsoContactFailure(job,fresh) {
   });
   return `<div class="iso-warn-box" role="status"><strong>${esc(title)}</strong>
     ${progress?`<p>${esc(progress)}</p>`:''}<p>${esc(failure.reason)}</p>
-    ${attempts.length>1?`<p>Tried ${esc(attempts.map(a=>a.increments).join(' and '))} operating increments.</p>`:''}
+    ${attempts.length>1?`<p>Adaptive load trials: ${attempts.length}. Failed trials: ${attempts.filter(a=>!a.converged).length}.</p>`:''}
     ${items.length?`<details open><summary>Unresolved contact nodes</summary><ul>${items.join('')}</ul></details>`:''}
   </div>`;
 }

@@ -30,7 +30,7 @@ function frameReceipt(raw, settings, specs, stage, path) {
     converged:frame?.contactConverged ?? stage?.contactConverged ?? (failure ? false : null),
     parent, loadStep:stage?.id ?? failure?.loadStep ?? null, thermalFactor, mechanicalFactor,
     loadSequence: stage
-      ? (thermalFactor === 0 ? 'SUSTAINED_WEIGHT_AND_PRESSURE_TOGETHER' : 'HEAT_FROM_PREVIOUS_STEP')
+      ? (thermalFactor === 0 ? (mechanicalFactor < 1 || parent ? 'SUSTAINED_RAMP' : 'SUSTAINED_WEIGHT_AND_PRESSURE_TOGETHER') : 'HEAT_FROM_PREVIOUS_STEP')
       : path ? 'BLOCKED_HISTORY' : 'INDEPENDENT_CASE',
     slipReference: !friction ? 'NONE' : parent ? 'PREVIOUS_ACCEPTED_STEP' : 'INITIAL_CONTACT_REFERENCE',
     iterations:contact?.iterations ?? failure?.iterations ?? stage?.iterations ?? null,

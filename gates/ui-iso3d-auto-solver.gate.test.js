@@ -165,7 +165,7 @@ test('contact settings retain the model and compare loaded friction on both case
   contact(model,'B',{frictionCoefficient:0.3});
   const before=structuredClone(model);
   const withFriction=runIsoSolver(model,'AUTO',config);
-  const without=runIsoSolver(model,'AUTO',{...config,contactFriction:false,contactThermalSteps:3});
+  const without=runIsoSolver(model,'AUTO',{...config,contactFriction:false,contactRampSustained:false,contactThermalSteps:3});
   assert.deepEqual(model,before);
   assert.deepEqual(withFriction.contactSolve,{basis:'HISTORY',friction:true});
   assert.deepEqual(without.contactSolve,{basis:'HISTORY',friction:false});
@@ -209,11 +209,16 @@ test('a failed contact increment names the trial node and withholds operating an
   const panel=renderIsoSolverPanelHtml(iso);
   assert.match(panel,/OPE1 · Contact convergence failed/);
   assert.match(panel,/data-iso-focus-support="B"/);
-  const automatic=runIsoSolver(model,'AUTO',{...config,contactMaxIterations:1});
-  assert.deepEqual(automatic.raw.contactHistories[0].attempts.map(row=>row.increments),[1,4]);
+  const automatic=runIsoSolver(model,'AUTO',{...config,contactRampSustained:false,contactMaxIterations:1});
+  const attempts=automatic.raw.contactHistories[0].attempts;
+  assert.deepEqual(attempts.map(a=>a.thermalFactor),[1,.1,.05,.025,.0125,.00625,.003125,.001562]);
+  assert.ok(attempts.every(a=>!a.converged && a.referenceStep==='SUS'));
+  assert.equal(attempts.at(-1).stop,'minimum increment');
   const automaticCases=projectIsoCaseResults(automatic);
+  assert.equal(automaticCases.OPE1.status,'UNAVAILABLE');
+  assert.equal(automaticCases.EXP.status,'UNAVAILABLE');
   const automaticPanel=renderIsoSolverPanelHtml({...iso,job:{status:'DONE',result:automaticCases.SUS,cases:automaticCases,raw:automatic}});
-  assert.match(automaticPanel,/Tried 1 and 4 operating increments/);
+  assert.match(automaticPanel,/Adaptive load trials: 8. Failed trials: 8/);
   const independent=projectIsoCaseResults(runIsoSolver(model,'ISO_CASES',{...config,contactMaxIterations:1}));
   assert.equal(independent.OPE1.status,'UNAVAILABLE');
   assert.equal(independent.EXP.status,'UNAVAILABLE');
@@ -254,4 +259,36 @@ test('the workbench picker only dispatches the three supported methods and Auto'
     startIsoSolveJob(live,()=>assert.fail('Retired mode started a UI solve'));
     assert.equal(live.iso3d.job,job);
   }
+});
+
+test('default SUS ramp reaches full mechanical load before fixed heating and leaves HYD independent', () => {
+  const model=doc();
+  contact(model,'B',{frictionCoefficient:0.15,tangentialStiffnessNPerMm:1000});
+  const settings={...config,contactSustainedFriction:false,contactThermalSteps:2};
+  const out=runIsoSolver(model,'AUTO',settings);
+  const path=out.contactAnalysis.paths[0];
+  const cold=path.stages.filter(s=>s.thermalFactor===0);
+  assert.deepEqual(cold.map(s=>s.mechanicalFactor),[.1,.25,.475,.725,.975,1]);
+  assert.ok(cold.every(s=>s.contactConverged && !s.friction));
+  assert.equal(cold.at(-1).id,'SUS');
+  assert.deepEqual(path.stages.slice(-2).map(s=>[s.id,s.thermalFactor,s.friction]),
+    [['OPE1@1/2',.5,true],['OPE1',1,true]]);
+  assert.equal(out.contactAnalysis.cases.SUS.loadSequence,'SUSTAINED_RAMP');
+  assert.equal(out.contactAnalysis.cases.HYD.loadSequence,'INDEPENDENT_CASE');
+  const iso={...createInitialIso3dState(),doc:model,solverConfig:settings};
+  assert.match(renderIsoSolverPanelHtml(iso),/name="contactRampSustained" checked/);
+  const initial=createInitialIso3dState();
+  assert.equal(initial.solverConfig.contactThermalSteps,undefined);
+  assert.match(renderIsoSolverPanelHtml(initial),/name="contactRampSustained" checked/);
+  const defaults=runIsoSolver(model,'AUTO',initial.solverConfig).contactAnalysis.paths[0];
+  assert.equal(defaults.stages[0].mechanicalFactor,.1);
+  assert.ok(defaults.attempts.some(a=>a.thermalFactor===1));
+  iso.solverConfig={...settings,contactRampSustained:false};
+  const restored=restoreIso3dSession(serializeIso3dSession(iso));
+  assert.equal(restored.solverConfig.contactRampSustained,false);
+  assert.doesNotMatch(renderIsoSolverPanelHtml(restored),/name="contactRampSustained" checked/);
+  const fixed=runIsoSolver(model,'AUTO',restored.solverConfig).contactAnalysis.paths[0];
+  assert.deepEqual(fixed.stages.map(s=>s.id),['SUS','OPE1@1/2','OPE1']);
+  assert.equal(runIsoSolver(model,'AUTO',{...config,contactRampSustained:'yes'}).ok,false);
+  assert.equal(runIsoSolver(model,'AUTO',{...settings,contactBasis:'INDEPENDENT'}).raw.contactHistories,undefined);
 });

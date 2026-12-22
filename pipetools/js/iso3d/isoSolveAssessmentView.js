@@ -12,6 +12,7 @@ const fields = {frictionCoefficient:'μ',bearingGapMm:'Bearing gap',guideClearan
 function describeCase(row) {
   const initial = row.parent ? `From ${row.parent}` : 'Initial reference';
   const sequence = {
+    SUSTAINED_RAMP:'SUS loads applied in adaptive increments',
     HEAT_FROM_PREVIOUS_STEP:'Weight and pressure established before operating temperature',
     SUSTAINED_WEIGHT_AND_PRESSURE_TOGETHER:'SUS seats under weight and pressure together',
     INDEPENDENT_CASE:'Solves independently at the case loads',
@@ -38,6 +39,7 @@ export function renderIsoContactAnalysis(job) {
     ${current.laws?`<details class="iso-warns-details"><summary>Friction basis · ${esc(result.caseId??'Static frame')}</summary>
       <p>${esc(describeCase(current))}</p>
       ${path?`<p>${esc(path.stages.map(s=>`${s.id} (${s.friction?'friction on':'friction off'})`).join(' → '))}</p>`:''}
+      ${path?.attempts?.some(a=>!a.converged)?`<p>Adaptive load trials: ${path.attempts.length}. Failed trials: ${path.attempts.filter(a=>!a.converged).length}.</p>`:''}
       <p>${precision(current.tolerances.forceN)} N force tolerance · ${precision(current.tolerances.gapMm)} mm gap tolerance · ${current.iterationLimit} iterations per step</p>
       ${current.laws.map(law=>`<p>${esc(lawLabels[law.law])} · ${law.contactIds.length} contacts · μ ${precision(law.frictionCoefficient)}${law.tangentialStiffnessNPerMm==null?'':
         ` · ${precision(law.tangentialStiffnessNPerMm,8)} N/mm (${law.source==='SOLVER_DEFAULT'?'solver default':'support input'})`}</p>`).join('')}

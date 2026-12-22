@@ -24,6 +24,7 @@ export function validateIsoContactControls(config = {}) {
     issues.push('Choose whether undefined support gaps use 0 mm.');
   }
   if (config.contactFriction != null && typeof config.contactFriction !== 'boolean') issues.push('Choose whether to include support friction.');
+  if (config.contactRampSustained != null && typeof config.contactRampSustained !== 'boolean') issues.push('Choose whether to ramp sustained loads.');
   if (config.contactSustainedFriction != null && typeof config.contactSustainedFriction !== 'boolean') issues.push('Choose whether to include friction in the initial sustained step.');
   if (config.contactBasis != null && !ISO_CONTACT_BASES.some(([basis])=>basis===config.contactBasis)) issues.push('Choose a supported load-case basis.');
   for (const {key,label,min,max,integer} of ISO_CONTACT_NUMBERS) {
@@ -38,6 +39,7 @@ export function validateIsoContactControls(config = {}) {
 
 export function isoContactEngineSettings(config = {}) {
   const settings = { trackContactTrials:true };
+  settings.contactRampSustained = config.contactRampSustained !== false;
   if (config.contactFriction === false) settings.contactFriction = false;
   if (config.contactSustainedFriction === false) settings.contactSustainedFriction = false;
   for (const {key} of ISO_CONTACT_NUMBERS) if (config[key] > 0 && Number.isFinite(config[key])) settings[key] = config[key];
