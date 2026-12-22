@@ -2,6 +2,7 @@
 import { PRESSURE_AXIAL_BASIS_OPTIONS, applySegmentProcessProperties, resolveNodeDominantAxis } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import {isoProcessDisplay,convertIsoProcessDraft,getIsoProcessDraft,setIsoProcessDraft,getIsoProcessCopy,editIsoProcessDraft,processDraftForApply} from './isoProcessDraft.js';
 import { bindIsoProcessPainter, renderIsoProcessPainter } from './isoProcessPainter.js';
+import { isoMaterialChoices } from './isoMaterialLoader.js';
 import { isoUsesCaseInputs, renderIsoMemberAllowables } from './isoCaseInputViews.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
@@ -24,6 +25,7 @@ export function renderProcessSheetHtml(iso) {
   const pUnit = iso.solverConfig?.pressureUnit ?? 'MPa';
   const draft=getIsoProcessDraft(iso,seg.id), display=key=>Object.hasOwn(draft,key)?draft[key]:isoProcessDisplay(key,m[key],{tempUnit:tUnit,pressureUnit:pUnit});
   const sec = iso.procSection ?? 'pt';
+  const currentMaterial=draft.material??seg.material??'';
   const installDefault = isoProcessDisplay('tInstall',iso.solverConfig?.tInstall ?? ISO_PROCESS_DEFAULTS.tInstall,{tempUnit:tUnit});
   const dis = iso.editMode === true ? '' : 'disabled';
   return `<div class="iso-sheet" data-iso-process-sheet="${esc(seg.id)}">
@@ -63,7 +65,9 @@ export function renderProcessSheetHtml(iso) {
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Material<select data-proc="material">
         <option value="" ${!(draft.material??seg.material)?'selected':''}>Unassigned</option>
         <option value="Carbon Steel" ${(draft.material??seg.material) === 'Carbon Steel' ? 'selected' : ''}>Carbon Steel</option>
-        <option value="Austenitic Stainless Steel 18 Cr 8 Ni" ${String(draft.material??seg.material??'').includes('Stainless') ? 'selected' : ''}>Stainless 18Cr-8Ni</option>
+        <option value="Austenitic Stainless Steel 18 Cr 8 Ni" ${currentMaterial==='Austenitic Stainless Steel 18 Cr 8 Ni' ? 'selected' : ''}>Stainless 18Cr-8Ni</option>
+        ${currentMaterial&&!['Carbon Steel','Austenitic Stainless Steel 18 Cr 8 Ni'].includes(currentMaterial)&&!isoMaterialChoices(iso,seg).some(row=>String(row.number)===String(currentMaterial))?`<option value="${esc(currentMaterial)}" selected>${esc(currentMaterial)}</option>`:''}
+        ${isoMaterialChoices(iso,seg).map(row=>`<option value="${row.number}" ${String(currentMaterial)===String(row.number)?'selected':''}>${esc(row.name)} · #${row.number}</option>`).join('')}
       </select></label>
     </div>
     <div class="iso-sheet-foot">

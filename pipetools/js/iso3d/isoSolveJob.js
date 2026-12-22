@@ -1,4 +1,5 @@
 /** Per-workspace worker ownership and exact input freshness for Iso full solves and previews. */
+import { isoMaterialLoading, isoMaterialSolverConfig } from './isoMaterialLoader.js';
 import { isIsoUiSolverMode } from './isoUiModes.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { isoStagedInputs } from './isoProjectState.js';
@@ -10,7 +11,7 @@ const runtime = state => {
   if (!jobs.has(state)) jobs.set(state,{ sequence:0, channels:{} });
   return jobs.get(state);
 };
-const solveConfig=iso=>{const {tempUnit,pressureUnit,...physical}=iso.solverConfig??{};return physical;};
+const solveConfig=iso=>{const {tempUnit,pressureUnit,...physical}=isoMaterialSolverConfig(iso);return physical;};
 const rowsFor = iso => [...(iso.catalog?.pipeRows??[]),...(iso.catalog?.rows??[])];
 const input = iso => ({
   nodes:iso.doc.nodes, segments:iso.doc.segments, cases:iso.doc.caseInputs, mode:iso.solverMode,
@@ -53,7 +54,7 @@ function run(state, kind, rerender) {
   if (kind==='solve') stop(state,'preview');
   const identity={id,kind,inputFingerprint:fingerprint(snapshot),profileVersion:'iso-existing-solver/v1',mode:iso.solverMode};
   const payload={...identity, doc:{...iso.doc,segments:snapshot.effectiveSegments,history:undefined,sourceMap:undefined},
-    solverMode:iso.solverMode,solverConfig:structuredClone(iso.solverConfig),componentRows:rowsFor(iso)};
+    solverMode:iso.solverMode,solverConfig:structuredClone(isoMaterialSolverConfig(iso)),componentRows:rowsFor(iso)};
   if (kind==='solve') {
     state.iso3d={...iso,activeDrawer:'solver',errorBanner:null,livePreview:null,
       job:{status:'RUNNING',requestId:id,solverId:iso.solverMode,result:iso.job?.result??null,error:null,identity,solverConfig:payload.solverConfig}};
@@ -107,6 +108,7 @@ function run(state, kind, rerender) {
 export function startIsoSolveJob(state,rerender) {
   const iso=state.iso3d;
   if (!isIsoUiSolverMode(iso.solverMode)) return;
+  if(isoMaterialLoading(iso)){state.iso3d={...iso,errorBanner:'Material data is loading. Run Check when loading completes.'};rerender();return;}
   if (isoStagedInputs(iso)) {
     state.iso3d={...iso,errorBanner:'Apply or cancel pending edits before running Check.'};
     rerender();
@@ -116,6 +118,6 @@ export function startIsoSolveJob(state,rerender) {
 }
 export function scheduleIsoLivePreview(state,nextDoc,rerender) {
   if (!nextDoc?.segments?.length || nextDoc.segments.some(s=>!(s.diameter>0&&s.thickness>0))) return;
-  if (state.iso3d.job?.status==='RUNNING') return;
+  if (state.iso3d.job?.status==='RUNNING'||isoMaterialLoading(state.iso3d)) return;
   run(state,'preview',rerender);
 }

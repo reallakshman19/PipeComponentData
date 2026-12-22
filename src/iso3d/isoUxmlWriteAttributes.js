@@ -28,6 +28,8 @@ export function buildAttrs(seg, bore, lineRef) {
     ...(isoPieceRating(seg) ? { RATING: String(isoPieceRating(seg)) } : {}),
     ...(m.lineNo ? { 'PIPETOOLS-LINE-NO': m.lineNo } : {}),
     ...(mat ? {MATERIAL:mat} : {}),
+    ...(m.materialNumber!=null?{'MATERIAL-NUMBER':String(m.materialNumber)}:{}),
+    ...(m.materialCode!=null?{'PIPING-CODE':String(m.materialCode)}:{}),
     ...(assignedMaterial && mat ? { 'PIPETOOLS-MATERIAL-NAME':mat } : {}),
     ...(m.tOperate != null ? { 'TEMPERATURE-1': toC(m.tOperate) } : {}),
     ...(m.tInstall != null ? { 'INSTALLATION-TEMPERATURE': toC(m.tInstall) } : {}),

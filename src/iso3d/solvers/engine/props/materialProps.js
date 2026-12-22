@@ -137,6 +137,8 @@ export function resolveMaterialProperties(material = 'Carbon Steel', tOperateF =
   const basisFor=(v,explicit,valid)=>v===null?'UNAVAILABLE':explicit?'USER_OVERRIDE':valid?'USER_CURVES':'FAMILY_SCREENING';
   const exactE=!hasE&&!own('modulusPsi')&&sourceE&&eOp!==null,exactExp=!hasExp&&!own('expansion')&&sourceExpOp&&sourceExpInst&&expansionInPer100ft!==null;
   const modulusBasis=exactE?'DECLARED_EXACT_SOURCE':repoE&&!hasE&&eOp!==null?'REPOSITORY_TABLE_SCREENING':basisFor(eOp,hasE,validE),expansionBasis=exactExp?'DECLARED_EXACT_SOURCE':repoExp&&!hasExp&&expansionInPer100ft!==null?'REPOSITORY_TABLE_SCREENING':basisFor(expansionInPer100ft,hasExp,validExp);
+  if(sourceE?.source?.provisional)warnings.push('Mapped material modulus: source code edition unspecified; verify the applicable project basis.');
+  if(exactExp&&sourceExpOp.valueBasis==='ASSUMED_MEAN_COEFFICIENT_21C')warnings.push('Thermal strain assumes the supplied coefficient is mean expansion relative to 21°C; verify the source coefficient basis.');
   if(sourceRecord?.serviceAdvisory&&op!==null&&op>sourceRecord.serviceAdvisory.aboveF)warnings.push(sourceRecord.serviceAdvisory.message);
   if(sourceRecord?.properties?.expansion&&expansionInPer100ft===null&&[op,inst].some(t=>t!==null&&t<sourceRecord.properties.expansion.points?.[0]?.[0]))warnings.push('Source expansion curve does not cover the specified lower temperature; supply a sourced differential strain or curve. No cold extrapolation.');
   if(sourceRecord?.manufacturer)warnings.push('Historical manufacturer-specific project input; not ASME material authority. Replace with an authorized ASME edition/table record for new engineering analysis.');

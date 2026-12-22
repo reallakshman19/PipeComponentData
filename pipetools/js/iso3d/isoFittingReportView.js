@@ -97,7 +97,8 @@ export function bindIsoFittingReport(host,getJob,openElbowSettings) {
       else if(button.isConnected)button.focus({preventScroll:true});
     },{once:true});
     show();
-    document.body.append(dialog);
+    const themedHost=host.closest('[data-theme]');
+    (themedHost && themedHost!==document.documentElement ? themedHost : document.body).append(dialog);
     dialog.showModal();
   });
 }

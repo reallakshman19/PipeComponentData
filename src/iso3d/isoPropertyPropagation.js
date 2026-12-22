@@ -37,6 +37,7 @@ function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers =
   if (sectionPatch.material != null) {
     next.material = sectionPatch.material;
     next.meta.materialBasis = sectionPatch.catalogRowId ? 'catalogue' : 'user';
+    if(sectionPatch.material!==seg.material)delete next.meta.materialNumber;
   }
   if (sectionPatch.catalogRowId !== undefined) {
     if (!preserveCatalogIfTypeDiffers || next.type === sectionPatch.sourceType) {
@@ -69,7 +70,7 @@ function applyProcessToSegment(seg, processPatch) {
   }
   if (Object.hasOwn(processPatch,'allowableMPa') && processPatch.allowableMPa !== seg.meta?.allowableMPa) next.meta.allowableBasis = 'user';
   if (processPatch.scMaterialId) next.meta.scMaterialBasis = processPatch.scMaterialBasis;
-  if (processPatch.material && processPatch.material !== seg.material) next.meta.materialBasis = 'user';
+  if (processPatch.material && processPatch.material !== seg.material) { next.meta.materialBasis = 'user'; delete next.meta.materialNumber; }
   if (Object.hasOwn(processPatch, 'material') && processPatch.material) {
     next.material = processPatch.material;
   }

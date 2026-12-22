@@ -38,8 +38,8 @@ export function normalizeExternalMat(raw) {
 }
 
 export function externalFittingMaterial(comp) {
-  const { material,meta:{rawMaterial,materialBasis} }=extractExternalProcessMeta(comp);
-  return material || materialBasis==='user' ? {material,meta:{rawMaterial,materialBasis}} : null;
+  const { material,meta:{rawMaterial,materialBasis,materialNumber,materialCode} }=extractExternalProcessMeta(comp);
+  return material || materialBasis==='user' ? {material,meta:{rawMaterial,materialBasis,materialNumber,materialCode}} : null;
 }
 
 export function mapUxmlSegmentType(segType, compType) {
@@ -91,8 +91,10 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
   const weldStrengthFactor = numOrNull(raw['WELD-STRENGTH-FACTOR'] ?? raw.weldStrengthFactor);
   const coefficientY = numOrNull(raw['COEFFICIENT-Y'] ?? raw.coefficientY);
   const axialBasis = raw['PRESSURE-AXIAL-BASIS'] ?? raw.axialBasis ?? null;
-  const rawMat = String(raw.MATERIAL ?? comp.material ?? '').trim() || null;
-  const material = raw['PIPETOOLS-MATERIAL-NAME'] ?? normalizeExternalMat(rawMat);
+  const rawMat = String(raw['MATERIAL-NAME'] ?? raw.MATERIAL ?? raw.materialName ?? comp.materialName ?? comp.material ?? '').trim() || null;
+  const materialNumber=raw['MATERIAL-NUMBER']??raw['MATERIAL-NO']??raw['MAT-NO']??raw.materialNumber??comp.materialNumber;
+  const materialCode=raw['PIPING-CODE']??raw['MATERIAL-CODE']??raw['APPLICABLE-PIPING-CODE']??raw.materialCode??comp.materialCode;
+  const material = raw['PIPETOOLS-MATERIAL-NAME'] ?? normalizeExternalMat(rawMat??materialNumber);
   const norm = comp.normalized ?? {};
   const eng = comp.derived?.engineeringGeometry ?? {};
   const installedMass = numOrNull(raw['PIPETOOLS-COMPONENT-MASS-KG']);
@@ -124,6 +126,8 @@ export function extractExternalProcessMeta(comp = {}, units = {}) {
       ...(raw.RIGID === true ? { rigid: true } : {}),
       ...(raw['WALL-SPEC-UNAVAILABLE']===true?{sectionUnavailable:true}:{}),
       ...(rawMat ? { rawMaterial: rawMat } : {}),
+      ...(materialNumber!=null&&String(materialNumber).trim()?{materialNumber:String(materialNumber).trim()}:{}),
+      ...(materialCode!=null&&String(materialCode).trim()?{materialCode:String(materialCode).trim()}:{}),
       ...(norm.subtype ? { subtype: norm.subtype } : {}),
       ...(['top','bottom'].includes(raw['PIPETOOLS-ECCENTRIC-FLAT']) ? { eccentricFlatSide:raw['PIPETOOLS-ECCENTRIC-FLAT'] } : {}),
       ...(installedMass!=null && installedMass>=0 ? { massKg:installedMass } : {}),

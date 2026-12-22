@@ -1,5 +1,6 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
+import { ensureIsoMaterialCodes } from './isoMaterialLoader.js';
 import { restoreIso3dSession } from './state.js';
 import { saveIsoProjectBaseline } from './isoProjectState.js';
 import { allowIsoReplacement, bindIsoFormRecovery } from './isoWorkProtection.js';
@@ -34,7 +35,7 @@ import { changesOnlyIsoFittingReview } from '../../../src/iso3d/isoFittingReview
 export function disposeIso3d(state) {
   const canvas=document.getElementById('iso3d-canvas-host');
   canvas?._isoCancelPointer?.(); canvas?._isoDisconnectResize?.(); canvas?._isoDisposePointer?.(); canvas?._isoDisposeBreakpoint?.();
-  canvas?._isoDisposeKeyboardViewport?.();
+  canvas?._isoDisposeKeyboardViewport?.(); canvas?._isoDisposeNavigationKeys?.();
   document.querySelector('[data-iso-bulk-popup]')?._isoBulkResize?.abort();
   disposeIso3dWorker(state);
 }
@@ -102,6 +103,7 @@ function drawerHtml(iso) {
 export function renderIso3dMain(state, actions) {
   const host = document.getElementById('module-stage') ?? document.getElementById('table-frame');
   if (!host || !state.iso3d) return;
+  ensureIsoMaterialCodes(state,()=>{ if(state.activeModule==='3D Iso Draw')actions.rerender?.(true); });
   syncIsoBulkPopup(state);
   const iso = state.iso3d;
   const rerender = () => { actions.updateIso3dSession?.(); actions.rerender?.(true); };
@@ -117,13 +119,7 @@ export function renderIso3dMain(state, actions) {
     bindIsoCanvasStage(canvas, state, onMutate, rerender);
     bindIsoFormRecovery(host.querySelector('[data-iso3d-workbench]'),state,actions);
     bindDesktopHudBreakpoint(host, rerender, canvas);
-    host.querySelector('[data-iso3d-workbench]').addEventListener('keydown',event=>{
-      if (!event.target.closest('[data-iso-bottom-hud], [data-iso-detail-panel]')) return;
-      if (event.key!=='Escape') return;
-      const close=event.currentTarget.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]')
-        ?? event.currentTarget.querySelector('[data-iso-hud-more][aria-expanded="true"]');
-      if (close) { event.preventDefault(); close.click(); host.querySelector("#iso3d-canvas-host").focus({preventScroll:true}); }
-    });
+
   }
 
   const focus = rememberIsoInput(host);
