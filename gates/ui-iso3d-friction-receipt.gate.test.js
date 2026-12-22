@@ -156,3 +156,34 @@ test('failure diagnostics distinguish bearing changes, slide reversals and a cap
     'Bearing repeatedly opened and closed','Slip direction reversed between trials',
   ]);
 });
+
+test('rejected attempts export support residuals and never replace the accepted reference', () => {
+  const raw=runIsoSolver(model(),'AUTO',{contactMaxIterations:1,contactRampSustained:false});
+  const cases=projectIsoCaseResults(raw),job={raw,cases,result:cases.OPE1};
+  const path=JSON.parse(buildIsoResultJson(job)).contactAnalysis.paths[0];
+  const failed=path.convergence.filter(row=>!row.accepted);
+  assert.ok(failed.length>1);
+  for (const row of failed) {
+    assert.equal(row.referenceStep,'SUS');
+    assert.equal(row.start,'cold');
+    assert.equal(row.iterations,1);
+    assert.equal(row.governing.nodeId,'B');
+    assert.ok(row.governing.ratio>1);
+    assert.ok(row.supports[0].forceResidualN>1e-6);
+    assert.equal(row.supports[0].bearingChanges,0);
+    assert.equal(row.supports[0].slipReversals,0);
+  }
+  assert.match(renderIsoContactAnalysis(job),/Convergence history[\s\S]*Rejected[\s\S]*Residuals/);
+});
+
+test('history warm starts respect support law changes, saved opt-out and invalid settings', () => {
+  const config={contactSustainedFriction:false,contactThermalSteps:2};
+  const path=runIsoSolver(model(),'AUTO',config).contactAnalysis.paths[0];
+  assert.equal(path.convergence.find(r=>r.thermalFactor>0).start,'cold');
+  assert.equal(path.convergence.at(-1).start,'warm');
+  const iso={...createInitialIso3dState(),solverConfig:{...config,contactWarmStart:false}};
+  const restored=restoreIso3dSession(serializeIso3dSession(iso));
+  const cold=runIsoSolver(model(),'AUTO',restored.solverConfig).contactAnalysis.paths[0];
+  assert.ok(cold.convergence.every(r=>r.start==='cold'));
+  assert.equal(runIsoSolver(model(),'AUTO',{contactWarmStart:'yes'}).ok,false);
+});

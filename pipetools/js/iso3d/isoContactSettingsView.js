@@ -44,6 +44,7 @@ export function renderIsoContactSettings(iso) {
       ${historyMode?'<label class="iso-case-check" data-iso-sustained-friction'+(independent?' hidden':'')+'><input type="checkbox" name="contactSustainedFriction" '+
         (config.contactSustainedFriction!==false?'checked ':'')+(independent||config.contactFriction===false?'disabled':'')+'> Include friction in the initial SUS step</label>':''}
       ${historyMode?`<label class="iso-case-check" ${independent?'hidden':''}><input type="checkbox" name="contactRampSustained" ${config.contactRampSustained!==false?'checked':''} ${independent?'disabled':''}> Ramp initial SUS loads adaptively (changes load history)</label>`:''}
+      ${historyMode?`<label class="iso-case-check" ${independent?'hidden':''}><input type="checkbox" name="contactWarmStart" ${config.contactWarmStart!==false?'checked':''} ${independent?'disabled':''}> Warm start from the last converged step</label>`:''}
       <div class="iso-form-grid">
         ${caseMode?`<label>Load-case basis<select name="contactBasis">${ISO_CONTACT_BASES.map(([value,label])=>
           `<option value="${value}" ${(config.contactBasis??'DEFAULT')===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}
@@ -77,6 +78,7 @@ export function bindIsoContactSettings(host,state,rerender) {
   const basis = form.elements.namedItem('contactBasis');
   const friction = form.elements.namedItem('contactFriction');
   const sustained = form.elements.namedItem('contactSustainedFriction');
+  const warm = form.elements.namedItem('contactWarmStart');
   const ramp = form.elements.namedItem('contactRampSustained');
   const refresh = () => {
     const independent = basis ? isoContactBasis(state.iso3d.solverMode,{contactBasis:basis.value})==='INDEPENDENT' : state.iso3d.solverMode!=='contact-history';
@@ -84,6 +86,7 @@ export function bindIsoContactSettings(host,state,rerender) {
     if (increments) increments.disabled = independent;
     const hint = form.querySelector('[data-iso-contact-increments-note]');
     if (hint) hint.hidden = independent;
+    if (warm) { warm.disabled = independent; warm.closest('label').hidden = independent; }
     if (ramp) { ramp.disabled = independent; ramp.closest('label').hidden = independent; }
     if (sustained) {
       sustained.closest('label').hidden = independent;
@@ -104,6 +107,10 @@ export function bindIsoContactSettings(host,state,rerender) {
     if (sustained && !sustained.disabled) {
       if (data.has('contactSustainedFriction')) delete config.contactSustainedFriction;
       else config.contactSustainedFriction = false;
+    }
+    if (warm && !warm.disabled) {
+      if (data.has('contactWarmStart')) delete config.contactWarmStart;
+      else config.contactWarmStart = false;
     }
     if (ramp && !ramp.disabled) {
       if (!data.has('contactRampSustained')) config.contactRampSustained = false;
