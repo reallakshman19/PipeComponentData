@@ -1341,7 +1341,7 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
     min-height: 0;
     padding-block-end: 0;
   }
-  .iso-workbench .iso-bottom-hud:is([data-iso-hud-state="editor"],[data-iso-hud-state="placement"]) .iso-hud-notices .iso-banner.is-info {
+  .iso-workbench .iso-bottom-hud:is([data-iso-hud-state="editor"],[data-iso-hud-state="placement"]) .iso-hud-notices .iso-banner.is-info:not([data-iso-pdf-status]) {
     display: none;
   }
   .iso-workbench .iso-hud-body .iso-gap-controls { margin: 0; gap: 2px; }
@@ -1759,4 +1759,10 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
     grid-template-columns: repeat(4,minmax(0,1fr));
   }
   .iso-workbench:not([data-iso-inspector-floating="true"]) .iso-drawer-tabs > .iso-dtab { grid-column: auto; }
+}
+[data-iso-pdf-status] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+[data-iso-pdf-status] a { flex: none; text-decoration: none; }
+@media (max-width: 639px) {
+  .iso-strip .iso-tool-group[data-iso-tool-group="sketch"] { flex-wrap: wrap; }
+  .iso-strip .iso-tool-group[data-iso-tool-group="sketch"] > .seg-btn { flex-basis: auto; min-width: 44px; }
 }

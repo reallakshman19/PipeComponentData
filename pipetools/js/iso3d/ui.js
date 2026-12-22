@@ -19,6 +19,7 @@ import { bindIsoSolverPanel, renderIsoSolverPanelHtml } from './isoSolverPanel.j
 import { bindIsoReviewPanel, renderIsoReviewPanel } from './isoReviewPanel.js';
 import { disposeIsoReviewChecks, refreshIsoReviewChecks } from './isoReviewChecks.js';
 import { showIsoReviewLayout } from './isoReviewCanvas.js';
+import { disposeIsoPdfExport, invalidateIsoPdfExport } from './isoPdfExport.js';
 import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCanvasHud } from './renderControls.js';
 import { bindDesktopHudBreakpoint, restoreIsoHudDetails, syncIsoHudDetails } from './isoDesktopHud.js';
 import { openIsoDrawer, visibleIsoDrawer } from './isoPresentation.js';
@@ -42,6 +43,7 @@ export function disposeIso3d(state) {
   document.querySelector('[data-iso-bulk-popup]')?._isoBulkResize?.abort();
   disposeIso3dWorker(state);
   disposeIsoReviewChecks(state);
+  disposeIsoPdfExport(state);
 }
 
 export function renderIso3dStrip(host, state, actions) {
@@ -73,6 +75,7 @@ export function renderIso3dStrip(host, state, actions) {
 
 function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false, keepRouting = false } = {}) {
   const nextDoc = normalizeIsoSelection(doc);
+  invalidateIsoPdfExport(state,nextDoc);
   const reviewOnly=state.iso3d.job?.status!=='RUNNING' && changesOnlyIsoFittingReview(state.iso3d.doc,nextDoc);
   if (!reviewOnly) invalidateIsoResults(state);
   const iso = state.iso3d;

@@ -3,6 +3,7 @@ import { fitCameraToPoints } from '../../../src/iso3d/isoCamera.js';
 import { undoIsoDoc, redoIsoDoc, createEmptyIsoDoc } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { downloadIsoExchange } from './isoExchangeDownload.js';
+import { toggleIsoPdfExport } from './isoPdfExport.js';
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { importIsoUxmlFile, importRackLineIntoIso, loadWt01MockUxml, renderRackImportControl } from './isoMockLoader.js';
 import { downloadText } from './isoSolverPanel.js';
@@ -32,6 +33,7 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
   const fittings = ISO_COMPONENT_TYPES.filter(([key])=>key!=='PIPE').map(([key,label])=>
     `<button type="button" class="seg-btn" data-iso-comp="${key}" aria-pressed="${editOn && iso.toolMode==='FITTING' && iso.drawType===key}" ${editOn?'':'disabled'}>${label}</button>`).join('');
   const unsaved=hasUnsavedIsoWork(iso);
+  const pdfRunning=iso.pdfExport?.status==='RUNNING';
   const edits = command('undo','Undo',editOn && Boolean(history?.past?.length))
     + command('redo','Redo',editOn && Boolean(history?.future?.length))
     + command('delete','Delete selection',editOn && Boolean(iso.doc.selectedNodeId || iso.doc.selectedSegmentId),'Delete')
@@ -39,7 +41,10 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
   const files = command('sample','Sample Loop',true,'Sample')
     + command('wt01','WT01 UXML',true,'WT01') + renderRackImportControl(sectionDesigner)
     + command('import-uxml','Open project or import UXML',true,'Open') + command('export-uxml','Export UXML',hasSketch,'UXML')
-    + command('save-project','Save project',hasSketch||unsaved,unsaved?'Save project •':'Save project');
+    + command('export-pdf',pdfRunning?'Cancel PDF export':'Export Isometric PDF',hasSketch,
+      toolLabel(pdfRunning?'Cancel PDF':'Export PDF',pdfRunning?'Cancel':'PDF'))
+    + command('save-project','Save project',hasSketch||unsaved,
+      toolLabel(unsaved?'Save project •':'Save project',unsaved?'Save •':'Save'));
   return `<section class="strip iso-strip" data-iso-strip>
     <div class="iso-strip-row" role="toolbar" aria-label="3D Iso Draw toolbar">
       ${group('mode','Mode',toggle+modes)}
@@ -111,6 +116,7 @@ export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = o
       {solverMode:'AUTO',inputMode:'AXIS',stepperMode:'seg'});
     if (act === 'save-project') return downloadIsoProject(state,downloadText,rerender);
     if (act === 'export-uxml') return downloadIsoExchange(state,downloadText,rerender);
+    if (act === 'export-pdf') return toggleIsoPdfExport(state,rerender);
     if (act === 'import-uxml') return host.querySelector('[data-iso-uxml-file]')?.click();
   }));
   host.querySelector('[data-iso-rack-import]')?.addEventListener('change', (e) => {
