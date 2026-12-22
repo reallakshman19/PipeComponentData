@@ -171,3 +171,13 @@ test('a selected C2MAT record replaces imported aliases and survives external UX
   }
   assert.equal(matchIsoMaterial(packs['3'],{material:'53',meta:{materialNumber:'106'}}).status,'UNMATCHED');
 });
+
+test('Escape clears a passive result selection without treating it as an edit draft',()=>{
+  const doc={nodes:[],segments:[],selectedNodeId:null,selectedSegmentId:'S1'};
+  const result=cancelIsoKeyboardAction({
+    doc,editMode:false,toolMode:'DRAW',activeDrawer:'solver',gestureReadout:{mode:'stress'},
+  });
+  assert.equal(result.doc.selectedSegmentId,null);
+  assert.equal(result.gestureReadout,null);
+  assert.equal(result.activeDrawer,'solver');
+});

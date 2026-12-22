@@ -1,5 +1,5 @@
 import { clearIsoCanvasAction, deleteIsoAction, isoCanvasSelection, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
-import { closeIsoDrawer } from './isoPresentation.js';
+import { closeIsoDrawer, hasIsoDesktopPanel } from './isoPresentation.js';
 import { cancelIsoSolveJob } from './isoSolveJob.js';
 
 const NODE_KEYS = new Set(['Home','End','PageUp','PageDown']);
@@ -15,11 +15,16 @@ export function nextIsoKeyboardNode(doc,key) {
 const drafts=['processDraft','designationDraft','supportInputDraft','supportGapDraft','sectionDraft','gestureDraft',
   'placementDraft','tableEditDraft','caseProfileDraft','sourceRestDraft','bulkFixDraft'];
 export function cancelIsoKeyboardAction(iso) {
-  const hasOperation=drafts.some(key=>iso[key]) || iso.toolMode!=='PICK' || iso.drawToolArmed || iso.dragPreview ||
-    iso.gestureContext || iso.gestureReadout || iso.processPick || iso.endpointPicker || iso.job?.status==='RUNNING';
+  const hasOperation=drafts.some(key=>iso[key]) || iso.editMode && (iso.toolMode!=='PICK' ||
+    iso.drawToolArmed || iso.dragPreview || iso.gestureContext || iso.endpointPicker) ||
+    iso.processPick || iso.job?.status==='RUNNING';
   let next={...clearIsoCanvasAction(iso),toolMode:'PICK',infoBanner:null,errorBanner:null};
   for (const key of drafts) next[key]=null;
-  if (!hasOperation) next=closeIsoDrawer({...next,doc:{...next.doc,selectedNodeId:null,selectedSegmentId:null}});
+  if (!hasOperation) {
+    const selected=iso.doc.selectedNodeId || iso.doc.selectedSegmentId;
+    next={...next,doc:{...next.doc,selectedNodeId:null,selectedSegmentId:null}};
+    if (!selected && !hasIsoDesktopPanel()) next=closeIsoDrawer(next);
+  }
   return next;
 }
 const textEditing=target=>Boolean(target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'));
