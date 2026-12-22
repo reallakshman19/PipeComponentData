@@ -58,7 +58,7 @@ export function isoHistoryCaseFrames(engine, geometry, baseSettings, componentRo
     const history = runIsoContactHistory(engine, geometry, baseSettings, componentRows, [cold, hot]);
     const { steps = [], lastConvergedStep } = history.results ?? {};
     histories.push({ from, to, status: history.status, methodId: history.methodId, lastConvergedStep,
-      attempts:history.attempts, failure:history.failure??null,
+      attempts:history.attempts, convergence:history.results?.convergence??[], failure:history.failure??null,
       warnings: history.warnings, stages: history.stages });
     for (const id of [from, to]) {
       if (Object.hasOwn(frames, id)) continue;

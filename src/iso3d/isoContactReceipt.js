@@ -46,9 +46,9 @@ export function summarizeIsoContactRun(doc,geometry,settings,out,basis,staticFai
   try { specs = resolveContactSpecs(geometry.nodes,{...settings,contactFriction:true}); }
   catch { return {basis,friction:settings.contactFriction!==false,invalidContacts:true}; }
   const r = out.results ?? {};
-  const paths = (out.contactHistories ?? (out.stages ? [{from:'SUS',to:'OPE',stages:out.stages,attempts:out.attempts,failure:out.failure}] : []))
-    .map(({from,to,stages,attempts,failure}) => ({
-      from,to,attempts,stages:stages.map(({transitions,warnings,...stage})=>stage),failure,
+  const paths = (out.contactHistories ?? (out.stages ? [{from:'SUS',to:'OPE',stages:out.stages,attempts:out.attempts,convergence:out.results?.convergence,failure:out.failure}] : []))
+    .map(({from,to,stages,attempts,convergence,failure}) => ({
+      from,to,attempts,convergence,stages:stages.map(({transitions,warnings,...stage})=>stage),failure,
     }));
   const stageFor = id => paths.find(path=>path.to === id)?.stages.find(s=>s.id === id)
     ?? paths.flatMap(path=>path.stages).find(stage=>stage.id === id);

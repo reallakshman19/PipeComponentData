@@ -9,7 +9,7 @@ import {resolveContactSpecs,requiresGeneralSpecs} from './contactSpecs.js';
 import {contactResiduals} from './contactFailure.js';
 import {solveGeneralContactPath} from './contactLoadPath.js';
 import {applyFrictionIncrement,measureFrictionResponse,solveFrictionProjection} from './multiContactFriction.js';
-import {contactTrialActivity} from './contactTrialActivity.js';
+import {initializeContacts} from './contactWarmStart.js';
 const finite=Number.isFinite,keys=['x','y','z','rx','ry','rz'],norm=a=>Math.hypot(...a),mul=(a,s)=>a.map(v=>v*s),unit=a=>mul(a,1/norm(a)),vec=a=>Array.isArray(a)&&a.length===3&&a.every(finite),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 export function requiresGeneralContact(nodes,settings){return requiresGeneralSpecs(resolveContactSpecs(nodes,settings),settings);}
 function contactBasis(n){
@@ -35,7 +35,7 @@ function adjustNormals(contacts,records,tolN,tolU,modeFor){
  c.active=true;c.mode=modeFor(c.mu);c.slip=[0,0];return true;
 }
 export const solveGeneralContactStep=withFrictionRecovery(solveTrial);
-function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},{factorCache,specs,coupled,max,stats,probe}){
+function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},{factorCache,specs,coupled,max,stats,probe,activity,seed}){
  const nd=rhs.length,T=transform??Array.from({length:nd},(_,i)=>[[i,1]]),dim=dimension??nd,idx=new Map(nodes.map((n,i)=>[n.id,i]));
  const base=[...fixed].map(([i,value])=>({id:'fixed:'+i,row:[[i,1]],value}));
  for(const c of settings.constraints??[]){const row=(c.terms??[]).map(t=>{const i=idx.get(t.nodeId),j=keys.indexOf(t.dof);if(i==null||j<0||!finite(t.coefficient))throw Error('Invalid constraint term '+c.id);return [6*i+j,t.coefficient];});base.push({id:'user:'+c.id,row,value:c.value??0});}
@@ -51,7 +51,7 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
   return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,bilateral,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,kt:c.tangentialStiffnessNPerMm,active,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):modeFor(c.frictionCoefficient),slip:[0,0]};
  });
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,cacheSize=settings.factorCacheSize??16;
- const activity=contactTrialActivity(settings,tolU);
+ initializeContacts(contacts,seed,coupled);
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
  const admissible=records=>records.every(q=>contactResiduals(q,tolN,tolU).length===0);
  let normalSeeded=false,last=null,converged=false,iterations=0,warnings=[],failure=null;
@@ -95,7 +95,7 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
   try{s=linear(load,Boolean(settings.modalAnalysis));}
   catch(e){
    failure=e.message;
-   if(!frozen&&!last&&/singular|unrestrained|zero-stiffness|ill-conditioned/i.test(failure)){
+   if(!frozen&&!last&&(/singular|unrestrained|zero-stiffness|ill-conditioned/i.test(failure)||seed&&/Incompatible constraint/.test(failure))){
     if(probe)return {contact:{iterations,converged:false}};
     if(coupled){coupled=false;for(const c of contacts)c.mode=modeFor(c.mu);continue;}
     const next=seeds.find(c=>!c.active&&!attempted.has(c.id)&&!contacts.some(a=>a.active&&a.j===c.j&&dot(a.n,c.n)<-1+1e-10&&a.stiffness==null&&c.stiffness==null));
@@ -189,7 +189,7 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
  if(frozen){warnings.push('Frozen operating support tangent: zero incremental offsets, bilateral active normal/stick restraints; signed incremental reactions are not a new unilateral equilibrium.');for(const q of last.records){q.operatingMode=frozen[q.id];q.resultBasis='FROZEN_OPERATING_TANGENT';}if(Object.values(frozen).includes('SLIP'))warnings.push('Sliding operating contact: normal tangent retained; coupled friction tangent unavailable.');}
  if(!converged)warnings.push('General contact iteration did not converge; retained last equilibrium iterate.');
  const settled=converged&&!ambiguous.size;
- return {...last,statistics:{...last.statistics,...stats},contact:{converged:settled,iterations,records:last.records,model:frozen?'FROZEN_OPERATING_TANGENT':coupled?'GENERAL_CONSTRAINT_COUPLED_COULOMB':'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings,...(!settled&&activity?{trialActivity:activity.snapshot()}:{})},constraintReactions:Object.fromEntries(last.multipliers),contactTangentRows:last.elasticRows};
+ return {...last,statistics:{...last.statistics,...stats},contact:{converged:settled,iterations,records:last.records,model:frozen?'FROZEN_OPERATING_TANGENT':coupled?'GENERAL_CONSTRAINT_COUPLED_COULOMB':'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB',warnings,...(activity?{trialActivity:activity.snapshot()}:{})},constraintReactions:Object.fromEntries(last.multipliers),contactTangentRows:last.elasticRows};
 }
 export function solveGeneralContact(problem){
  const {nodes,settings}=problem,specs=resolveContactSpecs(nodes,settings);

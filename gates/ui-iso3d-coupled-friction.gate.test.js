@@ -240,3 +240,51 @@ test('adaptive heating recovers mid-path and matches replay of accepted steps on
   assert.deepEqual(replay.results.steps.map(s=>s.transitions),raw.results.steps.map(s=>s.transitions));
   assert.equal(replay.results.totalDissipationNmm,raw.results.totalDissipationNmm);
 });
+
+test('warm and cold heating agree on reactions, slip history and work with fewer iterations', () => {
+  for (const stiffness of [null,1000]) {
+    const model = pipingFixture(true);
+    for (const node of model.nodes.slice(1)) node.meta.contacts[0].tangentialStiffnessNPerMm = stiffness;
+    const run = contactWarmStart => runIsoSolver(model,'contact-history',{
+      accelerationMmS2:gravity,contactThermalSteps:6,contactWarmStart
+    }).raw.results;
+    const warm=run(true),cold=run(false);
+    assert.equal(warm.lastConvergedStep,'OPE');
+    assert.equal(cold.lastConvergedStep,'OPE');
+    assert.equal(warm.convergence[0].start,'cold');
+    assert.ok(warm.convergence.slice(1).every(row=>row.start==='warm'));
+    assert.ok(cold.convergence.every(row=>row.start==='cold'));
+    const cost = run=>run.convergence.reduce((total,row)=>total+row.iterations,0);
+    assert.ok(cost(warm)<cost(cold));
+    nearVector([warm.totalDissipationNmm],[cold.totalDissipationNmm],1e-6,'work');
+    for (const [i,step] of warm.steps.entries()) {
+      for (const [j,a] of step.transitions.entries()) {
+        const b = cold.steps[i].transitions[j];
+        assert.equal(a.to,b.to);
+        nearVector(a.displacementMm,b.displacementMm,tolMm,'motion');
+        nearVector([a.normalReactionN,...a.frictionGlobalN],[b.normalReactionN,...b.frictionGlobalN],tolN,'reaction');
+        if (stiffness) nearVector(a.plasticReferenceMm,b.plasticReferenceMm,tolMm,'plastic reference');
+      }
+    }
+  }
+});
+
+test('failed warm projection restarts from physical references within the same limit', () => {
+  const model=pipingFixture(true);
+  const run=runIsoSolver(model,'contact-history',{accelerationMmS2:gravity,contactMaxIterations:8});
+  const last=run.raw.results.convergence.at(-1);
+  assert.equal(last.start,'warm retry');
+  assert.equal(last.accepted,true);
+  assert.deepEqual(last.trials.map(t=>[t.warm,t.converged]),[[true,false],[false,true]]);
+  assert.equal(last.iterations,last.trials.reduce((n,t)=>n+t.iterations,0));
+  assert.ok(last.iterations<=8);
+});
+
+test('warm EB20 recontact follows the reference through opening and reversal', () => {
+  const {b,expected}=integratedCases().find(c=>c.b.id==='EB20-LONG-OPEN-FRICTION');
+  const run=solveContactHistoryKernel({geometry:b.geometry,steps:b.steps,
+    baseSettings:{...b.baseSettings,trackContactTrials:true},
+    adaptive:{sustained:false,thermal:false}});
+  assert.ok(run.results.convergence.some(row=>row.trials.some(t=>t.warm)));
+  assert.deepEqual(integratedComparisons(run,expected).filter(c=>!c.passed),[]);
+});

@@ -1,3 +1,4 @@
+import { renderConvergence } from './isoConvergenceView.js';
 import { isoSupportLinkEsc as esc } from './isoSupportFocus.js';
 import { needsIsoElbowPressureChoice } from '../../../src/iso3d/isoFrameSettings.js';
 
@@ -30,7 +31,8 @@ export function renderIsoContactAnalysis(job) {
   const { result } = job;
   const current = analysis.cases[result.caseId ?? 'STATIC'];
   if (!current) return '';
-  const path = analysis.paths.find(p=>p.to===result.caseId) ?? analysis.paths.find(p=>p.from===result.caseId);
+  const target = current.to ?? result.caseId;
+  const path = analysis.paths.find(p=>p.to===target) ?? analysis.paths.find(p=>p.from===target);
   const modeCounts = Object.entries(current.states??{}).map(([mode,n])=>`${n} ${modeLabels[mode]??mode}`).join(' · ');
   const status = current.converged === true ? 'Contact converged' : current.converged === false ? 'Contact failed to converge' : '';
   const sources = analysis.sourceMappingChanges;
@@ -44,6 +46,7 @@ export function renderIsoContactAnalysis(job) {
       ${current.laws.map(law=>`<p>${esc(lawLabels[law.law])} · ${law.contactIds.length} contacts · μ ${precision(law.frictionCoefficient)}${law.tangentialStiffnessNPerMm==null?'':
         ` · ${precision(law.tangentialStiffnessNPerMm,8)} N/mm (${law.source==='SOLVER_DEFAULT'?'solver default':'support input'})`}</p>`).join('')}
     </details>`:current.from?`<p>Range of ${esc(current.to)} − ${esc(current.from)} · contact is assessed at each endpoint.</p>`:''}
+    ${renderConvergence(path)}
     ${sources.length?`<details class="iso-warns-details"><summary>Source restraint changes (${sources.length})</summary><ul>${sources.map(row=>
       `<li>${esc(row.nodeId)} · ${esc(row.sourceSupportId)}${row.changes.map(({field,source,mapped})=>{
         const unit = field.endsWith('Mm') ? 'mm' : '';
