@@ -1,6 +1,6 @@
 /** Lazy, code-sharded material loader; only model-used records cross the worker boundary. */
 import { ISO_MATERIAL_CODES, ISO_MATERIAL_REVISION, ISO_DEFAULT_MATERIAL_CODE, isoMaterialCode,
-  isoHasDeclaredMaterial, validateIsoMaterialPack, isoMaterialInputs } from '../../../src/iso3d/isoMaterialLibrary.js';
+  isoHasDeclaredMaterial, validateIsoMaterialPack, isoMaterialInputs, isoMaterialChoice, matchIsoMaterial } from '../../../src/iso3d/isoMaterialLibrary.js';
 
 const requests=new Map(), loaded=Object.create(null), failures=new Set();
 let generation=0;
@@ -18,13 +18,20 @@ function loadCode(code) {
   return promise;
 }
 const codeOf=iso=>iso.solverConfig?.materialDataCode??ISO_DEFAULT_MATERIAL_CODE;
+const editableMaterial=iso=>iso.tableEditDraft?.field==='material' ||
+  iso.activeDrawer==='process';
 const needed=iso=>[...new Set([
   ...(iso.doc.segments??[]).filter(isoHasDeclaredMaterial).map(seg=>isoMaterialCode(seg,codeOf(iso))),
-  ...(iso.activeDrawer==='process'&&iso.doc.selectedSegmentId?[isoMaterialCode(iso.doc.segments.find(s=>s.id===iso.doc.selectedSegmentId)??{},codeOf(iso))]:[]),
+  ...(editableMaterial(iso)&&iso.doc.selectedSegmentId?[isoMaterialCode(iso.doc.segments.find(s=>s.id===iso.doc.selectedSegmentId)??{},codeOf(iso))]:[]),
 ])];
 export function isoMaterialChoices(iso,seg) {
-  const rows=loaded[isoMaterialCode(seg,codeOf(iso))]?.materials??[];
-  return [...new Map(rows.map(row=>[row.number,row])).values()];
+  const code=isoMaterialCode(seg,codeOf(iso));
+  const rows=loaded[code]?.materials??[];
+  return [...new Set(rows.map(row=>isoMaterialChoice(row,code)))];
+}
+export function selectedIsoMaterialChoice(iso,seg) {
+  const code=isoMaterialCode(seg,codeOf(iso)),match=matchIsoMaterial(loaded[code],seg);
+  return match.status==='MAPPED'?isoMaterialChoice(match.record,code):seg.material??'';
 }
 export function ensureIsoMaterialCodes(state,rerender) {
   const iso=state.iso3d;

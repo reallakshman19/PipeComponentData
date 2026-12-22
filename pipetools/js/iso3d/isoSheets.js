@@ -2,7 +2,7 @@
 import { PRESSURE_AXIAL_BASIS_OPTIONS, applySegmentProcessProperties, resolveNodeDominantAxis } from '../../../src/iso3d/isoProcessAndSupportModel.js';
 import {isoProcessDisplay,convertIsoProcessDraft,getIsoProcessDraft,setIsoProcessDraft,getIsoProcessCopy,editIsoProcessDraft,processDraftForApply} from './isoProcessDraft.js';
 import { bindIsoProcessPainter, renderIsoProcessPainter } from './isoProcessPainter.js';
-import { isoMaterialChoices } from './isoMaterialLoader.js';
+import { isoMaterialChoices, selectedIsoMaterialChoice } from './isoMaterialLoader.js';
 import { isoUsesCaseInputs, renderIsoMemberAllowables } from './isoCaseInputViews.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { isoSupportPresentation } from '../../../src/iso3d/isoSupportPresentation.js';
@@ -25,7 +25,8 @@ export function renderProcessSheetHtml(iso) {
   const pUnit = iso.solverConfig?.pressureUnit ?? 'MPa';
   const draft=getIsoProcessDraft(iso,seg.id), display=key=>Object.hasOwn(draft,key)?draft[key]:isoProcessDisplay(key,m[key],{tempUnit:tUnit,pressureUnit:pUnit});
   const sec = iso.procSection ?? 'pt';
-  const currentMaterial=draft.material??seg.material??'';
+  const currentMaterial=draft.material??selectedIsoMaterialChoice(iso,seg);
+  const materials=[...new Set(['','Carbon Steel','Austenitic Stainless Steel 18 Cr 8 Ni',...isoMaterialChoices(iso,seg),currentMaterial])];
   const installDefault = isoProcessDisplay('tInstall',iso.solverConfig?.tInstall ?? ISO_PROCESS_DEFAULTS.tInstall,{tempUnit:tUnit});
   const dis = iso.editMode === true ? '' : 'disabled';
   return `<div class="iso-sheet" data-iso-process-sheet="${esc(seg.id)}">
@@ -62,12 +63,8 @@ export function renderProcessSheetHtml(iso) {
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Weld strength reduction factor (W)<input type="number" step="0.01" min="0.01" max="1" data-proc="weldStrengthFactor" value="${esc(valOf(display('weldStrengthFactor')))}" placeholder="1.0"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Pressure coefficient (Y)<input type="number" step="0.05" min="0.01" max="1" data-proc="coefficientY" value="${esc(valOf(display('coefficientY')))}" placeholder="0.4"></label>
       <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Pressure basis / code edition<input type="text" data-proc="source" value="${esc(valOf(display('source')))}" placeholder="Allowable and factors reference"></label>
-      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Material<select data-proc="material">
-        <option value="" ${!(draft.material??seg.material)?'selected':''}>Unassigned</option>
-        <option value="Carbon Steel" ${(draft.material??seg.material) === 'Carbon Steel' ? 'selected' : ''}>Carbon Steel</option>
-        <option value="Austenitic Stainless Steel 18 Cr 8 Ni" ${currentMaterial==='Austenitic Stainless Steel 18 Cr 8 Ni' ? 'selected' : ''}>Stainless 18Cr-8Ni</option>
-        ${currentMaterial&&!['Carbon Steel','Austenitic Stainless Steel 18 Cr 8 Ni'].includes(currentMaterial)&&!isoMaterialChoices(iso,seg).some(row=>String(row.number)===String(currentMaterial))?`<option value="${esc(currentMaterial)}" selected>${esc(currentMaterial)}</option>`:''}
-        ${isoMaterialChoices(iso,seg).map(row=>`<option value="${row.number}" ${String(currentMaterial)===String(row.number)?'selected':''}>${esc(row.name)} · #${row.number}</option>`).join('')}
+      <label data-sec="wall" ${sec !== 'wall' ? 'hidden' : ''}>Material<select data-proc="material" ${dis}>
+        ${materials.map(value=>`<option value="${esc(value)}" ${value===currentMaterial?'selected':''}>${esc(value||'Unassigned')}</option>`).join('')}
       </select></label>
     </div>
     <div class="iso-sheet-foot">
@@ -116,7 +113,7 @@ export function bindIsoSheets(host, state, onMutateDoc, rerender) {
     const segId = procEl.dataset.isoProcessSheet;
     const seg = state.iso3d.doc.segments.find(item=>item.id===segId);
     for (const field of procEl.querySelectorAll('[data-proc]')) {
-      const key=field.dataset.proc, value=key==='material'?seg?.material:seg?.meta?.[key];
+      const key=field.dataset.proc, value=key==='material' && seg?selectedIsoMaterialChoice(state.iso3d,seg):seg?.meta?.[key];
       markIsoField(field,isoProcessDisplay(key,value,state.iso3d.solverConfig??{}));
     }
     bindIsoProcessMaps(procEl, state, rerender);

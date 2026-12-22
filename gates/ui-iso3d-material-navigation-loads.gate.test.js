@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ISO_MATERIAL_CODES, ISO_MATERIAL_REVISION, isoMaterialCode, matchIsoMaterial,
-  isoMaterialRecord, isoMaterialInputs, validateIsoMaterialPack } from '../src/iso3d/isoMaterialLibrary.js';
+  isoMaterialChoice, isoMaterialRecord, isoMaterialInputs, validateIsoMaterialPack } from '../src/iso3d/isoMaterialLibrary.js';
 import { validateEngineeringData, resolveSourceProperty } from '../src/iso3d/solvers/engine/props/engineeringData.js';
 import { resolveMaterialProperties } from '../src/iso3d/solvers/engine/props/materialProps.js';
 import { isoCaseAllowables } from '../src/iso3d/isoCaseAllowables.js';
@@ -11,6 +11,9 @@ import { applyNodeSupport } from '../src/iso3d/isoSupportModel.js';
 import { runIsoSolver, compileIsoToGeometry } from '../src/iso3d/isoSolverCompiler.js';
 import { projectIsoCaseResults } from '../src/iso3d/isoCaseResultProjection.js';
 import { extractExternalProcessMeta } from '../src/iso3d/isoUxmlAttrHelper.js';
+import { planIsoTableEdit } from '../src/iso3d/isoModelTableEdit.js';
+import { applySegmentProcessProperties } from '../src/iso3d/isoProcessAndSupportModel.js';
+import { fromIsoUxmlXml, toIsoPipingAdapterUxmlXml } from '../src/iso3d/isoUxmlCodec.js';
 import { buildAttrs } from '../src/iso3d/isoUxmlWriteAttributes.js';
 import { isoSignedSupportVector, isoSupportLoadKinds } from '../pipetools/js/iso3d/isoSupportLoadView.js';
 import { renderIsoCaseResultTables, renderLegacyIsoResultTables } from '../pipetools/js/iso3d/isoCaseResultViews.js';
@@ -140,4 +143,31 @@ test('keyboard order is the model order, clamps at endpoints and Escape retires 
     assert.equal(next.toolMode,'PICK');assert.equal(next.drawToolArmed,false);assert.equal(next.gestureDraft,null);
     assert.equal(next.processDraft,null);assert.equal(next.dragPreview,null);assert.equal(next.doc,doc);
   }
+});
+
+test('a selected C2MAT record replaces imported aliases and survives external UXML export',()=>{
+  const wt=readFileSync(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8');
+  const incoming=wt.replaceAll('&quot;SCHEDULE&quot;', '&quot;MAT-NO&quot;:&quot;107&quot;,&quot;MATERIAL-CODE&quot;:&quot;0&quot;,&quot;SCHEDULE&quot;');
+  const doc=fromIsoUxmlXml(incoming);
+  const seg=doc.segments.find(seg=>seg.type==='PIPE'&&seg.meta.materialCode==='0');
+  assert.ok(seg);
+  const exact=matchIsoMaterial(packs['3'],segment).record;
+  const value=isoMaterialChoice(exact,'3');
+  for (const result of [
+    planIsoTableEdit(doc,{ids:[seg.id],kind:'material',values:{material:value}}),
+    applySegmentProcessProperties(doc,seg.id,{material:value},{cascade:false}),
+  ]) {
+    assert.ok(result.ok,result.error);
+    const reimported=fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(result.doc));
+    const updated=reimported.segments.find(s=>s.meta.sourceComponentId===seg.meta.sourceComponentId);
+    assert.equal(updated.meta.materialNumber,'106');
+    assert.equal(updated.meta.materialCode,'3');
+    assert.equal(matchIsoMaterial(packs['3'],updated).record,exact);
+    assert.deepEqual(reimported.sourceMap.graph.supports,doc.sourceMap.graph.supports);
+    const cleared=planIsoTableEdit(reimported,{ids:[updated.id],kind:'material',values:{material:''}});
+    const reopened=fromIsoUxmlXml(toIsoPipingAdapterUxmlXml(cleared.doc)).segments.find(s=>s.meta.sourceComponentId===seg.meta.sourceComponentId);
+    assert.equal(reopened.material,null);
+    assert.equal(reopened.meta.materialNumber,undefined);
+  }
+  assert.equal(matchIsoMaterial(packs['3'],{material:'53',meta:{materialNumber:'106'}}).status,'UNMATCHED');
 });

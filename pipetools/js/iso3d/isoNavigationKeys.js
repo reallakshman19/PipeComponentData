@@ -25,22 +25,23 @@ export function cancelIsoKeyboardAction(iso) {
 const textEditing=target=>Boolean(target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'));
 export function bindIsoNavigationKeys(canvas,state,rerender) {
   const lifecycle=new AbortController();
-  document.addEventListener('keydown',event=>{
-    if (state.activeModule!=='3D Iso Draw' || !canvas.isConnected || event.defaultPrevented || event.isComposing) return;
+  const workbench=canvas.closest('[data-iso3d-workbench]')??canvas;
+  workbench.addEventListener('keydown',event=>{
+    if (state.activeModule!=='3D Iso Draw' || !canvas.isConnected || event.defaultPrevented || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     if (document.querySelector('dialog[open]')) return; // Native modal Escape owns its own cancellation.
     const iso=state.iso3d;
     if (!iso) return;
     const key=event.key;
     if (key==='Escape') {
       event.preventDefault(); event.stopImmediatePropagation();
-      const workbench=canvas.closest('[data-iso3d-workbench]')??canvas.parentElement;
       const visible=el=>el && !el.hidden && el.getClientRects().length>0;
-      const tableCancel=workbench?.querySelector('[data-iso-table-cancel], [data-iso-cancel-source-rest]');
+      const tableCancel=[...workbench.querySelectorAll('[data-iso-table-cancel], [data-iso-cancel-source-rest]')].find(visible);
       const labelMenu=workbench?.querySelector('[data-iso-label-menu][open]');
       if (visible(tableCancel)) { tableCancel.click(); return; }
       if (labelMenu) { labelMenu.open=false; labelMenu.querySelector('summary')?.focus(); return; }
       canvas._isoCancelPointer?.(); canvas._isoBubbleMenu=null;
-      const cancelFlex=document.querySelector('[data-iso-animate-flex]');
+      const cancelFlex=workbench.querySelector('[data-iso-animate-flex]');
       if (cancelFlex?.textContent.includes('Stop')) cancelFlex.click();
       canvas.focus({preventScroll:true});
       const next=cancelIsoKeyboardAction(state.iso3d);
@@ -49,7 +50,7 @@ export function bindIsoNavigationKeys(canvas,state,rerender) {
       rerender();
       return;
     }
-    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || textEditing(event.target)) return;
+    if (textEditing(event.target)) return;
     if (NODE_KEYS.has(key)) {
       event.preventDefault();event.stopImmediatePropagation();
       const node=nextIsoKeyboardNode(iso.doc,key);
@@ -57,8 +58,9 @@ export function bindIsoNavigationKeys(canvas,state,rerender) {
       canvas._isoCancelPointer?.();canvas._isoBubbleMenu=null;
       state.iso3d={...selectIsoCanvasTarget({...iso,toolMode:'PICK',drawToolArmed:false},{kind:'node',node}),stepperMode:'node'};
       canvas.focus({preventScroll:true});rerender();
-    } else if (key==='Delete' && !event.repeat && isoCanvasSelection(iso).kind!=='canvas') {
+    } else if (key==='Delete' && isoCanvasSelection(iso).kind!=='canvas') {
       event.preventDefault();event.stopImmediatePropagation();
+      if (event.repeat) return;
       // View is read-only. Require an explicit switch to Edit before opening the existing guarded delete action.
       if (!iso.editMode && !window.confirm('Switch to Edit mode to delete the selected item?')) return;
       canvas._isoCancelPointer?.();canvas._isoBubbleMenu=null;

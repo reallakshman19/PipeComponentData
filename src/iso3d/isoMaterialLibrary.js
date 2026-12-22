@@ -12,12 +12,32 @@ export const isoMaterialCode = (seg,defaultCode=ISO_DEFAULT_MATERIAL_CODE) => {
   const code=String(seg.meta?.materialCode??defaultCode??ISO_DEFAULT_MATERIAL_CODE).trim();
   return /^(?:ASME\s*)?B31\.3$/i.test(code)?'3':code;
 };
-export const isoHasDeclaredMaterial = seg=>Boolean(seg.meta?.materialNumber!=null||seg.meta?.materialCode!=null||seg.material&&!['Carbon Steel','Austenitic Stainless Steel 18 Cr 8 Ni'].includes(seg.material));
+export const isoHasDeclaredMaterial = seg=>Boolean(seg.meta?.materialNumber!=null||seg.material&&!['Carbon Steel','Austenitic Stainless Steel 18 Cr 8 Ni'].includes(seg.material));
 
 export function validateIsoMaterialPack(pack,code) {
   if (pack?.schema!==ISO_MATERIAL_SCHEMA || pack.revision!==ISO_MATERIAL_REVISION ||
       pack.code!==code || !Array.isArray(pack.materials)) throw Error('Material library revision/schema mismatch.');
   return pack;
+}
+
+// The choice carries the code, number and name through either editor and their drafts.
+export const isoMaterialChoice = (row,code) => row.name+' · C2MAT '+code+'/#'+row.number;
+const choicePattern = /^(.*) · C2MAT (\d+)\/#(\d+)$/;
+export function isoMaterialEdit(seg,value) {
+  const input=String(value??'').trim();
+  const choice=choicePattern.exec(input);
+  const material=(choice?.[1]??input)||null;
+  const meta={...seg.meta,materialBasis:'user'};
+  delete meta.rawMaterial;
+  delete meta.materialNumber;
+  if (choice) {
+    meta.materialCode=choice[2];
+    meta.materialNumber=choice[3];
+  }
+  return {...seg,material,meta};
+}
+export function isoMaterialIdentity(seg) {
+  return [seg.material??null,seg.meta?.materialNumber??null,seg.meta?.materialCode??null];
 }
 
 const indices = new WeakMap();
@@ -40,6 +60,7 @@ export function matchIsoMaterial(pack,seg) {
   if (!pack || !isoHasDeclaredMaterial(seg)) return {status:'UNAVAILABLE'};
   const raw=String(seg.material??seg.meta?.rawMaterial??'').trim();
   const number=materialNumber(seg.meta?.materialNumber??raw);
+  if (materialNumber(raw)!==null && number!==materialNumber(raw)) return {status:'UNMATCHED'};
   const key=materialNumber(raw)!==null || (number!==null && ['Carbon Steel','Austenitic Stainless Steel 18 Cr 8 Ni'].includes(raw) && !seg.meta?.rawMaterial)?'':nameKey(raw);
   const idx=index(pack);
   const byNumber=number==null?null:idx.numbers.get(number)??[];
