@@ -1104,6 +1104,11 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 .iso-map-peaks button { font-variant-numeric: tabular-nums; }
 .iso-catalog-picker { display: grid; gap: 7px; min-width: 0; }
 .iso-catalog-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.iso-material-controls { min-width: 0; margin: 6px 0; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
+.iso-material-controls legend, .iso-material-controls small { color: var(--muted); font-size: .72rem; }
+.iso-material-controls :is(small,output) { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.iso-material-controls output:empty { display: none; }
+.iso-material-controls [data-iso-apply-material] { justify-self: start; }
 .iso-spec-rows details .iso-catalog-row-wrap { margin-block-start: 4px; }
 .iso-support-pick { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: end; margin-bottom: 8px; }
 .iso-preset-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }

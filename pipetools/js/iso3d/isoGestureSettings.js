@@ -1,10 +1,7 @@
 /** User-editable gesture thresholds, persisted with the existing Iso session. */
 import { parseTypedXYZ } from '../../../src/iso3d/isoDraftingCoords.js';
 import { drawingPointFromModel, modelPointFromDrawing } from '../../../src/iso3d/isoDrawingAxes.js';
-import { ISO_MATERIAL_CODES, ISO_DEFAULT_MATERIAL_CODE } from '../../../src/iso3d/isoMaterialLibrary.js';
-import { retryIsoMaterialCodes } from './isoMaterialLoader.js';
 import { isoSupportLoadOptions } from './isoSupportLoadView.js';
-import { invalidateIsoResults } from './isoSolveJob.js';
 
 const schema={
  moveSlopPx:['Drag threshold (CSS px)',2,40,6],
@@ -32,9 +29,6 @@ export function renderIsoGestureSettings(iso){
   <small id="iso-pipe-class-help" class="iso-muted">Default Class for flange and valve catalogue picks. A declared Class on the part or connected line takes priority.</small>
   <label class="iso-case-check"><input type="checkbox" data-iso-zero-gap-default aria-describedby="iso-zero-gap-help" ${iso.solverConfig?.assumeUndefinedSupportGaps === true ? 'checked' : ''}> Consider undefined gap as 0 mm gap</label>
   <small id="iso-zero-gap-help" class="iso-muted">Use 0 mm in Check for unset sides of mapped supports. Enter a gap or choose Free to set a side explicitly.</small>
-  <label>Default material data code<select data-iso-material-code>${ISO_MATERIAL_CODES.map(code=>`<option value="${code}" ${code===(iso.solverConfig?.materialDataCode??ISO_DEFAULT_MATERIAL_CODE)?'selected':''}>Code ${code}${code==='3'?' · B31.3 (default)':''}</option>`).join('')}</select></label>
-  <small class="iso-muted">An explicit imported code takes precedence. Numeric codes are from the source export; confirm the applicable piping code and edition.</small>
-  <button type="button" class="iso-mini-btn" data-iso-material-retry>Retry material data</button>
   <fieldset><legend>Support result display</legend>
   <label class="iso-case-check"><input type="checkbox" data-iso-support-result="supportLoads" ${loads.supportLoads?'checked':''}> Support loads · Load on support / steel</label>
   <label class="iso-case-check"><input type="checkbox" data-iso-support-result="supportReactions" ${loads.supportReactions?'checked':''}> Support reactions · Load on pipe</label>
@@ -43,12 +37,6 @@ export function renderIsoGestureSettings(iso){
   <button type="button" class="iso-apply-btn" data-iso-apply-gestures>Apply settings</button></div>`;
 }
 export function bindIsoGestureSettings(host,state,rerender){
- host.querySelector('[data-iso-material-retry]')?.addEventListener('click',()=>{invalidateIsoResults(state);retryIsoMaterialCodes(state,rerender);});
- host.querySelector('[data-iso-material-code]')?.addEventListener('change',event=>{
-  const value=event.target.value;if(!ISO_MATERIAL_CODES.includes(value))return;
-  invalidateIsoResults(state);state.iso3d={...state.iso3d,solverConfig:{...state.iso3d.solverConfig,materialDataCode:value}};
-  rerender();host.querySelector('[data-iso-material-code]')?.focus({preventScroll:true});
- });
  for (const field of host.querySelectorAll('[data-iso-support-result]')) field.addEventListener('change',()=>{
   const key=field.dataset.isoSupportResult;
   state.iso3d={...state.iso3d,overlay:{...state.iso3d.overlay,[key]:field.checked}};

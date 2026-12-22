@@ -18,6 +18,9 @@ import { buildAttrs } from '../src/iso3d/isoUxmlWriteAttributes.js';
 import { isoSignedSupportVector, isoSupportLoadKinds } from '../pipetools/js/iso3d/isoSupportLoadView.js';
 import { renderIsoCaseResultTables, renderLegacyIsoResultTables } from '../pipetools/js/iso3d/isoCaseResultViews.js';
 import { nextIsoKeyboardNode, cancelIsoKeyboardAction } from '../pipetools/js/iso3d/isoNavigationKeys.js';
+import { bindIsoMaterialControls, renderIsoMaterialControls } from '../pipetools/js/iso3d/isoMaterialControls.js';
+import { ensureIsoMaterialCodes } from '../pipetools/js/iso3d/isoMaterialLoader.js';
+import { renderIsoGestureSettings } from '../pipetools/js/iso3d/isoGestureSettings.js';
 
 const read=path=>JSON.parse(readFileSync(new URL('../pipetools/data/iso-materials/v1/'+path,import.meta.url),'utf8'));
 const packs=Object.fromEntries(ISO_MATERIAL_CODES.map(code=>[code,validateIsoMaterialPack(read('code-'+code+'.json'),code)]));
@@ -88,6 +91,49 @@ test('B31.3 source #106: Sc, OPE1/OPE2 Sh, Sy, E, density and differential expan
   near(cases.OPE1.allowables.S1.sh.value,137.206);near(cases.OPE2.allowables.S1.sh.value,131);
   near(cases.EXP2.allowables.S1.value,1.25*(137.895+131));
   assert.deepEqual(doc,before);
+});
+
+test('Properties loads the chosen code and assigns a grade only on Apply in Edit Mode',async t=>{
+  const {doc}=withModel();
+  const imported={...doc.segments[0],material:'A106 B',meta:{...doc.segments[0].meta,materialCode:'0'}};
+  const state={activeModule:'3D Iso Draw',iso3d:{activeDrawer:'spec',editMode:false,solverConfig:{materialDataCode:'3'},
+    doc:{...doc,segments:[imported]}}};
+  t.mock.method(globalThis,'fetch',async url=>{
+    const code=/code-(\d+)\.json$/.exec(url.pathname)[1];
+    return {ok:true,json:async()=>packs[code]};
+  });
+  let loaded=0;
+  await new Promise(resolve=>ensureIsoMaterialCodes(state,()=>{if (++loaded===2) resolve();}));
+  const readOnly=renderIsoMaterialControls(state.iso3d,imported);
+  assert.match(readOnly,/data-iso-material-grade disabled/);
+  assert.match(readOnly,/A106 Grade B · C2MAT 3\/#106/);
+  assert.match(readOnly,/Assigned code 0/);
+  assert.doesNotMatch(renderIsoGestureSettings(state.iso3d),/data-iso-material-code/);
+  const grade={value:'A106 Grade B · C2MAT 3/#106'};
+  const apply={}, feedback={}, selectedCode={value:'3'};
+  const elements={'[data-iso-material-code]':selectedCode,'[data-iso-material-grade]':grade,
+    '[data-iso-apply-material]':apply,'[data-iso-material-feedback]':feedback};
+  const changes=[];
+  bindIsoMaterialControls({querySelector:key=>elements[key]},state,imported,doc=>changes.push(doc),()=>{});
+  apply.onclick();
+  assert.equal(changes.length,0);
+  state.iso3d.editMode=true;
+  grade.value='A106 B · C2MAT 0/#106';
+  apply.onclick();
+  assert.equal(changes.length,0);
+  assert.match(feedback.textContent,/unique record/);
+  grade.value='A106 Grade B · C2MAT 3/#106';
+  grade.onchange();
+  assert.equal(changes.length,0);
+  apply.onclick();
+  assert.equal(changes.length,1);
+  const applied=changes[0].segments[0];
+  assert.equal(applied.meta.materialCode,'3');
+  assert.equal(applied.meta.materialNumber,'106');
+  assert.equal(applied.material,'A106 Grade B');
+  assert.equal(applied.thickness,imported.thickness);
+  assert.equal(applied.meta.tOperate,imported.meta.tOperate);
+  assert.equal(state.iso3d.doc.segments[0].meta.materialCode,'0');
 });
 
 test('mapped out-of-range hot allowable, unresolved declared material, and explicit override',()=>{

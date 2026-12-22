@@ -17,20 +17,22 @@ function loadCode(code) {
   requests.set(code,promise);
   return promise;
 }
-const codeOf=iso=>iso.solverConfig?.materialDataCode??ISO_DEFAULT_MATERIAL_CODE;
+export const defaultIsoMaterialCode=iso=>iso.solverConfig?.materialDataCode??ISO_DEFAULT_MATERIAL_CODE;
 const editableMaterial=iso=>iso.tableEditDraft?.field==='material' ||
   iso.activeDrawer==='process';
 const needed=iso=>[...new Set([
-  ...(iso.doc.segments??[]).filter(isoHasDeclaredMaterial).map(seg=>isoMaterialCode(seg,codeOf(iso))),
-  ...(editableMaterial(iso)&&iso.doc.selectedSegmentId?[isoMaterialCode(iso.doc.segments.find(s=>s.id===iso.doc.selectedSegmentId)??{},codeOf(iso))]:[]),
+  ...(iso.doc.segments??[]).filter(isoHasDeclaredMaterial).map(seg=>isoMaterialCode(seg,defaultIsoMaterialCode(iso))),
+  ...(editableMaterial(iso)&&iso.doc.selectedSegmentId?[isoMaterialCode(iso.doc.segments.find(s=>s.id===iso.doc.selectedSegmentId)??{},defaultIsoMaterialCode(iso))]:[]),
+  ...(iso.activeDrawer==='spec'&&iso.doc.segments?.length?[defaultIsoMaterialCode(iso)]:[]),
 ])];
-export function isoMaterialChoices(iso,seg) {
-  const code=isoMaterialCode(seg,codeOf(iso));
+export function isoMaterialChoices(iso,seg,code=isoMaterialCode(seg,defaultIsoMaterialCode(iso))) {
   const rows=loaded[code]?.materials??[];
   return [...new Set(rows.map(row=>isoMaterialChoice(row,code)))];
 }
+export const isoMaterialPackStatus=code=>loaded[code]?'READY':failures.has(code)?'FAILED':'LOADING';
+export const matchLoadedIsoMaterial=(code,seg)=>matchIsoMaterial(loaded[code],seg);
 export function selectedIsoMaterialChoice(iso,seg) {
-  const code=isoMaterialCode(seg,codeOf(iso)),match=matchIsoMaterial(loaded[code],seg);
+  const code=isoMaterialCode(seg,defaultIsoMaterialCode(iso)),match=matchIsoMaterial(loaded[code],seg);
   return match.status==='MAPPED'?isoMaterialChoice(match.record,code):seg.material??'';
 }
 export function ensureIsoMaterialCodes(state,rerender) {
@@ -49,7 +51,7 @@ export function retryIsoMaterialCodes(state,rerender) {
 }
 let cached;
 export function isoMaterialSnapshot(iso) {
-  const code=codeOf(iso), doc=iso.doc;
+  const code=defaultIsoMaterialCode(iso), doc=iso.doc;
   if(cached?.segments===doc.segments&&cached?.cases===doc.caseInputs&&cached.code===code&&cached.generation===generation)return cached.result;
   const result=isoMaterialInputs(doc,loaded,code);
   cached={segments:doc.segments,cases:doc.caseInputs,code,generation,result};
