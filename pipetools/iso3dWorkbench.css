@@ -1696,3 +1696,60 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
 @media (max-width: 560px) {
   .iso-factor-table thead th span { display: block; }
 }
+.iso-review-panel,
+.iso-review-marks {
+  --iso-review-cyan: #0891b2;
+}
+[data-theme="dark"] :is(.iso-review-panel,.iso-review-marks) { --iso-review-cyan: #67e8f9; }
+.iso-review-panel { display: grid; gap: .55rem; min-width: 0; }
+.iso-review-panel p { margin: 0; font-size: .78rem; }
+.iso-review-tabs, .iso-review-legend, .iso-review-actions {
+  display: flex; flex-wrap: wrap; gap: .3rem;
+}
+.iso-review-tabs {
+  position: sticky; top: 0; z-index: 2; padding-block: .2rem;
+  background: var(--canvas-bg);
+}
+.iso-review-tabs button[aria-pressed="true"],
+.iso-review-legend button[aria-pressed="true"],
+.iso-review-table-wrap button[aria-pressed="true"] {
+  border-color: var(--iso-review-cyan);
+  color: var(--iso-review-cyan);
+}
+.iso-review-form { display: grid; gap: .4rem; }
+.iso-review-form label { display: grid; gap: .22rem; min-width: 0; font-size: .8rem; }
+.iso-review-form :is(input:not([type="checkbox"]), select) {
+  width: 100%; min-width: 0; min-height: 36px; color: var(--text); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: .38rem;
+}
+.iso-review-axis { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .35rem; }
+.iso-review-form .iso-review-check { display: flex; align-items: center; gap: .35rem; min-height: 36px; }
+.iso-review-table-wrap { overflow: auto; max-width: 100%; }
+.iso-review-table-wrap table { width: 100%; border-collapse: collapse; text-align: start; font-size: .78rem; }
+.iso-review-table-wrap :is(th,td) { border-bottom: 1px solid var(--line); padding: .28rem .35rem; text-align: start; }
+.iso-review-table-wrap :is(th,td):not(:last-child) { white-space: nowrap; }
+.iso-review-table-wrap tbody th { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+.iso-review-trend { margin: 0; border: 1px solid var(--line); border-radius: .4rem; padding: .4rem; font-size: .8rem; }
+.iso-review-trend svg { width: 100%; height: auto; display: block; }
+.iso-review-marks { color: var(--iso-review-cyan); }
+.iso-review-marker circle { stroke: currentColor; stroke-width: 2.2; fill: var(--panel); }
+.iso-review-marker.is-focused circle { stroke: var(--iso-warn); stroke-width: 3; }
+.iso-review-marks line { stroke: currentColor; }
+.iso-review-label rect { fill: var(--panel); stroke: currentColor; stroke-width: .8; }
+.iso-review-label text { fill: var(--text); font-size: 11px; font-weight: 600; }
+@media (max-width: 639px), (max-width: 959px) and (orientation: portrait) {
+  .app-shell[data-active-module="3D Iso Draw"]:has([data-iso-review-open="true"]) .iso-strip,
+  .iso-workbench[data-iso-review-open="true"] :is([data-iso-hud-slot],[data-iso-readouts],[data-iso-bottom-hud]) {
+    display: none;
+  }
+  .iso-workbench[data-iso-review-open="true"] .iso-drawing-stage { grid-template-rows: minmax(0,1fr); }
+  .iso-workbench[data-iso-review-open="true"][data-iso-drawer-open="true"]:not([data-iso-inspector-floating="true"]) .iso-side-col {
+    height: clamp(240px,51dvh,420px);
+  }
+  .iso-workbench[data-iso-review-open="true"][data-iso-drawer-open="true"][data-iso-inspector-floating="false"] .iso-drawer-tabs {
+    margin-inline-end: 0; grid-template-columns: repeat(8,minmax(0,1fr));
+  }
+  .iso-workbench[data-iso-review-open="true"][data-iso-inspector-floating="false"] .iso-panel-controls { display: none; }
+  .iso-review-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .iso-review-form > :is(.iso-review-axis,.iso-review-actions,.iso-review-check,small) { grid-column: 1/-1; }
+}
