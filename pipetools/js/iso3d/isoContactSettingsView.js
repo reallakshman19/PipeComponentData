@@ -43,7 +43,7 @@ export function renderIsoContactSettings(iso) {
       ${screening?'':`<label class="iso-case-check"><input type="checkbox" name="contactFriction" ${config.contactFriction!==false?'checked':''}> Include support friction</label>`}
       ${historyMode?'<label class="iso-case-check" data-iso-sustained-friction'+(independent?' hidden':'')+'><input type="checkbox" name="contactSustainedFriction" '+
         (config.contactSustainedFriction!==false?'checked ':'')+(independent||config.contactFriction===false?'disabled':'')+'> Include friction in the initial SUS step</label>':''}
-      ${historyMode?`<label class="iso-case-check" ${independent?'hidden':''}><input type="checkbox" name="contactRampSustained" ${config.contactRampSustained?'checked':''} ${independent?'disabled':''}> Ramp initial SUS loads adaptively (changes load history)</label>`:''}
+      ${historyMode?`<label class="iso-case-check" ${independent?'hidden':''}><input type="checkbox" name="contactRampSustained" ${config.contactRampSustained!==false?'checked':''} ${independent?'disabled':''}> Ramp initial SUS loads adaptively (changes load history)</label>`:''}
       <div class="iso-form-grid">
         ${caseMode?`<label>Load-case basis<select name="contactBasis">${ISO_CONTACT_BASES.map(([value,label])=>
           `<option value="${value}" ${(config.contactBasis??'DEFAULT')===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}
@@ -106,8 +106,8 @@ export function bindIsoContactSettings(host,state,rerender) {
       else config.contactSustainedFriction = false;
     }
     if (ramp && !ramp.disabled) {
-      if (data.has('contactRampSustained')) config.contactRampSustained = true;
-      else delete config.contactRampSustained;
+      if (!data.has('contactRampSustained')) config.contactRampSustained = false;
+      else if (before.contactRampSustained === false) config.contactRampSustained = true;
     }
     if (basis?.value === 'DEFAULT') delete config.contactBasis;
     else if (basis) config.contactBasis = basis.value;

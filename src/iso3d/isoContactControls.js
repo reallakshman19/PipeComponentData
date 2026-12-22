@@ -39,7 +39,7 @@ export function validateIsoContactControls(config = {}) {
 
 export function isoContactEngineSettings(config = {}) {
   const settings = { trackContactTrials:true };
-  if (config.contactRampSustained === true) settings.contactRampSustained = true;
+  settings.contactRampSustained = config.contactRampSustained !== false;
   if (config.contactFriction === false) settings.contactFriction = false;
   if (config.contactSustainedFriction === false) settings.contactSustainedFriction = false;
   for (const {key} of ISO_CONTACT_NUMBERS) if (config[key] > 0 && Number.isFinite(config[key])) settings[key] = config[key];

@@ -165,7 +165,7 @@ test('contact settings retain the model and compare loaded friction on both case
   contact(model,'B',{frictionCoefficient:0.3});
   const before=structuredClone(model);
   const withFriction=runIsoSolver(model,'AUTO',config);
-  const without=runIsoSolver(model,'AUTO',{...config,contactFriction:false,contactThermalSteps:3});
+  const without=runIsoSolver(model,'AUTO',{...config,contactFriction:false,contactRampSustained:false,contactThermalSteps:3});
   assert.deepEqual(model,before);
   assert.deepEqual(withFriction.contactSolve,{basis:'HISTORY',friction:true});
   assert.deepEqual(without.contactSolve,{basis:'HISTORY',friction:false});
@@ -209,7 +209,7 @@ test('a failed contact increment names the trial node and withholds operating an
   const panel=renderIsoSolverPanelHtml(iso);
   assert.match(panel,/OPE1 · Contact convergence failed/);
   assert.match(panel,/data-iso-focus-support="B"/);
-  const automatic=runIsoSolver(model,'AUTO',{...config,contactMaxIterations:1});
+  const automatic=runIsoSolver(model,'AUTO',{...config,contactRampSustained:false,contactMaxIterations:1});
   const attempts=automatic.raw.contactHistories[0].attempts;
   assert.deepEqual(attempts.map(a=>a.thermalFactor),[1,.1,.05,.025,.0125,.00625,.003125,.001562]);
   assert.ok(attempts.every(a=>!a.converged && a.referenceStep==='SUS'));
@@ -261,10 +261,10 @@ test('the workbench picker only dispatches the three supported methods and Auto'
   }
 });
 
-test('optional SUS ramp reaches full mechanical load before fixed heating and leaves HYD independent', () => {
+test('default SUS ramp reaches full mechanical load before fixed heating and leaves HYD independent', () => {
   const model=doc();
   contact(model,'B',{frictionCoefficient:0.15,tangentialStiffnessNPerMm:1000});
-  const settings={...config,contactRampSustained:true,contactSustainedFriction:false,contactThermalSteps:2};
+  const settings={...config,contactSustainedFriction:false,contactThermalSteps:2};
   const out=runIsoSolver(model,'AUTO',settings);
   const path=out.contactAnalysis.paths[0];
   const cold=path.stages.filter(s=>s.thermalFactor===0);
@@ -277,7 +277,18 @@ test('optional SUS ramp reaches full mechanical load before fixed heating and le
   assert.equal(out.contactAnalysis.cases.HYD.loadSequence,'INDEPENDENT_CASE');
   const iso={...createInitialIso3dState(),doc:model,solverConfig:settings};
   assert.match(renderIsoSolverPanelHtml(iso),/name="contactRampSustained" checked/);
-  assert.equal(restoreIso3dSession(serializeIso3dSession(iso)).solverConfig.contactRampSustained,true);
+  const initial=createInitialIso3dState();
+  assert.equal(initial.solverConfig.contactThermalSteps,undefined);
+  assert.match(renderIsoSolverPanelHtml(initial),/name="contactRampSustained" checked/);
+  const defaults=runIsoSolver(model,'AUTO',initial.solverConfig).contactAnalysis.paths[0];
+  assert.equal(defaults.stages[0].mechanicalFactor,.1);
+  assert.ok(defaults.attempts.some(a=>a.thermalFactor===1));
+  iso.solverConfig={...settings,contactRampSustained:false};
+  const restored=restoreIso3dSession(serializeIso3dSession(iso));
+  assert.equal(restored.solverConfig.contactRampSustained,false);
+  assert.doesNotMatch(renderIsoSolverPanelHtml(restored),/name="contactRampSustained" checked/);
+  const fixed=runIsoSolver(model,'AUTO',restored.solverConfig).contactAnalysis.paths[0];
+  assert.deepEqual(fixed.stages.map(s=>s.id),['SUS','OPE1@1/2','OPE1']);
   assert.equal(runIsoSolver(model,'AUTO',{...config,contactRampSustained:'yes'}).ok,false);
   assert.equal(runIsoSolver(model,'AUTO',{...settings,contactBasis:'INDEPENDENT'}).raw.contactHistories,undefined);
 });

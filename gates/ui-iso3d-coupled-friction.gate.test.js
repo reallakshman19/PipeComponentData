@@ -224,7 +224,7 @@ test('adaptive heating recovers mid-path and matches replay of accepted steps on
   assert.equal(projectIsoCaseResults(auto).OPE1.ok,true);
   const {raw,readiness} = runIsoSolver(model,'contact-history',config);
   assert.equal(raw.results.lastConvergedStep,'OPE');
-  assert.equal(raw.attempts[0].converged,false);
+  assert.equal(raw.attempts.find(a=>a.thermalFactor>0).converged,false);
   assert.ok(raw.attempts.every(a=>a.iterations<=4));
   const rejected = raw.attempts.findIndex(a=>!a.converged && a.referenceStep!=='SUS');
   assert.ok(rejected>0);
@@ -232,9 +232,9 @@ test('adaptive heating recovers mid-path and matches replay of accepted steps on
   assert.equal(retry.referenceStep,failed.referenceStep);
   const prior = raw.stages.find(s=>s.id===failed.referenceStep);
   nearVector([retry.thermalFactor],[(prior.thermalFactor+failed.thermalFactor)/2],1e-6,'cutback');
-  assert.deepEqual(raw.stages.slice(1).map(s=>s.id),raw.attempts.filter(a=>a.converged).map(a=>a.id));
-  const steps = raw.stages.map(({id,thermalFactor})=>({id,category:id==='SUS'?'SUSTAINED':'OPERATING',
-    settings:{caseMechanicalFactor:1,caseThermalFactor:thermalFactor}}));
+  assert.deepEqual(raw.stages.map(s=>s.id),raw.attempts.filter(a=>a.converged).map(a=>a.id));
+  const steps = raw.stages.map(({id,thermalFactor,mechanicalFactor})=>({id,category:thermalFactor===0?'SUSTAINED':'OPERATING',
+    settings:{caseMechanicalFactor:mechanicalFactor,caseThermalFactor:thermalFactor}}));
   const replay = solveContactHistoryKernel({geometry:readiness.geometry,baseSettings:readiness.baseSettings,steps});
   assert.equal(replay.results.lastConvergedStep,'OPE');
   assert.deepEqual(replay.results.steps.map(s=>s.transitions),raw.results.steps.map(s=>s.transitions));
