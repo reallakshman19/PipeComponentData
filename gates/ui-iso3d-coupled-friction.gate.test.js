@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runIsoSolver } from '../src/iso3d/isoSolverCompiler.js';
 import { projectIsoCaseResults } from '../src/iso3d/isoCaseResultProjection.js';
-import { solveGeneralContactStep } from '../src/iso3d/solvers/engine/frame/generalContact.js';
+import { integratedCases, integratedComparisons } from '../tests/fixtures/eb20-multicontact-project.mjs';
+import { solveContactHistoryKernel } from '../src/iso3d/solvers/engine/frame/contactHistory.js';
+import { requiresGeneralContact, solveGeneralContactStep } from '../src/iso3d/solvers/engine/frame/generalContact.js';
 
 const tolN = 1e-6;
 const tolMm = 1e-7;
@@ -151,4 +153,62 @@ test('Auto withholds an operating trial and its range when the contact budget is
     ? Math.hypot(...frictionGlobalN)-frictionLimitN
     : Math.hypot(...frictionGlobalN.map((f,i)=>f+frictionLimitN*slipGlobalMm[i]/Math.hypot(...slipGlobalMm)));
   nearVector([actualResidual],[frictionViolation.value],tolN,'named friction residual');
+});
+
+// Back-substitute two oblique sliding forces with opposing normal redistribution.
+function slidingPair() {
+  const nodes = [{id:'A'}, {id:'B'}];
+  const v = [1,0,-1,0,0,0,1,0,1,0,0,0];
+  const K = v.map((a,i) => v.map((b,j) => (i === j ? 1000 : 0) + 400*a*b));
+  const u = [0.03,0.04,0,0,0,0,0.04,-0.03,0,0,0,0];
+  const reaction = [-18,-24,100,0,0,0,-72,54,300,0,0,0];
+  const rhs = K.map((row,i) => row.reduce((sum,k,j) => sum+k*u[j],0)-reaction[i]);
+  const settings = {contacts:nodes.map(n => rest(n.id))};
+  return {problem:{nodes,K,rhs,fixed:new Map(),spring:Array(12).fill(0),settings},u,reaction};
+}
+
+test('two ideal rests use coupled projection in either order and reproduce the exact reactions', () => {
+  const {problem,u,reaction} = slidingPair();
+  const {settings,nodes} = problem;
+  assert.equal(requiresGeneralContact(nodes,settings),true);
+  assert.equal(requiresGeneralContact(nodes,{...settings,contactFriction:false}),false);
+  assert.equal(requiresGeneralContact(nodes,{contacts:settings.contacts.slice(0,1)}),false);
+  for (const contacts of [settings.contacts,settings.contacts.toReversed()]) {
+    const result = solveGeneralContactStep({...problem,settings:{contacts}});
+    assert.equal(result.contact.model,'GENERAL_CONSTRAINT_COUPLED_COULOMB');
+    assert.ok(result.contact.converged && result.contact.iterations <= 16);
+    nearVector(result.u,u,tolMm,'pair displacement');
+    nearVector(result.reactions,reaction,tolN,'pair reaction');
+  }
+});
+
+test('a two-iteration limit leaves exactly one sequential trial and cannot accept sliding imbalance', () => {
+  const {problem} = slidingPair();
+  problem.settings.contactMaxIterations = 2;
+  const result = solveGeneralContactStep(problem);
+  assert.equal(result.contact.converged,false);
+  assert.equal(result.contact.iterations,2);
+  assert.equal(result.contact.model,'GENERAL_CONSTRAINT_SINGLE_INCREMENT_COULOMB');
+  assert.match(result.contact.warnings.join(' '),/sequential contact recovery/);
+  assert.ok(result.statistics.linearSolves >= 6);
+  problem.settings.contactMaxIterations = 0;
+  assert.throws(() => solveGeneralContactStep(problem), /Invalid contact/);
+});
+
+test('ISO recovery preserves the independent EB20 recontact history and rejects an exhausted retry', () => {
+  const {b,expected} = integratedCases().find(c => c.b.id === 'EB20-LONG-OPEN-FRICTION');
+  const run = () => solveContactHistoryKernel({geometry:b.geometry,baseSettings:b.baseSettings,steps:b.steps});
+  const before = structuredClone(b);
+  const solved = run();
+  assert.deepEqual(b,before);
+  assert.deepEqual(integratedComparisons(solved,expected).filter(row => !row.passed),[]);
+  const recovered = solved.results.steps[3].frame.results.contact;
+  assert.match(recovered.warnings.join(' '),/sequential contact recovery/);
+  assert.ok(recovered.iterations <= 80);
+  b.steps[3].settings.contactMaxIterations = 2;
+  const failed = run().results;
+  assert.equal(failed.lastConvergedStep,'STEP3');
+  assert.equal(failed.steps.length,4);
+  assert.equal(failed.steps[3].frame.results.contact.iterations,2);
+  assert.equal(failed.steps[3].totalDissipationNmm,null);
 });
