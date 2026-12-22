@@ -2,8 +2,6 @@ import { describeContactFailure } from './solvers/engine/frame/contactFailure.js
 import { isoSustainedContactSettings } from './isoContactControls.js';
 import { settingsFor } from './solvers/engine/frame/caseExecution.js';
 
-const AUTO_RETRY_INCREMENTS = 4;
-
 function contactStage(definition, factor = definition.category === 'SUSTAINED' ? 0 : 1) {
   return { ...definition, settings: { ...definition.settings, caseThermalFactor: factor, caseMechanicalFactor: 1 } };
 }
@@ -15,38 +13,39 @@ function operatingHistory(engine, geometry, baseSettings, componentRows, [cold, 
   });
   const initial = contactStage({...cold,settings:{...cold.settings,...isoSustainedContactSettings(baseSettings)}});
   const steps = [initial, ...hotSteps];
-  const run = engine.runSolver('contact-history', { geometry, baseSettings, steps }, { assets: { componentRows } });
+  const adaptive = { thermal:baseSettings.contactThermalSteps == null, sustained:baseSettings.contactRampSustained === true };
+  const run = engine.runSolver('contact-history', { geometry, baseSettings, steps, adaptive }, { assets: { componentRows } });
   const rows = run.results?.steps ?? [];
   const accepted = rows.findIndex(step=>step.id===run.results?.lastConvergedStep);
   const failed = rows[accepted+1];
-  const failedStep = steps[accepted+1];
+  const factors = run.results?.stageFactors ?? [];
+  const definition = i => factors[i].thermalFactor === 0 ? initial : hot;
+  const failedStep = failed && definition(accepted+1);
   const failure = failed && describeContactFailure(failed.frame, settingsFor(baseSettings, failedStep), {
     loadStep:failed.id,
-    thermalFactor:failedStep.settings.caseThermalFactor,
+    thermalFactor:factors[accepted+1].thermalFactor,
     lastConvergedStep:run.results?.lastConvergedStep,
     previousModes:Object.fromEntries((rows[accepted]?.transitions??[]).map(r=>[r.id,r.to])),
     reason:failed.warnings?.join(' '),
   });
   const stages = rows.map(({id,status,referenceStep,transitions,warnings,frame}, i) => ({
-    id,status,referenceStep,transitions,warnings,thermalFactor:steps[i].settings.caseThermalFactor,
-    mechanicalFactor:steps[i].settings.caseMechanicalFactor,
-    friction:settingsFor(baseSettings,steps[i]).contactFriction!==false,
+    id,status,referenceStep,transitions,warnings,...factors[i],
+    friction:settingsFor(baseSettings,definition(i)).contactFriction!==false,
     iterations:frame?.results?.contact?.iterations??null, contactConverged:frame?.results?.contactConverged??null,
   }));
-  return { ...run, increments, stages, lastThermalFactor:Math.max(0,accepted)/increments, failure };
+  const attempts = run.results?.attempts ?? [];
+  if (failure) {
+    failure.mechanicalFactor = factors[accepted+1].mechanicalFactor;
+    const stop = attempts.at(-1)?.stop;
+    if (stop) failure.reason += ' Adaptive stepping stopped at the '+stop+'.';
+  }
+  return { ...run, increments:stages.filter(s=>s.thermalFactor>0).length, stages, attempts,
+    lastThermalFactor:stages[accepted]?.thermalFactor ?? 0, failure };
 }
 
 export function runIsoContactHistory(engine, geometry, baseSettings, componentRows, definitions) {
   const increments = baseSettings.contactThermalSteps ?? 1;
-  const initial = operatingHistory(engine, geometry, baseSettings, componentRows, definitions, increments);
-  const attempts = [initial];
-  const [cold] = definitions;
-  const retry = baseSettings.contactThermalSteps == null && initial.results?.lastConvergedStep === cold.id &&
-    initial.results.steps.at(-1)?.frame?.results?.contactConverged === false;
-  if (retry) attempts.push(operatingHistory(engine, geometry, baseSettings, componentRows, definitions, AUTO_RETRY_INCREMENTS));
-  const retained = attempts.reduce((best,result)=>result.lastThermalFactor>best.lastThermalFactor ? result : best);
-  return {...retained, attempts:attempts.map(result=>({increments:result.increments,
-    lastThermalFactor:result.lastThermalFactor,lastConvergedStep:result.results?.lastConvergedStep??null}))};
+  return operatingHistory(engine, geometry, baseSettings, componentRows, definitions, increments);
 }
 
 // Each operating profile starts from its own sustained basis. HYD is a separate static case.

@@ -212,3 +212,31 @@ test('ISO recovery preserves the independent EB20 recontact history and rejects 
   assert.equal(failed.steps[3].frame.results.contact.iterations,2);
   assert.equal(failed.steps[3].totalDissipationNmm,null);
 });
+
+test('adaptive heating recovers mid-path and matches replay of accepted steps only', () => {
+  const model = pipingFixture(true);
+  for (const s of model.segments) s.meta.tOperate = 100;
+  for (const n of model.nodes.slice(1)) n.meta.contacts[0].tangentialStiffnessNPerMm = 100;
+  const config = {accelerationMmS2:gravity,contactMaxIterations:4};
+  const manual = runIsoSolver(model,'AUTO',{...config,contactThermalSteps:1});
+  assert.equal(projectIsoCaseResults(manual).OPE1.status,'UNAVAILABLE');
+  const auto = runIsoSolver(model,'AUTO',config);
+  assert.equal(projectIsoCaseResults(auto).OPE1.ok,true);
+  const {raw,readiness} = runIsoSolver(model,'contact-history',config);
+  assert.equal(raw.results.lastConvergedStep,'OPE');
+  assert.equal(raw.attempts[0].converged,false);
+  assert.ok(raw.attempts.every(a=>a.iterations<=4));
+  const rejected = raw.attempts.findIndex(a=>!a.converged && a.referenceStep!=='SUS');
+  assert.ok(rejected>0);
+  const retry = raw.attempts[rejected+1], failed = raw.attempts[rejected];
+  assert.equal(retry.referenceStep,failed.referenceStep);
+  const prior = raw.stages.find(s=>s.id===failed.referenceStep);
+  nearVector([retry.thermalFactor],[(prior.thermalFactor+failed.thermalFactor)/2],1e-6,'cutback');
+  assert.deepEqual(raw.stages.slice(1).map(s=>s.id),raw.attempts.filter(a=>a.converged).map(a=>a.id));
+  const steps = raw.stages.map(({id,thermalFactor})=>({id,category:id==='SUS'?'SUSTAINED':'OPERATING',
+    settings:{caseMechanicalFactor:1,caseThermalFactor:thermalFactor}}));
+  const replay = solveContactHistoryKernel({geometry:readiness.geometry,baseSettings:readiness.baseSettings,steps});
+  assert.equal(replay.results.lastConvergedStep,'OPE');
+  assert.deepEqual(replay.results.steps.map(s=>s.transitions),raw.results.steps.map(s=>s.transitions));
+  assert.equal(replay.results.totalDissipationNmm,raw.results.totalDissipationNmm);
+});
