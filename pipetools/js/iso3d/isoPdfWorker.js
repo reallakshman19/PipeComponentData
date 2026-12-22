@@ -18,15 +18,22 @@ async function prepare() {
 import sys
 sys.path.insert(0, '/pipetools-iso-pdf')
 import json
+from dataclasses import asdict
 from uxml_iso.config import IsoStyleConfig
 from uxml_iso.render_pdf import render_isometric_pdf
 from matplotlib.pyplot import close
-pdf_style = IsoStyleConfig.from_json('/pipetools-iso-pdf/wt01_3xSupport_2xText_config.json')
+default_pdf_style = IsoStyleConfig.from_json('/pipetools-iso-pdf/wt01_3xSupport_2xText_config.json')
 
-def render_pipetools_pdf():
+def render_pipetools_pdf(settings_json):
     try:
+        style = asdict(default_pdf_style)
+        for key, value in json.loads(settings_json).items():
+            if isinstance(style.get(key), dict):
+                style[key].update(value)
+            else:
+                style[key] = value
         trace = render_isometric_pdf('/pipetools-iso-pdf/PipeTools sketch.uxml',
-                                    '/pipetools-iso-pdf/isometric.pdf', pdf_style)
+                                    '/pipetools-iso-pdf/isometric.pdf', IsoStyleConfig.from_dict(style))
         return json.dumps({
             'pages': trace['total_sheets'],
             'layoutClashes': trace['total_hard_clashes'],
@@ -39,7 +46,7 @@ def render_pipetools_pdf():
 }
 
 self.onmessage = async ({data}) => {
-  const {id, xml} = data;
+  const {id, xml, settings} = data;
   let python;
   try {
     if (typeof xml !== 'string' || !xml.trim()) throw Error('The sketch has no UXML drawing data.');
@@ -50,7 +57,8 @@ self.onmessage = async ({data}) => {
     python = await runtime;
     self.postMessage({id, phase:'Laying out isometric sheets…'});
     python.FS.writeFile(inputFile, xml, {encoding:'utf8'});
-    const receipt = JSON.parse(python.runPython('render_pipetools_pdf()'));
+    python.globals.set('pdf_settings_json', JSON.stringify(settings??{}));
+    const receipt = JSON.parse(python.runPython('render_pipetools_pdf(pdf_settings_json)'));
     const bytes = python.FS.readFile(outputFile).slice();
     self.postMessage({id, receipt, bytes}, [bytes.buffer]);
   } catch (error) {

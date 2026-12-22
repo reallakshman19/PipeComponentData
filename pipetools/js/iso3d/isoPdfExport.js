@@ -50,7 +50,7 @@ function clickDownload(url) {
   link.click();
 }
 
-export function toggleIsoPdfExport(state,rerender,workerFactory=makeWorker,download=clickDownload) {
+export function toggleIsoPdfExport(state,rerender,{settings={},workerFactory=makeWorker,download=clickDownload}={}) {
   const doc=state.iso3d.doc;
   let run=runtimes.get(state);
   if (run?.request) {
@@ -99,7 +99,7 @@ export function toggleIsoPdfExport(state,rerender,workerFactory=makeWorker,downl
       if (current()) fail('Could not start the PDF renderer. '+(event.message||'Try exporting again.'));
     };
     publish({status:'RUNNING',message:'Preparing isometric PDF…'});
-    if (current()) run.worker.postMessage({id,xml});
+    if (current()) run.worker.postMessage({id,xml,settings});
   } catch (error) {
     fail('Isometric PDF export failed. '+error.message);
   }

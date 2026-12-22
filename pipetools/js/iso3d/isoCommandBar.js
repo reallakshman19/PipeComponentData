@@ -4,6 +4,7 @@ import { undoIsoDoc, redoIsoDoc, createEmptyIsoDoc } from '../../../src/iso3d/is
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { downloadIsoExchange } from './isoExchangeDownload.js';
 import { toggleIsoPdfExport } from './isoPdfExport.js';
+import { openIsoPdfSettings } from './isoPdfSettingsDialog.js';
 import { getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { importIsoUxmlFile, importRackLineIntoIso, loadWt01MockUxml, renderRackImportControl } from './isoMockLoader.js';
 import { downloadText } from './isoSolverPanel.js';
@@ -21,7 +22,7 @@ export function toggleIsoEditing(iso) {
 export function renderIso3dStripHtml(iso, sectionDesigner = null) {
   const editOn = iso.editMode === true, hasSketch = iso.doc.segments.length > 0;
   const history = iso.doc.history;
-  const command = (key, label, enabled = true, short = label) => `<button type="button" class="seg-btn" data-iso-action="${key}" aria-label="${label}" title="${label}" ${enabled?'':'disabled'}>${short}</button>`;
+  const command = (key, label, enabled = true, short = label, popup = false) => `<button type="button" class="seg-btn" data-iso-action="${key}" aria-label="${label}" title="${label}"${popup?' aria-haspopup="dialog"':''} ${enabled?'':'disabled'}>${short}</button>`;
   const toolLabel = (label,short) => `<span class="iso-tool-label-wide">${label}</span><span class="iso-tool-label-short">${short}</span>`;
   const editLabel = editOn?'Exit edit':hasSketch?'Edit sketch':'Start drawing';
   const toggle = `<button type="button" class="seg-btn iso-edit-mode-btn ${editOn ? 'is-edit-on' : 'is-edit-off'}"
@@ -42,7 +43,7 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
     + command('wt01','WT01 UXML',true,'WT01') + renderRackImportControl(sectionDesigner)
     + command('import-uxml','Open project or import UXML',true,'Open') + command('export-uxml','Export UXML',hasSketch,'UXML')
     + command('export-pdf',pdfRunning?'Cancel PDF export':'Export Isometric PDF',hasSketch,
-      toolLabel(pdfRunning?'Cancel PDF':'Export PDF',pdfRunning?'Cancel':'PDF'))
+      toolLabel(pdfRunning?'Cancel PDF':'Export PDF…',pdfRunning?'Cancel':'PDF…'),!pdfRunning)
     + command('save-project','Save project',hasSketch||unsaved,
       toolLabel(unsaved?'Save project •':'Save project',unsaved?'Save •':'Save'));
   return `<section class="strip iso-strip" data-iso-strip>
@@ -116,7 +117,10 @@ export function bindIso3dStrip(host, state, onMutateDoc, rerender, onLoadDoc = o
       {solverMode:'AUTO',inputMode:'AXIS',stepperMode:'seg'});
     if (act === 'save-project') return downloadIsoProject(state,downloadText,rerender);
     if (act === 'export-uxml') return downloadIsoExchange(state,downloadText,rerender);
-    if (act === 'export-pdf') return toggleIsoPdfExport(state,rerender);
+    if (act === 'export-pdf') {
+      if (iso.pdfExport?.status==='RUNNING') return toggleIsoPdfExport(state,rerender);
+      return openIsoPdfSettings(btn,state,settings=>toggleIsoPdfExport(state,rerender,{settings}));
+    }
     if (act === 'import-uxml') return host.querySelector('[data-iso-uxml-file]')?.click();
   }));
   host.querySelector('[data-iso-rack-import]')?.addEventListener('change', (e) => {
