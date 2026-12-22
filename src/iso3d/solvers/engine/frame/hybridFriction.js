@@ -14,10 +14,12 @@ export function withFrictionRecovery(solveTrial) {
     const coupled = !settings.frozenContactStates && !settings.modalAnalysis && hasCoupledFriction(specs);
     const pair = coupled && specs.filter(c=>c.frictionCoefficient>0).length === 2;
     const trials = [];
+    // One active set per structural solve, shared across warm and cold attempts.
+    const compliance = {};
     let used = 0;
     function run(project, limit, probe = false, seed = null) {
       const result = solveTrial(problem, { factorCache, specs:[...specs], coupled:project,
-        max:limit, stats, probe, activity, seed });
+        max:limit, stats, probe, activity, seed, compliance });
       used += result.contact.iterations;
       trials.push({ warm:Boolean(seed), method:project?'coupled':'sequential',
         iterations:result.contact.iterations, converged:result.contact.converged });
@@ -31,7 +33,7 @@ export function withFrictionRecovery(solveTrial) {
     // Keep tiny diagnostic budgets intact. A failed guess leaves at least 75% for recovery.
     if (settings.incrementalContact && settings.contactSeed && !settings.frozenContactStates &&
         !settings.modalAnalysis && Number.isInteger(max) && max >= 8) {
-      const warm = run(coupled,Math.min(8,Math.floor(max/4)),true,settings.contactSeed);
+      const warm = run(coupled,Math.min(coupled && !pair ? 5 : 8,Math.floor(max/4)),true,settings.contactSeed);
       if (warm.contact.converged) return finish(warm);
     }
     const remaining = used ? max-used : max;

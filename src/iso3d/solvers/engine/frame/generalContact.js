@@ -35,7 +35,7 @@ function adjustNormals(contacts,records,tolN,tolU,modeFor){
  c.active=true;c.mode=modeFor(c.mu);c.slip=[0,0];return true;
 }
 export const solveGeneralContactStep=withFrictionRecovery(solveTrial);
-function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},{factorCache,specs,coupled,max,stats,probe,activity,seed}){
+function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},{factorCache,specs,coupled,max,stats,probe,activity,seed,compliance}){
  const nd=rhs.length,T=transform??Array.from({length:nd},(_,i)=>[[i,1]]),dim=dimension??nd,idx=new Map(nodes.map((n,i)=>[n.id,i]));
  const base=[...fixed].map(([i,value])=>({id:'fixed:'+i,row:[[i,1]],value}));
  for(const c of settings.constraints??[]){const row=(c.terms??[]).map(t=>{const i=idx.get(t.nodeId),j=keys.indexOf(t.dof);if(i==null||j<0||!finite(t.coefficient))throw Error('Invalid constraint term '+c.id);return [6*i+j,t.coefficient];});base.push({id:'user:'+c.id,row,value:c.value??0});}
@@ -106,7 +106,6 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
   }
   let coupledMove=false;
   if(coupled){
-   // Establish bearing normals as an initial iterate. Keep the authored stick/slip reference.
    if(!normalSeeded){
     last=recordTrial(s,load,elasticRows);
     if(adjustNormals(contacts,last.records,tolN,tolU,modeFor)){activity?.observe(last.records);continue;}
@@ -115,9 +114,11 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
    const bearing=contacts.filter(c=>c.active&&c.mu>0);
    if(bearing.length){
     const solveIncrement=delta=>linear(delta,false,true);
-    const response=measureFrictionResponse(bearing,load.length,s,solveIncrement);
+    const active=contacts.map(c=>Number(c.active)).join('');
+    const response=measureFrictionResponse(bearing,load.length,s,solveIncrement,compliance,active);
     const initial=bearing.flatMap(c=>c.slip);
-    const projected=solveFrictionProjection(response,initial,tolN*0.05,max-iterations);
+    // Near stick, normalizing tiny slip amplifies projection error. Keep the physical checks unchanged.
+    const projected=solveFrictionProjection(response,initial,bearing.length>2?tolN*1e-5:tolN*0.05,max-iterations);
     iter+=projected.iterations;
     iterations=Math.min(max,iter+1);
     const delta=Array(load.length).fill(0);
@@ -143,7 +144,7 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
     if(q.tangentialStiffnessNPerMm!=null)q.plasticReferenceMm=q.referenceDisplacementMm;
    }
    if(admissible(records)){converged=true;break;}
-   if(!coupledMove)break;
+   if(!coupledMove || (seed && contacts.length>2))break;
    continue;
   }
   let changed=false;
