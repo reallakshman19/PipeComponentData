@@ -4,19 +4,21 @@ const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 const at = (row, u) => row.reduce((sum, [dof, value]) => sum + value * u[dof], 0);
 
 /** Affine compliance of the current structural and normal-contact active set. */
-export function measureFrictionResponse(contacts, size, base, solveIncrement) {
+export function measureFrictionResponse(contacts, size, base, solveIncrement, cache = {}, active) {
   const tangents = contacts.flatMap(c => c.tangentRows);
   const normal = (c, frame) => (c.stiffness == null ? frame.multipliers : frame.elasticReactions).get(c.id + ':n') ?? 0;
   const force = contacts.flatMap(c => c.slip);
   const sampleN = Math.max(1000, ...contacts.map(c => Math.abs(normal(c, base))));
   // A homogeneous increment avoids subtracting two large loaded frame solutions.
-  const columns = tangents.map(row => {
+  // Only homogeneous columns are reusable. Rebuild offsets from the current load and slip.
+  const columns = cache.columns && cache.active === active ? cache.columns : tangents.map(row => {
     const rhs = Array(size).fill(0);
     for (const [dof, value] of row) rhs[dof] += sampleN * value;
     const trial = solveIncrement(rhs);
     return { tangent: tangents.map(t => at(t, trial.u) / sampleN),
       normal: contacts.map(c => normal(c, trial) / sampleN) };
   });
+  Object.assign(cache, { active, columns });
   return contacts.map((c, i) => {
     const a = columns.map(col => col.tangent[2 * i]);
     const b = columns.map(col => col.tangent[2 * i + 1]);
@@ -111,3 +113,4 @@ export function solveFrictionProjection(rows, start, toleranceN, budget) {
   }
   return { force, iterations };
 }
+

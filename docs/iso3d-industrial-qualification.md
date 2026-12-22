@@ -1,6 +1,21 @@
 # 3D ISO Draw friction qualification
 
-**Limited qualification.** The analytical and multistage references pass. The single-anchor 48-segment challenge fails in both start modes. Keep operating results withheld for that history. Neither general plant qualification nor a consistent warm-start speedup is established.
+**PR4 baseline (before PR5).** The analytical and multistage references pass. The single-anchor 48-segment challenge fails in both start modes. Keep operating results withheld for that history. Neither general plant qualification nor a consistent warm-start speedup is established.
+
+## PR5 follow-up
+
+The multi-contact projection uses a tighter internal stopping target when more than two bearings participate. A small projection residual can mask a sliding imbalance after the solver normalizes a very small slip vector. Final contact checks, physical references and total iteration limits are unchanged. The solver retains only the last active set’s homogeneous response columns for one structural solve. It recomputes load-dependent offsets on every trial. A multi-contact warm trial gets at most five iterations and yields to cold recovery after a failed projection with unchanged bearing states.
+
+| Single anchor | PR4 last step | PR5 last step | PR4 linear solves | PR5 linear solves |
+|---|---|---|---:|---:|
+| 48 warm | SUS 97.5% | OPE | 584 | 172 |
+| 48 cold | SUS 97.5% | OPE | 409 | 138 |
+| 96 warm | OPE | OPE | 1,088 | 416 |
+| 96 cold | OPE | OPE | 680 | 360 |
+
+Both sizes reached operating load without rejected increments. Warm and cold final translations agreed within 1.2e-9 mm. The 96-segment warm run still required more solves than cold. The adaptive paths had different step counts. The added N48 test checks both starts and the separate cache test rejects reuse across different active sets with the same bearing count.
+
+The PR5 full sweep passed 5,472 reference comparisons. Single warm samples at 144, 384 and 1,008 segments took 4.269, 16.866 and 98.975 seconds respectively. The largest run peaked at 647 MiB and used 2,072 linear solves, unchanged from PR4. Its iteration count increased from 17 to 23. Shared-host timings do not establish a speedup.
 
 ## Reproduce
 
@@ -23,7 +38,7 @@ The synthetic pipe has 1 m X increments, alternating 0.8 m lateral offsets every
 
 Require CALCULATED through OPE, converged frames, expected support count, finite translations and positive dissipated work. Across accepted increments require peak contact residual/tolerance ≤ 1. Across frames limit each global imbalance component to 0.001 N and 10 N·mm. Compare final translations to the corresponding single bay within 1e-6 mm and scaled dissipation within 1e-7 relative. These are benchmark checks, not design acceptance criteria.
 
-## Results
+## PR4 baseline results
 
 - All 36 straight-pipe analytical runs passed all 106 comparisons.
 - All 12 EB20 histories passed with and without warm initialization on the same prescribed stages, totaling 5,472 checks. These include near-zero reactions, lift-off, reversal and strong coupling. The rack comparison tests repeatability at scale and does not provide another independent physical oracle.
@@ -56,4 +71,4 @@ Times are from one full challenge run. Both passes through this matrix reproduce
 | 96 | Warm | 11 / 0 | 206 | 1,088 | 8.844 | OPE |
 | 96 | Cold | 10 / 0 | 125 | 680 | 6.907 | OPE |
 
-At 48 segments both runs exhausted the minimum increment. The last warm trial at SUS 97.6562% reported a 3.9046 N sliding imbalance at N48 with zero gap residual. Further investigate slip direction and retry behavior there before relaxing any tolerances. At 96 segments warm initialization used 60% more linear solves. The two adaptive histories followed different increments, with final translations within 1.21e-9 mm and relative work difference 1.04e-7. A fixed-step replay would separate path effects from initialization cost.
+At 48 segments both runs exhausted the minimum increment. The last warm trial at SUS 97.6562% reported a 3.9046 N sliding imbalance at N48 with zero gap residual. PR5 addresses this case with the original acceptance tolerances. At 96 segments warm initialization used 60% more linear solves. The two adaptive histories followed different increments, with final translations within 1.21e-9 mm and relative work difference 1.04e-7. A fixed-step replay would separate path effects from initialization cost.
