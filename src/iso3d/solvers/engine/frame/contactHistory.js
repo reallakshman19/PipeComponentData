@@ -30,7 +30,8 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[],ada
    });
    const key=exactContactInputKey(settings);
    const retained=key!==null&&key===acceptedKey?unchangedContactIncrement(acceptedFrame,mapped):null;
-   const seed=plan && settings.contactWarmStart!==false && !retained ? contactSeed(acceptedFrame,mapped,acceptedSpecs) : null;
+   const skipProbe=plan && !plan.allowWarm() && mapped.filter(c=>c.frictionCoefficient>0).length>2;
+   const seed=plan && settings.contactWarmStart!==false && !retained && !skipProbe ? contactSeed(acceptedFrame,mapped,acceptedSpecs) : null;
    const frame=retained??solveSpatialFrameKernel(geometry,{...settings,trackContactTrials:plan ? true : settings.trackContactTrials,contactSeed:seed,contacts:mapped,incrementalContact:true,modalAnalysis:false});
    const result=frame.results,converged=result.contact.converged&&frame.status!=='UNDEFINED',next=new Map(),transitions=[];
    if(plan)convergence.push(convergenceRow(step.id,previous,settings,frame,Boolean(retained)));

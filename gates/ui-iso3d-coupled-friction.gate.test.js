@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import './ui-iso3d-rack-friction.gate.test.js';
 import { runIsoSolver } from '../src/iso3d/isoSolverCompiler.js';
 import { projectIsoCaseResults } from '../src/iso3d/isoCaseResultProjection.js';
 import { integratedCases, integratedComparisons } from '../tests/fixtures/eb20-multicontact-project.mjs';

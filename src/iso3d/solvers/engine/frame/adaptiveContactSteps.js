@@ -12,7 +12,7 @@ export function adaptiveContactSteps(targets, options) {
     const cold = target.category === 'SUSTAINED';
     if (!(cold ? options.sustained : options.thermal)) return;
     phase = { target, key:cold ? 'caseMechanicalFactor' : 'caseThermalFactor',
-      accepted:0, end:cold ? START : FULL, cuts:0, trials:0 };
+      accepted:0, end:cold ? START : FULL, cuts:0, trials:0, warmMisses:0 };
     queue[index] = trial();
   }
   function trial() {
@@ -50,6 +50,12 @@ export function adaptiveContactSteps(targets, options) {
       queue[index] = trial();
       return true;
     }
+    // Count only accepted increments recovered by a cold retry. Rejections
+    // do not train the next seed. Each new target gets a fresh probe budget.
+    const trials = contact.trials ?? [];
+    if (trials[0]?.warm) {
+      phase.warmMisses = trials[0].converged ? 0 : phase.warmMisses + 1;
+    }
     phase.cuts = 0;
     phase.accepted = end;
     const next = Math.min(MAX, contact.iterations <= 8 ? Math.floor(width * 1.5) : width);
@@ -58,5 +64,7 @@ export function adaptiveContactSteps(targets, options) {
     queue.splice(index+1,0,trial());
     return false;
   }
-  return {queue, attempts, start, finish};
+  return {queue, attempts, start, finish,
+    allowWarm: () => !phase || phase.warmMisses < 2,
+  };
 }
