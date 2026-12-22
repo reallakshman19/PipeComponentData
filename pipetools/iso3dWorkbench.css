@@ -1753,3 +1753,10 @@ body:has(.app-shell[data-active-module="3D Iso Draw"]) {
   .iso-review-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .iso-review-form > :is(.iso-review-axis,.iso-review-actions,.iso-review-check,small) { grid-column: 1/-1; }
 }
+@media (max-width: 389px) {
+  .iso-workbench:not([data-iso-inspector-floating="true"]) .iso-drawer-tabs,
+  .iso-workbench[data-iso-review-open="true"][data-iso-drawer-open="true"][data-iso-inspector-floating="false"] .iso-drawer-tabs {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  .iso-workbench:not([data-iso-inspector-floating="true"]) .iso-drawer-tabs > .iso-dtab { grid-column: auto; }
+}
