@@ -42,3 +42,38 @@ test('a changed bearing set of equal size cannot reuse an old compliance column'
   assert.equal(sample('01', 4).a[0], 0.25);
   assert.equal(calls, 4);
 });
+
+test('repeated failed warm probes stop within the sustained ramp and reset at heating', async () => {
+  const { adaptiveContactSteps } = await import('../src/iso3d/solvers/engine/frame/adaptiveContactSteps.js');
+  const targets = ['SUSTAINED', 'OPERATING'].map(category => ({ id:category, category, settings:{} }));
+  const plan = adaptiveContactSteps(targets, { sustained:true, thermal:true });
+  const miss = { iterations:12, converged:true, trials:[
+    { warm:true, converged:false }, { warm:false, converged:true },
+  ] };
+  for (let i = 0; i < plan.queue.length; i++) {
+    plan.start(i);
+    const heating = plan.queue[i].category === 'OPERATING';
+    assert.equal(plan.allowWarm(), heating || i < 2);
+    plan.finish(i, i < 2 ? miss : { iterations:12, converged:true });
+  }
+  assert.equal(plan.attempts.at(-1).id, 'OPERATING');
+});
+
+test('96-segment single anchor avoids repeated warm retries and preserves operating response', () => {
+  const [warm, cold] = ['warm', 'cold'].map(start => {
+    const row = JSON.parse(execFileSync(process.execPath, [worker, '96', '.3', start, 'single']));
+    assert.equal(row.status, 'CALCULATED');
+    assert.equal(row.last, 'OPE');
+    assert.ok(row.complete && row.converged && row.contactRatio <= 1);
+    assert.equal(row.contacts, 16);
+    assert.ok(row.forceN < 1e-3 && row.momentNmm < 10);
+    assert.equal(row.u.length, 291);
+    return row;
+  });
+  console.log('ISO96', [warm, cold].map(({warm, iterations, solves, ms}) => ({warm, iterations, solves, ms})));
+  assert.ok(warm.warm > 0 && warm.warm < warm.accepted - 1);
+  assert.equal(cold.warm, 0);
+  assert.ok(warm.solves < 416, 'PR5 used 416 linear solves');
+  assert.ok(warm.u.every((x, i) => Math.abs(x - cold.u[i]) < 1e-6));
+  assert.ok(Math.abs(warm.dissipation / cold.dissipation - 1) < 1e-6);
+});
