@@ -79,6 +79,11 @@ export function openIsoBulkFix(state,tab,row=null,operation=null) {
     draft.tab=tab;
     if (row) focusIsoBulkFitting(draft,row,operation);
     else if (tab==='topology' && draft.forms.topology?.focusId) delete draft.forms.topology;
+    if (row?.action==='corner' && operation==='elbows') {
+      const plan=planFixes(iso.doc,draft,draft.forms.topology);
+      const remaining=evaluateIsoReadiness(plan.doc??iso.doc,iso.solverMode,iso.solverConfig).blockers.length;
+      draft.preview={doc:iso.doc,mode:iso.solverMode,config:iso.solverConfig,plan,remaining};
+    }
     state.iso3d={...(draft.floating?iso:openIsoDrawer(iso,'solver')),bulkFixDraft:draft};
 }
 

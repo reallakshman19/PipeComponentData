@@ -104,6 +104,16 @@ export function renderIsoModelTable(host,state,commit,refresh) {
   panel.onclick=event=>{
     const button=event.target.closest('button'), row=lookup(event.target.closest('[data-iso-table-row]')?.dataset.isoTableRow);
     const d=button?.dataset ?? {};
+    if (Object.hasOwn(d,'isoFitCorner')) {
+      const fitting=lookup(d.isoFittingTarget);
+      if (fitting?.action==='corner' && fitting===row) {
+        ui.open=false;
+        openIsoBulkFix(state,'topology',fitting,'elbows');
+        rerender();
+        host.querySelector('[data-iso-bulk-review]')?.scrollIntoView({block:'nearest'});
+      }
+      return;
+    }
     if (d.isoFitReview && state.iso3d.editMode) {
       const result=changeIsoFittingReview(state.iso3d.doc,row,d.isoFitReview==='skip');
       if (result.doc) {

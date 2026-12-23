@@ -14,8 +14,11 @@ export function renderFittingTableActions(row,editMode) {
   const label=skipped?'Reopen':'Skip';
   const button=actionable?`<button type="button" class="iso-mini-btn" data-iso-fit-review="${skipped?'reopen':'skip'}"
     aria-label="${label} ${esc(row.id)}"${editMode?'':' disabled title="Enable Edit mode to change fitting review"'}>${label}</button>`:'';
+  const fit=row.action==='corner'?`<button type="button" class="iso-mini-btn" data-iso-fit-corner
+    data-iso-fitting-target="${esc(row.id)}" aria-label="Fit elbow at ${esc(row.id)}"
+    title="Preview this corner and check available straight lengths">Fit elbow</button>`:'';
   return `<td data-field="status" class="iso-table-fitting-status"><strong>${esc(row.status)}</strong>
-    ${button}${row.detail?`<small title="${esc(row.detail)}">${esc(row.detail)}</small>`:''}</td>`;
+    ${fit}${button}${row.detail?`<small title="${esc(row.detail)}">${esc(row.detail)}</small>`:''}</td>`;
 }
 
 export function fittingTableCommands(row) {
