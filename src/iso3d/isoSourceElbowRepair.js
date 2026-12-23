@@ -1,3 +1,4 @@
+import { ciiNodeId } from './isoCiiNodeIdentity.js';
 import { isIsoNodeUnrestrained } from './isoFittingFitters.js';
 import { pushIsoHistory } from './isoRouteModel.js';
 import { computeElbowArcMeta, externalFittingMaterial, resolveComponentOdWall } from './isoUxmlAttrHelper.js';
@@ -28,7 +29,8 @@ export function fitImportedIsoElbow(doc,graph,component,scale,rawTolerance) {
   const ports = new Map((component.anchorIds ?? []).map(id=>[anchors.get(id)?.role,point(anchors.get(id)?.point,scale)]));
   const cp=ports.get('CP'), ep1=ports.get('EP1'), ep2=ports.get('EP2');
   if (!cp || !ep1 || !ep2) return fail('Source elbow needs a corner and two tangent ports.');
-  const corners = doc.nodes.filter(node=>distance(xyz(node),cp)<=FLOOR_MM);
+  const sourceBendId = ciiNodeId(component, 'CP');
+  const corners = doc.nodes.filter(node=>(!sourceBendId || node.meta?.sourceNodeId === sourceBendId) && distance(xyz(node),cp)<=FLOOR_MM);
   if (corners.length!==1 || !isIsoNodeUnrestrained(corners[0])) return fail('The source corner is ambiguous or carries a restraint.');
   const [corner]=corners, center=xyz(corner);
   if (corner.meta?.equipmentLoads?.length || corner.meta?.loads || corner.meta?.movement || corner.meta?.nodeName ||

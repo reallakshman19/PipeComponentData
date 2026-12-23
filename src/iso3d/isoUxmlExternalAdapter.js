@@ -1,4 +1,5 @@
 /** Reconstructs connected 3D Iso docs from external piping-adapter/v1 (CEG) UXML topologies. */
+import { ciiKey, ciiNodeId } from './isoCiiNodeIdentity.js';
 import { importIsoSourceSupports } from './isoSourceSupportHost.js';
 import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
@@ -30,18 +31,20 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     if (!pt) return null;
     const editorId=compById.get(a.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d'?a.meta?.isoEditorNodeId:null;
     const sourceId=sourceNodeIds?.get(anchorId);
-    const key=sourceId?'source:'+sourceId:editorId?'editor:'+editorId+':'+ptKey(pt):ptKey(pt);
+    const cii = !editorId && !sourceId && ciiNodeId(compById.get(a.componentId), a.role);
+    const key=cii ? ciiKey(cii, ptKey(pt)) : sourceId?'source:'+sourceId:editorId?'editor:'+editorId+':'+ptKey(pt):ptKey(pt);
     let node = coordBuckets.get(key);
     if (!node) {
       node = { id: `N${nodes.length + 1}`, x: pt[0], y: pt[1], z: pt[2], meta: structuredClone(a.meta ?? {}) };
       if(editorId)delete node.meta.isoEditorNodeId;
+      if(cii) node.meta.sourceNodeId=cii;
       if(sourceId){node.meta.sourceNodeId=sourceId;node.meta.nodeName=sourceId;}
       if (a.restraint) node.restraint = a.restraint;
       nodes.push(node);
       coordBuckets.set(key, node);
     }
     anchorToNode.set(anchorId, node.id);
-    if(editorId||sourceId)explicitAnchors.set(anchorId,node.id);
+    if(editorId||sourceId||cii)explicitAnchors.set(anchorId,node.id);
     return node.id;
   };
   const segments = [];
@@ -150,9 +153,11 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const ep2Pt = readPt(anchorById.get(roleMap.get('EP2'))?.point, scale);
     if (!cpPt || !ep1Pt || !ep2Pt) continue;
     const cpId=roleMap.get('CP'), cpAnchor=anchorById.get(cpId), editorId=elb.rawAttributes?.SOURCE==='pipetools-iso3d'?cpAnchor?.meta?.isoEditorNodeId:null;
-    const generatedNode=editorId?coordBuckets.get('editor:'+editorId+':'+ptKey(cpPt)):null;
-    const cpNode=generatedNode?doc.nodes.find(n=>n.id===generatedNode.id):doc.nodes.find((n)=>dist3([n.x,n.y,n.z],cpPt)<=1.5);
+    const bendId = !editorId && ciiNodeId(elb, 'CP');
+    const generatedNode=bendId ? coordBuckets.get(ciiKey(bendId, ptKey(cpPt))) : editorId?coordBuckets.get('editor:'+editorId+':'+ptKey(cpPt)):null;
+    const cpNode=generatedNode?doc.nodes.find(n=>n.id===generatedNode.id):bendId ? null : doc.nodes.find((n)=>dist3([n.x,n.y,n.z],cpPt)<=1.5);
     const c2e = dist3(cpPt, ep1Pt);
+    if (bendId && !cpNode) (doc.importWarnings ??= []).push(elb.id + ': CII bend node unavailable. Source corner retained.');
     if (!cpNode || !(c2e > 1)) continue;
     const adj = doc.segments.find((s) => s.startNodeId === cpNode.id || s.endNodeId === cpNode.id);
     const eraw = elb.rawAttributes ?? {};

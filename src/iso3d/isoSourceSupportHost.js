@@ -1,4 +1,5 @@
 /** Resolve explicit straight support host and station before attaching editor constraints. */
+import { ciiNodeId } from './isoCiiNodeIdentity.js';
 import { applyNodeSupport } from './isoSupportModel.js';
 import { mapSupportPreset, splitClosestSegmentAtPoint } from './isoUxmlAttrHelper.js';
 import { isoVerticalSupport } from './isoVerticalSupport.js';
@@ -64,6 +65,13 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     if(host.error){skip(host.error);continue;}
     const acceptHost=host.accept;
     const hostNodes = new Set(doc.segments.filter(acceptHost).flatMap(s=>[s.startNodeId,s.endNodeId]));
+    const cii = ciiNodeId(compById.get(sup.componentId), 'SUPPORT_POINT');
+    if (cii) {
+      const owners = doc.nodes.filter(n => hostNodes.has(n.id) && n.meta?.sourceNodeId === cii
+        && Math.hypot(n.x-pt[0], n.y-pt[1], n.z-pt[2]) <= 1.0);
+      if (owners.length !== 1) { skip('CII node conflicts with support host or location. Source retained.'); continue; }
+      explicitAnchors.set(sup.supportAnchorId, owners[0].id);
+    }
     const explicitNode=explicitAnchors.get(sup.supportAnchorId);
     let targetNodeId = explicitNode&&hostNodes.has(explicitNode)?explicitNode:doc.nodes.find((n) => hostNodes.has(n.id)&&Math.hypot(n.x-pt[0], n.y-pt[1], n.z-pt[2]) <= 1.0)?.id ?? null;
     if (!targetNodeId) {
