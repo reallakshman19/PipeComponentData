@@ -64,7 +64,8 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     if(host.error){skip(host.error);continue;}
     const acceptHost=host.accept;
     const hostNodes = new Set(doc.segments.filter(acceptHost).flatMap(s=>[s.startNodeId,s.endNodeId]));
-    let targetNodeId = doc.nodes.find((n) => hostNodes.has(n.id)&&Math.hypot(n.x-pt[0], n.y-pt[1], n.z-pt[2]) <= 1.0)?.id ?? null;
+    const explicitNode=explicitAnchors.get(sup.supportAnchorId);
+    let targetNodeId = explicitNode&&hostNodes.has(explicitNode)?explicitNode:doc.nodes.find((n) => hostNodes.has(n.id)&&Math.hypot(n.x-pt[0], n.y-pt[1], n.z-pt[2]) <= 1.0)?.id ?? null;
     if (!targetNodeId) {
       const split = splitClosestSegmentAtPoint(doc, pt, 2.5, acceptHost);
       if (split) { doc = split.doc; targetNodeId = split.nodeId; }

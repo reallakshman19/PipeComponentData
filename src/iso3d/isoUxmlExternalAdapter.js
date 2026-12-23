@@ -15,13 +15,13 @@ import {
 } from './isoUxmlAttrHelper.js';
 const dist3 = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 const ptKey = (pt) => pt.map((c) => Math.round(c * 2) / 2).join(',');
-export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaName, axesStated }) {
+export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaName, axesStated, sourceNodeIds, explicitAnchors=new Map() }) {
   const compById = new Map((g.components ?? []).map((c) => [c.id, c]));
   const anchorById = new Map((g.anchors ?? []).map((a) => [a.id, a]));
   const units = g.units ?? {};
   const nodes = [];
   const coordBuckets = new Map();
-  const anchorToNode = new Map(), explicitAnchors=new Map();
+  const anchorToNode = new Map();
   const ensureNodeForAnchor = (anchorId) => {
     if (!anchorId) return null;
     if (anchorToNode.has(anchorId)) return anchorToNode.get(anchorId);
@@ -29,17 +29,19 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const pt = a ? readPt(a.point ?? a.coords, scale) : null;
     if (!pt) return null;
     const editorId=compById.get(a.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d'?a.meta?.isoEditorNodeId:null;
-    const key=editorId?'editor:'+editorId+':'+ptKey(pt):ptKey(pt);
+    const sourceId=sourceNodeIds?.get(anchorId);
+    const key=sourceId?'source:'+sourceId:editorId?'editor:'+editorId+':'+ptKey(pt):ptKey(pt);
     let node = coordBuckets.get(key);
     if (!node) {
       node = { id: `N${nodes.length + 1}`, x: pt[0], y: pt[1], z: pt[2], meta: structuredClone(a.meta ?? {}) };
       if(editorId)delete node.meta.isoEditorNodeId;
+      if(sourceId){node.meta.sourceNodeId=sourceId;node.meta.nodeName=sourceId;}
       if (a.restraint) node.restraint = a.restraint;
       nodes.push(node);
       coordBuckets.set(key, node);
     }
     anchorToNode.set(anchorId, node.id);
-    if(editorId)explicitAnchors.set(anchorId,node.id);
+    if(editorId||sourceId)explicitAnchors.set(anchorId,node.id);
     return node.id;
   };
   const segments = [];
@@ -132,8 +134,9 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
   }
   doc=importIsoOutletAttachments(doc,g,id=>outletNodes.get(id));
 
+  if(sourceNodeIds){const bySource=new Map(nodes.map(n=>[n.meta.sourceNodeId,n.id]));for(const [aid,id] of sourceNodeIds)explicitAnchors.set(aid,bySource.get(id));}
   doc = importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale, axesStated });
-  for (const elb of g.components ?? []) {
+  for (const elb of sourceNodeIds?[]:g.components ?? []) {
     if (String(elb.type ?? '').toUpperCase() !== 'ELBOW' || elb.segmentIds?.length) continue;
     if (Object.hasOwn(elb.rawAttributes ?? {},ISO_ELBOW_REPAIR_ATTRIBUTE)) {
       const repair=fitImportedIsoElbow(doc,g,elb,scale,elb.rawAttributes[ISO_ELBOW_REPAIR_ATTRIBUTE]);
