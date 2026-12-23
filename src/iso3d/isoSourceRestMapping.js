@@ -1,4 +1,5 @@
-import { canonicalSupportPreset } from './isoCanonicalSupportImport.js';
+import {psiBearing} from './isoImportedBearing.js';
+import { ciiBearing, canonicalSupportPreset } from './isoCanonicalSupportImport.js';
 import { isIsoNodeUnrestrained } from './isoFittingFitters.js';
 import { pushIsoHistory } from './isoRouteModel.js';
 import { defaultSupportClearances } from './isoSupportClearances.js';
@@ -104,7 +105,11 @@ export function writeSourceRestMapping(graph,node) {
   const target = graph.supports.find(row=>row.id===id);
   const component = graph.components.find(row=>row.id===target?.componentId);
   const restraint = resolveSupportSpec(node)?.[1];
-  const source = target?.restraint;
+  const original=target?.restraint;
+  const rows=original?sourceRows(target):[];
+  const bearing=ciiBearing(rows) || psiBearing(rows);
+  const reorder=bearing && original!==bearing;
+  const source=reorder ? {...bearing,additionalRestraints:rows.filter(row=>row!==bearing)} : original;
   const kinds = rows=>rows.map(row=>row.kind).sort().join(',');
   if (!component || restraint?.kind!=='REST' || source?.kind!=='REST' || restraint.unilateral!==source.unilateral
     || kinds(restraint.additionalRestraints ?? [])!==kinds(source.additionalRestraints ?? [])
@@ -116,6 +121,11 @@ export function writeSourceRestMapping(graph,node) {
       const side=node.meta.isoSupport.clearances.find(clearance=>clearance.role===(row.kind==='GUIDE'?'guide':'stop'));
       return {...row,gap:side?.neg===side?.pos?side?.neg ?? null:null};
     });
+  }
+  if (reorder) {
+    const {additionalRestraints,...rest}=target.restraint;
+    const ordered=rows.map(row=>row===bearing?rest:additionalRestraints.find(item=>item.kind===row.kind));
+    target.restraint={...ordered[0],additionalRestraints:ordered.slice(1)};
   }
   component.rawAttributes={...component.rawAttributes,...supportGapAttributes(node)};
   return true;

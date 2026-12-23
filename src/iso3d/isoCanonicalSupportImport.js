@@ -14,7 +14,7 @@ export function canonicalSupportPreset(row, additional) {
     kinds.includes('LINESTOP') ? 'STOP' : null].filter(Boolean).join('_');
 }
 
-export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGaps) {
+export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGaps, verifiedBearing=false) {
   const rest = rows.find(r => r.kind === 'REST');
   const vertical = isoVerticalSupport(preset);
   const explicit = gapData?.clearances;
@@ -26,9 +26,9 @@ export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGa
   const hasParameters = rest && ((rest.frictionCoefficient ?? 0) > 0 || (rest.gap ?? 0) > 0
     || rest.stiffness != null || rest.normalStiffness != null);
   const legacyDoubleActing = !gapData && rows.length === 1 && rest?.unilateral === false && hasParameters;
-  const mappedRest = Boolean(storedVertical && (fromClearances || legacyDoubleActing));
+  const mappedRest = Boolean(storedVertical && (fromClearances || legacyDoubleActing || verifiedBearing));
   if (rows.some(r => r.stiffness != null && (r.kind !== 'REST' || !r.unilateral && !mappedRest) && r.kind !== 'SPRING')
-    || (rows.some(r => (r.frictionCoefficient ?? 0) > 0 && !(mappedRest && r === rest)) && preset !== 'FRICTION_SHOE')
+    || (rows.some(r => (r.frictionCoefficient ?? 0) > 0 && !(mappedRest && (r === rest || verifiedBearing && r.frame==='PIPE'))) && preset !== 'FRICTION_SHOE')
     || (rest && !rest.unilateral && !mappedRest && (rest.normalStiffness != null || rest.gap > 0 && !explicit))) {
     return { error:'Support stiffness, friction or bilateral gap needs an explicit mapping.' };
   }
@@ -47,4 +47,20 @@ export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGa
     : undefined);
   return { clearances, mappedRest, gapMm:rest?.gap ?? rows[0].gap,
     normalStiffnessNPerMm:rest?.normalStiffness ?? rest?.stiffness ?? rows[0].normalStiffness };
+}
+
+// CII preserves slot order. A guide or stop may precede the bearing carrying
+// friction. Only a single explicit global +Z bearing can own this contact.
+export function ciiBearing(rows) {
+  const rest=rows.find(r=>r.kind==='REST');
+  if (!rest || rest.ciiRestraintCode!==14 || rest.direction!=='Z' || rest.frame!=='GLOBAL'
+      || rest.unilateral!==true || rest.vector!=null || rest.reference!=null
+      || !Number.isFinite(rest.frictionCoefficient) || rest.frictionCoefficient<=0
+      || rows.length<2 || new Set(rows.map(r=>r.kind)).size!==rows.length) return null;
+  const other=rows.filter(r=>r!==rest);
+  if(!other.every(r=>r.frame==='PIPE' && r.unilateral===false && r.stiffness==null
+      && r.normalStiffness==null && (r.frictionCoefficient==null || Number.isFinite(r.frictionCoefficient)&&r.frictionCoefficient>=0) && r.vector==null && r.reference==null
+      && ((r.kind==='GUIDE' && r.direction==='LATERAL' && r.ciiRestraintCode===8)
+       || (r.kind==='LINESTOP' && r.direction==='AXIAL' && r.ciiRestraintCode===9))))return null;
+  return rest;
 }

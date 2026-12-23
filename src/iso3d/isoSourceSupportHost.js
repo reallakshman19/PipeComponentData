@@ -1,11 +1,13 @@
+import {psiBearing,sourceSideContacts} from './isoImportedBearing.js';
 /** Resolve explicit straight support host and station before attaching editor constraints. */
+import { ciiNodeId, stationId } from './isoCiiNodeIdentity.js';
 import { applyNodeSupport } from './isoSupportModel.js';
 import { mapSupportPreset, splitClosestSegmentAtPoint } from './isoUxmlAttrHelper.js';
 import { isoVerticalSupport } from './isoVerticalSupport.js';
 import { defaultSupportClearances } from './isoSupportClearances.js';
 import { readSupportGapAttributes } from './isoSupportExchange.js';
 import { isoCertainHost, isoSupportRowIssue } from './isoUxmlAxes.js';
-import { canonicalSupportInput, canonicalSupportPreset } from './isoCanonicalSupportImport.js';
+import { ciiBearing, canonicalSupportInput, canonicalSupportPreset } from './isoCanonicalSupportImport.js';
 
 function unconfirmedDirectionalGaps(restraints) {
   return restraints.flatMap(r => {
@@ -42,7 +44,10 @@ export function resolveSourceSupportHost(sup,graph,point,readPt,scale,axesStated
   if(Math.hypot(...expected.map((x,i)=>x-point[i]))>1)return {error:'Support anchor and declared host station disagree.'};
   const i=v.map(Math.abs).indexOf(Math.max(...v.map(Math.abs))),axis=['X','Y','Z'][i];
   const axisAligned=v.every((x,j)=>j===i||Math.abs(x)<=0.01);
-  return {host:h,axis:axisAligned?axis:null,accept:s=>s.meta?.sourceComponentId===h.componentId&&s.meta?.sourceSegmentId===h.segmentId};
+  // For a sloped run in XZ or YZ, Z cross tangent still gives an exact
+  // Cartesian lateral. This projection cannot define an axial stop.
+  const planAxis=v[0]!==0&&v[1]===0?'X':v[1]!==0&&v[0]===0?'Y':null;
+  return {host:h,vector:v,axis:axisAligned?axis:null,planAxis,accept:s=>s.meta?.sourceComponentId===h.componentId&&s.meta?.sourceSegmentId===h.segmentId};
 }
 
 export function importIsoSourceSupports(doc, g, { anchorById, compById, explicitAnchors, readPt, scale, axesStated }) {
@@ -64,6 +69,25 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     if(host.error){skip(host.error);continue;}
     const acceptHost=host.accept;
     const hostNodes = new Set(doc.segments.filter(acceptHost).flatMap(s=>[s.startNodeId,s.endNodeId]));
+    const cii = ciiNodeId(compById.get(sup.componentId), 'SUPPORT_POINT');
+    if (cii) {
+      const owners = doc.nodes.filter(n => hostNodes.has(n.id) && n.meta?.sourceNodeId === cii
+        && Math.hypot(n.x-pt[0], n.y-pt[1], n.z-pt[2]) <= 1.0);
+      if (owners.length !== 1) { skip('CII node conflicts with support host or location. Source retained.'); continue; }
+      explicitAnchors.set(sup.supportAnchorId, owners[0].id);
+    }
+    // On short PSI116 spans both ends can fall within the normal pick radius.
+    const psi=stationId(a,compById);
+    if(psi?.startsWith('psi:') && host.host.confidence==='EXACT_SOURCE'){
+      const span=g.segments.find(s=>s.id===host.host.segmentId);
+      const owners=[span.startAnchorId,span.endAnchorId].filter(id=>{
+        const end=anchorById.get(id);
+        return stationId(end,compById)===psi && hostNodes.has(explicitAnchors.get(id))
+          && Math.hypot(...readPt(end.point,scale).map((v,i)=>v-pt[i]))<1e-6;
+      });
+      if(owners.length===1)explicitAnchors.set(sup.supportAnchorId,explicitAnchors.get(owners[0]));
+      else if(span.length<=1){skip('Short host station unresolved. Source restraint retained.');continue;}
+    }
     const explicitNode=explicitAnchors.get(sup.supportAnchorId);
     let targetNodeId = explicitNode&&hostNodes.has(explicitNode)?explicitNode:doc.nodes.find((n) => hostNodes.has(n.id)&&Math.hypot(n.x-pt[0], n.y-pt[1], n.z-pt[2]) <= 1.0)?.id ?? null;
     if (!targetNodeId) {
@@ -99,8 +123,22 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     if (!canonical && isoVerticalSupport(preset) && r.direction && !['Z', 'VERTICAL'].includes(String(r.direction).toUpperCase())) {
       warn('Unsupported rest or hold-down direction. No restraint was applied.'); continue;
     }
+    const shortPsi=psi?.startsWith('psi:') && host.host.confidence==='EXACT_SOURCE'
+      && Math.hypot(...host.vector)<=1 && explicitAnchors.get(sup.supportAnchorId)===targetNodeId;
+    const bearing=canonical && (cii ? ciiBearing([r,...additional]) : shortPsi && psiBearing([r,...additional]));
+    const sides=bearing?[r,...additional].filter(row=>row!==bearing):[];
+    const lateral=bearing && preset==='REST_GUIDE' && !host.axis && host.planAxis;
+    const tangent=host.axis || lateral || null;
+    const partial=bearing && !tangent && sides.length>0;
+    const vectors=partial && cii ? sourceSideContacts(sides,host.vector) : [];
+    const sideFriction={};
+    if(cii && bearing && !partial)for(const row of sides){
+      if(row.frictionCoefficient>0)sideFriction[row.kind==='GUIDE'?'guide':'stop']=row.frictionCoefficient;
+    }
+    if (partial && gapData) { skip('Unresolved local clearance or friction direction. Source retained.'); continue; }
+    if (partial) preset='REST';
     const vertical = isoVerticalSupport(preset);
-    if((preset==='GUIDE'||preset==='STOP'||guideStop||vertical?.guide||vertical?.stop)&&!host.axis){skip('Non-Cartesian host axis; directional restraint not applied.');continue;}
+    if((preset==='GUIDE'||preset==='STOP'||guideStop||vertical?.guide||vertical?.stop)&&!tangent){skip('Non-Cartesian host axis; directional restraint not applied.');continue;}
     if(preset==='SPRING'&&r.direction&&r.direction!=='Z'){warn('Unsupported spring direction; not applied.');continue;}
     if(preset==='FRICTION_SHOE'&&![r.gap,r.frictionCoefficient,r.normalStiffness].every(Number.isFinite)){skip('Missing friction contact inputs; not applied.');continue;}
     if(legacy && r.unilateral && preset==='VERTICAL')warn('Legacy PipeTools vertical preset retained as a bilateral hold down.');
@@ -113,7 +151,8 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
       warn('Spring stiffness missing or invalid. Source retained; restraint not applied.');
       continue;
     }
-    const input = canonical ? canonicalSupportInput([r,...additional], preset, host.axis, gapData, unconfirmedGaps) : null;
+    const rows=bearing ? [bearing,...(partial?[]:sides)] : [r,...additional];
+    const input = canonical ? canonicalSupportInput(rows, preset, tangent, gapData, partial?[]:unconfirmedGaps, Boolean(bearing)) : null;
     if (input?.error) { skip(input.error); continue; }
     const clearances = input?.clearances ?? gapData?.clearances ?? (unconfirmedGaps.length
       ? defaultSupportClearances(preset, host.axis).map(row => unconfirmedGaps.some(g => g.role === row.role)
@@ -121,14 +160,17 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
         : row.role === 'rest' && vertical?.liftOff ? { ...row, neg:r.gap ?? 0 } : row)
       : undefined);
     const res = applyNodeSupport(doc, targetNodeId, {
-      preset, tangentAxis:host.axis, stiffnessNPerMm: stiffness,
-      gapMm: input?.gapMm ?? r.gap, frictionCoefficient: r.frictionCoefficient,
+      preset, tangentAxis:tangent, stiffnessNPerMm: stiffness, sideFriction, sourceVectors:vectors,
+      gapMm: input?.gapMm ?? r.gap, frictionCoefficient: bearing?.frictionCoefficient ?? r.frictionCoefficient,
       normalStiffnessNPerMm: input?.normalStiffnessNPerMm ?? r.normalStiffness, supportLabel: sup.componentId,
       ...(input?.mappedRest ? { sourceSupportId:sup.id } : {}),
       clearances:clearances?.length ? clearances : undefined, unconfirmedGaps,
     });
     if (!res.ok) { skip(res.error+' Source retained; restraint not applied.'); continue; }
     doc=res.doc;
+    if(vectors.length)warn('Pipe-relative contact normals applied from the source host. Review orientation after edits.');
+    if(partial && vectors.length<sides.length || Object.keys(sideFriction).some(role=>unconfirmedGaps.some(g=>g.role===role)))
+      skip('Global +Z REST applied. Unconfirmed side gap or direction retained in source only.');
     const name=a.meta?.nodeName;
     if (typeof name==='string' && name.trim()) {
       doc.nodes=doc.nodes.map(n=>n.id===targetNodeId&&!n.meta?.nodeName ? {...n,meta:{...n.meta,nodeName:name}} : n);

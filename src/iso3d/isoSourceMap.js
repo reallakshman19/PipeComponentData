@@ -31,6 +31,7 @@ export function captureIsoSourceMap(graph, doc, scale, explicitAnchors = new Map
     const pt = coords(a).map(v=>v*scale);
     const declared=liveById.get(explicitAnchors.get(a.id));
     if(declared&&close(xyz(declared),pt)){bindings[a.id]=declared.id;continue;}
+    if (explicitAnchors.has(a.id)) continue; // A consumed corner must not bind to a coincident neighbor.
     const candidates = buckets.get(pt.map(v=>Math.round(v*100)).join(',')) ?? [];
     const exact = candidates.filter(n=>close(xyz(n),pt));
     if (exact.length === 1) bindings[a.id] = exact[0].id;

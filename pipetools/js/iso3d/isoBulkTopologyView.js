@@ -2,7 +2,7 @@ import { isoBulkTopologyItems,isoElbowOwnerOptions } from '../../../src/iso3d/is
 import { isoFittingRows } from '../../../src/iso3d/isoFittingRows.js';
 import { isoElbowCatalogFit } from '../../../src/iso3d/isoElbowCatalogFit.js';
 import { readIsoCatalogMeasure } from '../../../src/iso3d/isoCatalogDimensions.js';
-import { ISO_ELBOW_REPAIR_TOLERANCE_MM } from '../../../src/iso3d/isoSourceElbowRepair.js';
+import { ISO_REVIEW_TOLERANCE_MM } from '../../../src/iso3d/isoSourceElbowRepair.js';
 import { isoSupportLinkEsc as esc } from './isoSupportFocus.js';
 
 const option = (value,label,selected)=>`<option value="${esc(value)}" ${value===selected?'selected':''}>${esc(label)}</option>`;
@@ -64,7 +64,7 @@ export function renderIsoBulkTopologyFields(iso,data,catalog={}) {
     (!data.fitType || row.type===data.fitType) && (!data.fitStatus || row.status===data.fitStatus));
   const valuesFor=key=>[...new Set(all.flatMap(row=>row[key]??[]))].sort().map(value=>[value,value]);
   const filter=(key,label,values)=>select(key,label,[['','All'],...values],data[key],true);
-  const values={elbows:ISO_ELBOW_REPAIR_TOLERANCE_MM,...iso.doc.topologyTolerances};
+  const values={elbows:ISO_REVIEW_TOLERANCE_MM,...iso.doc.topologyTolerances};
   const op=data.operation??'elbows';
   const sourceRows=rows.filter(row=>row.action==='source')
     .map(row=>choice('source:'+row.id,row.detail,data['source:'+row.id]??true,row.node?.id,row.id,skipElbow(row,iso.editMode)));
