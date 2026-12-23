@@ -1,6 +1,7 @@
 /** Fail-closed UXML parser & topology reconciler restoring 3D Iso sketch docs. */
 
 import { readIsoAxes } from './isoUxmlAxes.js';
+import { buildSourceNodeUxmlDoc,hasSourceNodeTopology } from './isoSourceNodeTopology.js';
 import { buildExternalUxmlDoc } from './isoUxmlExternalAdapter.js';
 import { restoreIsoCornerReviews } from './isoCornerReviewExchange.js';
 import { readIsoBranchReviews,restoreIsoBranchReviews } from './isoBranchReview.js';
@@ -92,7 +93,8 @@ export function fromIsoUxmlXml(xmlText) {
   const scale = coordScaleToMm(g.units?.coordinates);
   const isNative = g.adapter?.kind === 'ISO3D_ROUNDTRIP_ADAPTER' || g.header?.source === ISO_SOURCE;
   if (!isNative) {
-    const doc = buildExternalUxmlDoc(g, { scale, readPt, maxSeqFrom, schemaName: ISO_SOURCE, axesStated:axes.stated });
+    const build=hasSourceNodeTopology(g)?buildSourceNodeUxmlDoc:buildExternalUxmlDoc;
+    const doc = build(g, { scale, readPt, maxSeqFrom, schemaName: ISO_SOURCE, axesStated:axes.stated });
     if (axes.warning) (doc.importWarnings ??= []).unshift(axes.warning);
     return restoreIsoBranchReviews(restoreIsoCornerReviews(doc,g),g);
   }

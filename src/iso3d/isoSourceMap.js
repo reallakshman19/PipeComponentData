@@ -69,6 +69,13 @@ export function reconcileIsoSource(doc, generate) {
   const {source,errorId}=projectIsoSourcePipeReplacements(isoSourceBaseline(doc),doc);
   if (errorId) return {replacementError:errorId};
   if (!source?.graph) return null;
+  // A component-anchor graph has no original segment records to replay geometric edits against.
+  // Refuse an unqualified topology edit rather than emit a mixed graph that cannot be re-imported.
+  if(source.graph.components.some(c=>Object.hasOwn(c.rawAttributes??{},'ENGINEERING-TOPOLOGY'))&&
+     (!equal(source.nodes.map(n=>[n.id,...xyz(n)]),doc.nodes.map(n=>[n.id,...xyz(n)]))||
+      !equal(source.segments.map(s=>[s.id,s.startNodeId,s.endNodeId,s.type]),doc.segments.map(s=>[s.id,s.startNodeId,s.endNodeId,s.type])))){
+    throw Error('UXML_SOURCE_TOPOLOGY: edited component-anchor geometry cannot yet be exported without losing source node identity.');
+  }
   const stations=findSourceVirtualStations(source,doc);
   if(stations.length){
     const collapsed=collapseSourceVirtualStations(doc,stations);
