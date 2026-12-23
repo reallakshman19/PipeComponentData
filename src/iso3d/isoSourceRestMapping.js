@@ -1,3 +1,4 @@
+import {psiBearing} from './isoImportedBearing.js';
 import { ciiBearing, canonicalSupportPreset } from './isoCanonicalSupportImport.js';
 import { isIsoNodeUnrestrained } from './isoFittingFitters.js';
 import { pushIsoHistory } from './isoRouteModel.js';
@@ -106,7 +107,7 @@ export function writeSourceRestMapping(graph,node) {
   const restraint = resolveSupportSpec(node)?.[1];
   const original=target?.restraint;
   const rows=original?sourceRows(target):[];
-  const bearing=ciiBearing(rows);
+  const bearing=ciiBearing(rows) || psiBearing(rows);
   const reorder=bearing && original!==bearing;
   const source=reorder ? {...bearing,additionalRestraints:rows.filter(row=>row!==bearing)} : original;
   const kinds = rows=>rows.map(row=>row.kind).sort().join(',');

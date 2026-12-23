@@ -64,6 +64,8 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
     || !Number.isFinite(restFriction) || restFriction < 0)) {
     return { ok:false, error:'An imported vertical restraint needs nonnegative friction and its original support type.' };
   }
+  const sideFriction=supportInput.sideFriction ?? node.meta?.isoSupport?.sideFriction;
+  const sourceVectors=supportInput.sourceVectors ?? node.meta?.isoSupport?.sourceVectors;
   let clearances;
   const inputClearances = supportInput.clearances ?? (sourceSupportId ? node.meta?.isoSupport?.clearances : undefined);
   if (inputClearances !== undefined || kind === 'GUIDE_STOP') {
@@ -72,11 +74,12 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
     const normalStiffnessNPerMm = numOrBlank(stiffnessInput);
     if (normalStiffnessNPerMm !== null && !(normalStiffnessNPerMm > 0)) return { ok:false, error:'Normal stiffness must be positive.' };
     const resolved = resolveSupportClearances(kind, tangentAxis, inputClearances ?? defaultSupportClearances(kind,tangentAxis), {
-      nodeId, normalStiffnessNPerMm, mappedRestFriction:sourceSupportId ? restFriction : null,
+      nodeId, sideFriction, normalStiffnessNPerMm, mappedRestFriction:sourceSupportId ? restFriction : null,
     });
     if (resolved.error) return { ok:false, error:resolved.error };
     clearances = resolved.clearances;
     nextMeta.sketcherSupport = { ...nextMeta.sketcherSupport, restraint:resolved.restraint };
+    for(const vector of sourceVectors??[])resolved.contacts.push({...vector,nodeId,id:nodeId+':source:'+vector.role});
     if (resolved.contacts.length) nextMeta.contacts = resolved.contacts;
     supportTag = vertical?.label ?? `${kind}_${tangentAxis}`;
   } else if (vertical) {
@@ -133,6 +136,8 @@ export function applyNodeSupport(doc, nodeId, supportInput = {}) {
   }
 
   nextMeta.isoSupport = {
+    ...(sideFriction && Object.keys(sideFriction).length?{sideFriction}:{}),
+    ...(sourceVectors?.length?{sourceVectors}:{}),
     preset: kind,
     tag: supportTag,
     tangentAxis,

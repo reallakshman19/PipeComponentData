@@ -14,7 +14,7 @@ export function canonicalSupportPreset(row, additional) {
     kinds.includes('LINESTOP') ? 'STOP' : null].filter(Boolean).join('_');
 }
 
-export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGaps, verifiedCiiRest=false) {
+export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGaps, verifiedBearing=false) {
   const rest = rows.find(r => r.kind === 'REST');
   const vertical = isoVerticalSupport(preset);
   const explicit = gapData?.clearances;
@@ -26,9 +26,9 @@ export function canonicalSupportInput(rows, preset, axis, gapData, unconfirmedGa
   const hasParameters = rest && ((rest.frictionCoefficient ?? 0) > 0 || (rest.gap ?? 0) > 0
     || rest.stiffness != null || rest.normalStiffness != null);
   const legacyDoubleActing = !gapData && rows.length === 1 && rest?.unilateral === false && hasParameters;
-  const mappedRest = Boolean(storedVertical && (fromClearances || legacyDoubleActing || verifiedCiiRest));
+  const mappedRest = Boolean(storedVertical && (fromClearances || legacyDoubleActing || verifiedBearing));
   if (rows.some(r => r.stiffness != null && (r.kind !== 'REST' || !r.unilateral && !mappedRest) && r.kind !== 'SPRING')
-    || (rows.some(r => (r.frictionCoefficient ?? 0) > 0 && !(mappedRest && r === rest)) && preset !== 'FRICTION_SHOE')
+    || (rows.some(r => (r.frictionCoefficient ?? 0) > 0 && !(mappedRest && (r === rest || verifiedBearing && r.frame==='PIPE'))) && preset !== 'FRICTION_SHOE')
     || (rest && !rest.unilateral && !mappedRest && (rest.normalStiffness != null || rest.gap > 0 && !explicit))) {
     return { error:'Support stiffness, friction or bilateral gap needs an explicit mapping.' };
   }
