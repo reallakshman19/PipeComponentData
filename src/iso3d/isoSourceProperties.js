@@ -3,6 +3,7 @@ import {
   applyManualSourceSection, canReconcileManualSection, collectManualSection, materialChanged,
   withoutManualSection, withoutUserMaterial, writeUserMaterial,
 } from './isoSourceSectionProperties.js';
+import { isoMaterialIdentity } from './isoMaterialLibrary.js';
 import { applySourceRigidEdit, collectSourceRigidEdit, withoutSourceRigidEdits } from './isoSourceRigid.js';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const temp=(x,u)=>String(u).toUpperCase().startsWith('C')?(x-32)*5/9:String(u).toUpperCase().startsWith('F')?x:NaN;
@@ -59,12 +60,12 @@ export function collectSourcePropertyEdits(source, doc) {
     if (rigid?.invalid) { lossIds.push(parent); continue; }
     if (rigid) edits.set(parent,[...(edits.get(parent)??[]),rigid]);
     if(pairs.some(([before,after])=>materialChanged(before,after))){
-      const material=pairs[0][1].material??null;
-      if(!pairs.every(([,after])=>(after.material??null)===material&&after.meta?.materialBasis==='user')){
+      const identity=isoMaterialIdentity(pairs[0][1]);
+      if(!pairs.every(([,after])=>eq(isoMaterialIdentity(after),identity)&&after.meta?.materialBasis==='user')){
         lossIds.push(parent);
         continue;
       }
-      edits.set(parent,[...(edits.get(parent)??[]),{kind:'material',material}]);
+      edits.set(parent,[...(edits.get(parent)??[]),{kind:'material',identity}]);
     }
     for(const [key,[attr,alias,convert,unit]] of Object.entries(fields)){
       if(!pairs.some(([a,b])=>!eq(a.meta?.[key],b.meta?.[key]))) continue;
@@ -82,9 +83,9 @@ export function collectSourcePropertyEdits(source, doc) {
 export function applySourcePropertyEdits(graph,edits) {
   for(const c of graph.components){
     for(const edit of edits.get(c.id)??[]){
-      const {kind,material,attr,alias,raw,key,value,clear,section}=edit;
+      const {kind,identity,attr,alias,raw,key,value,clear,section}=edit;
       if (section) { applyManualSourceSection(c,section); continue; }
-      if (kind==='material') { writeUserMaterial(c,material); continue; }
+      if (kind==='material') { writeUserMaterial(c,...identity); continue; }
       if (kind==='rigid') { applySourceRigidEdit(c,edit); continue; }
       if (key==='rating' && c.normalized && typeof c.normalized==='object') c.normalized.classRating=clear?'':value;
       const teePorts=Object.values(c.derived?.pipeToolsTeePortProperties??{});

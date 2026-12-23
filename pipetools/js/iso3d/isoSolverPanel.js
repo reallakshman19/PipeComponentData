@@ -1,3 +1,4 @@
+import { isoMaterialLoading, isoMaterialSolverConfig } from './isoMaterialLoader.js';
 import { serializeIsoCanvasSvg } from './isoSvgDownload.js';
 import {buildIsoResultCsv,buildIsoResultJson,caseBasis} from './isoResultReceipt.js';
 import { renderIsoSolveInputBasis } from './isoInputBasisView.js';
@@ -21,12 +22,13 @@ function readinessPill(ok, label, target) {
   return `<button type="button" class="iso-req-pill ${ok ? 'is-ok' : 'is-miss'}" data-iso-fix="${target}">${ok ? '✓' : '!'} ${label}</button>`;
 }
 export function renderIsoSolverPanelHtml(iso) {
-  const ready = evaluateIsoReadiness(iso.doc, iso.solverMode, iso.solverConfig);
+  const ready = evaluateIsoReadiness(iso.doc, iso.solverMode, isoMaterialSolverConfig(iso));
   const ck = ready.checklist;
   const res = iso.job?.result;
   const fresh=iso.job?.status==='DONE';
   const running = iso.job?.status === 'RUNNING';
-  const canSolve = ready.ready && isIsoUiSolverMode(iso.solverMode);
+  const materialLoading=isoMaterialLoading(iso);
+  const canSolve = !materialLoading && ready.ready && isIsoUiSolverMode(iso.solverMode);
   const blockers = ready.blockers;
   return `<div class="iso-solver-panel" data-iso-solver-panel>
     <div class="iso-drawer-head">
@@ -41,6 +43,7 @@ export function renderIsoSolverPanelHtml(iso) {
       ${readinessPill(ck.pressureOk, 'Pressure', 'process')}
       ${readinessPill(ck.allowableOk, 'Allowable', 'process')}
     </div>
+    ${materialLoading?'<p role="status">Loading material library for this model…</p>':''}
     ${iso.solverModeNotice ? `<p role="status">${esc(iso.solverModeNotice)}</p>` : ''}
     ${iso.livePreview ? `<div role="status">Screening preview · ${esc(iso.livePreview.solverId)}. Run Check for current reported results.</div>` : ''}
     ${ready.warnings?.length ? `<details class="iso-warn-box"><summary>${ready.warnings.length} input notices</summary><ul>${renderIsoSupportIssueList(ready.warnings,ready.supportLinks)}</ul></details>`:''}
@@ -59,7 +62,7 @@ export function renderIsoSolverPanelHtml(iso) {
         : `<button type="button" class="iso-apply-btn" data-iso-run-solve ${canSolve ? '' : 'disabled'}>Solve Isolated</button>`}
       <button type="button" class="iso-mini-btn ${iso.overlay.heatmap ? 'is-on' : ''}" data-iso-overlay="heatmap">Stress</button>
       <button type="button" class="iso-mini-btn ${iso.overlay.displaced ? 'is-on' : ''}" data-iso-overlay="displaced">Displ</button>
-      <button type="button" class="iso-mini-btn ${iso.overlay.reactions ? 'is-on' : ''}" data-iso-overlay="reactions">React</button>
+      <button type="button" class="iso-mini-btn ${iso.overlay.reactions ? 'is-on' : ''}" data-iso-overlay="reactions" title="Toggle support load and reaction vectors">Supports</button>
       <button type="button" class="iso-mini-btn" data-iso-cycle-scale title="Cycle deflection scale">${(iso.overlay.dispScaleMode ?? 'auto') === 'auto' ? '×Auto' : `×${iso.overlay.dispScaleMode}`}</button>
     </div>
     ${renderIsoContactSettings(iso)}${renderIsoCaseSelector(iso.job)}${renderIsoCaseInputViews(iso)}

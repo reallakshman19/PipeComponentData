@@ -34,6 +34,7 @@ export function renderIsoInspectorTabs(drawer, pieceId, issueCount) {
     <button type="button" class="iso-dtab ${drawer === 'support' ? 'active' : ''}" data-iso-open="support" aria-label="Supports"><span class="iso-dtab-wide">Supports</span><span class="iso-dtab-short">Support</span></button>
     <button type="button" class="iso-dtab ${drawer === 'solver' ? 'active' : ''}" data-iso-open="solver">Check</button>
     <button type="button" class="iso-dtab" data-iso-fitting-report aria-haspopup="dialog" title="SIF and flexibility factors">Report</button>
+    <button type="button" class="iso-dtab ${drawer === 'results' ? 'active' : ''}" data-iso-open="results">Results</button>
     <button type="button" class="iso-dtab ${drawer === 'settings' ? 'active' : ''}" data-iso-open="settings">Settings</button>`;
 }
 

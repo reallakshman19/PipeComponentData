@@ -6,6 +6,7 @@ import { isoValveFace } from '../../../src/iso3d/isoValveFlangePlacement.js';
 import { clearIsoCanvasAction, gestureDraftIsCurrent, isoCanvasSelection, isoGestureCommands, primaryIsoAction } from './isoCanvasGestureActions.js';
 import { currentIsoPlacement } from './isoCatalogContext.js';
 import { bindIsoUndo } from './isoCommandBar.js';
+import { renderIsoPdfNotice } from './isoPdfExport.js';
 import { bindIsoGestureEditor, renderIsoGestureEditor } from './isoGestureEditor.js';
 import { bindIsoPlacement, dispatchIsoCanvasCommand, renderIsoPlacement } from './isoPlacementControls.js';
 import { isoBottomTarget } from './isoRangeEditHelper.js';
@@ -103,8 +104,8 @@ export function renderIsoBottomHud(iso, context=isoBottomHudContext(iso)) {
 }
 
 export function renderIsoHudNotice(iso) {
-  const message = iso.errorBanner ?? iso.infoBanner;
-  return `${message ? `<div class="iso-banner ${iso.errorBanner?'is-err':'is-info'}" role="${iso.errorBanner?'alert':'status'}"><span>${esc(message)}</span>${iso.errorBanner && !iso.editMode && /View Mode/i.test(message)?' <button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enable Edit Mode</button>':''}</div>`:''}
+  const message = iso.errorBanner ?? (iso.pdfExport ? null : iso.infoBanner);
+  return `${renderIsoPdfNotice(iso.pdfExport)}${message ? `<div class="iso-banner ${iso.errorBanner?'is-err':'is-info'}" role="${iso.errorBanner?'alert':'status'}"><span>${esc(message)}</span>${iso.errorBanner && !iso.editMode && /View Mode/i.test(message)?' <button type="button" class="iso-mini-btn" data-iso-toggle-edit-mode>Enable Edit Mode</button>':''}</div>`:''}
     ${iso.doc.importWarnings?.length ? `<button type="button" class="iso-mini-btn iso-desktop-warning" data-iso-open="edit">${iso.doc.importWarnings.length} sketch warnings</button><details class="iso-hud-warnings"><summary>${iso.doc.importWarnings.length} source/engineering warnings</summary><ul>${iso.doc.importWarnings.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}`;
 }
 

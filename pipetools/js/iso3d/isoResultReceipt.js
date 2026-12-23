@@ -31,7 +31,7 @@ function details(result,stress){
  const a=stress?.basis;
  return [result.caseId,result.from,result.to,stress?.stressBasis,stress?.positionMm,stress?.allowableMPa,
   a?.sc?.value,typeof a?.sc?.source==='object'&&a.sc.source?JSON.stringify(a.sc.source):a?.sc?.source,
-  a?.sh?.value,a?.sh?.basis,a?.sh?.source,a?.equation,a?.testSource,
+  a?.sh?.value,a?.sh?.basis,typeof a?.sh?.source==='object'&&a.sh.source?JSON.stringify(a.sh.source):a?.sh?.source,a?.equation,a?.testSource,
   a?.provisional?'PROVISIONAL':stress?.status??result.status,result.reason??a?.warnings?.join(' · ')];
 }
 function resultRows(job,multi){

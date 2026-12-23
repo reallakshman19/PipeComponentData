@@ -107,7 +107,7 @@ export function applySegmentProcessProperties(
     ...(Object.hasOwn(rawInput,'service') ? { service:String(rawInput.service ?? '').trim() || null } : {}),
     ...(Object.hasOwn(rawInput,'source')?{source:String(rawInput.source??'').trim()||null}:{}),
     ...(Object.hasOwn(rawInput, 'coefficientY') ? { coefficientY: fields.coefficientY } : {}),
-    ...(typeof rawInput.material === 'string' && rawInput.material.trim() ? { material: rawInput.material.trim() } : {}),
+    ...(Object.hasOwn(rawInput,'material') ? { material: String(rawInput.material??'').trim()||null } : {}),
   };
 
   const prop = propagateSegmentProperties(doc, segmentId, { processPatch, cascade });

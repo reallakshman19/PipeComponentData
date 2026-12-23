@@ -4,6 +4,7 @@ import { extricateRouteFromNode } from '../../../src/iso3d/isoRouteModel.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { planIsoNodeMove } from '../../../src/iso3d/isoGestureEdits.js';
 import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import { bindIsoNavigationKeys } from './isoNavigationKeys.js';
 import { bindIsoKeyboardShortcuts } from './isoDesktopActions.js';
 import { bindIsoBubbleActions } from './isoBubbleActions.js';
 import { bindIsoPointerController } from './isoPointerController.js';
@@ -123,6 +124,7 @@ export function bindIsoCanvasStage(canvasHost, state, onMutate, rerender) {
     onContext: hit => { if (!currentIsoProcessPick(state.iso3d)) dispatch(hit,'context'); },
   });
 
+  canvasHost._isoDisposeNavigationKeys=bindIsoNavigationKeys(canvasHost,state,rerender);
   bindIsoKeyboardShortcuts(canvasHost, () => state.iso3d, onMutate, () => {
     if (currentIsoProcessPick(state.iso3d)) {
       state.iso3d={...state.iso3d,processPick:null,infoBanner:null};

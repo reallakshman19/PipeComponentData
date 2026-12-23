@@ -1,3 +1,4 @@
+import { isoSupportLoadKinds, isoSignedSupportVector } from './isoSupportLoadView.js';
 const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (value,digits=3)=>Number.isFinite(value)?Number(value.toFixed(digits)):'—';
 const basis = {
@@ -47,15 +48,19 @@ export function renderIsoCaseResultTables(iso,res,fresh) {
   const dispRows=Object.entries(res.nodeDisplacements??{}).filter(([id])=>nodes.has(id)||id===res.maxDispNodeId)
     .map(([id,d])=>`<tr>${row([id,...d.map(v=>fmt(v)),fmt(Math.hypot(...d)),...(res.nodeRotations?.[id]??[]).map(v=>fmt(v,6))])}</tr>`);
   const endpoint = res.endpointReactions??{};
-  const reaction = r=>[...r.slice(0,3).map(v=>fmt(v,1)),...r.slice(3).map(v=>fmt(v/1000))];
-  const reactionRows=Object.entries(res.nodeReactions??{}).map(([id,r])=>`<tr>${row([id,...reaction(r)])}</tr>`);
-  const endpointRows=Object.entries(endpoint).flatMap(([id,pair])=>(['from','to'].map(side=>
-    `<tr>${row([id,res[side],...reaction(pair[side])])}</tr>`)));
+  const reaction = (r,sign)=>isoSignedSupportVector(r,sign).map((v,i)=>v===null?'—':fmt(i<3?v:v/1000,i<3?1:3));
+  const kinds=isoSupportLoadKinds(iso.overlay);
+  const supportTables=kinds.map(kind=>{
+    const reactionRows=Object.entries(res.nodeReactions??{}).map(([id,r])=>`<tr>${row([id,...reaction(r,kind.sign)])}</tr>`);
+    const endpointRows=Object.entries(endpoint).flatMap(([id,pair])=>['from','to'].map(side=>
+      `<tr>${row([id,res[side],...reaction(pair[side],kind.sign)])}</tr>`));
+    return table('case-'+kind.key,delta+kind.label,loadHdr,reactionRows)+
+      table('case-endpoints-'+kind.key,'Endpoint '+kind.label,['Node','Case',...loadHdr.slice(1)],endpointRows);
+  }).join('');
   return `${fallbacks?`<div class="iso-banner is-warn" role="status">Sh assumed equal to Sc on ${fallbacks} piece(s). Enter hot allowable in Process.</div>`:''}
     ${res.caseId==='HYD'?'<p>SUS load basis · fluid density 1,000 kg/m³</p>':''}
     ${table('case-disp',delta+'Displacements',['Node / station','X (mm)','Y (mm)','Z (mm)','Magnitude (mm)','Rx (rad)','Ry (rad)','Rz (rad)'],dispRows)}
-    ${table('case-reaction',delta+'Support reactions · support on pipe',loadHdr,reactionRows)}
-    ${table('case-endpoints','Endpoint support reactions',['Node','Case',...loadHdr.slice(1)],endpointRows)}
+    ${supportTables}
     ${renderStressRows(iso,res,fresh)}`;
 }
 
@@ -67,10 +72,10 @@ export function renderLegacyIsoResultTables(iso,res,fresh) {
       sid+(stress.peakStressMemberId||stress.peakRatioMemberId?' (arc peaks)':''),
       stress.stressMPa?.toFixed(2)??'—',stress.ratio?.toFixed(3)??'—',
     ])}</tr>`);
-  return `${reactions.length?`<div class="iso-reactions"><table><caption>Support on pipe · signed global axes</caption>
+  return `${reactions.length?isoSupportLoadKinds(iso.overlay).map(kind=>`<div class="iso-reactions"><table><caption>${esc(kind.label)} · signed global axes</caption>
     <thead><tr>${head(loadHdr)}</tr></thead><tbody>${reactions.map(([id,r])=>`<tr>${row([
-      id,...r.slice(0,3).map(v=>v.toFixed(0)),...r.slice(3).map(v=>(v/1000).toFixed(1)),
-    ])}</tr>`).join('')}</tbody></table></div>`:''}
+      id,...isoSignedSupportVector(r,kind.sign).map((v,i)=>v===null?'—':fmt(i<3?v:v/1000,i<3?1:3)),
+    ])}</tr>`).join('')}</tbody></table></div>`).join(''):''}
     ${segRows.length?`<details class="iso-warns-details" data-iso-stress-list>
       <summary>Segment Stresses (${segRows.length})</summary><div class="iso-reactions"><table>
         <thead><tr>${head(['Seg','Stress (MPa)','Ratio'])}</tr></thead><tbody>${legacyRows.join('')}</tbody>

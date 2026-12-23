@@ -1,5 +1,4 @@
 /** Pre-flight solver readiness & geometry compiler for 3D Iso Draw (isolated solvers). */
-
 import { classifyGeometryApplicability } from './solvers/validation/qualificationRouter.js';
 import { checkSpatialModelPrereqs, checkEffectiveWall } from './solvers/validation/preSolveChecks.js';
 import { validateIsoTopology } from './isoTopology.js';
@@ -12,8 +11,8 @@ import { applyIsoMemberFrameSettings, validateIsoFrameSettings } from './isoFram
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
 import { isoFittingRows } from './isoFittingRows.js';
 import { resolveIsoSourceRigids } from './isoSourceRigid.js';
+import { mergeIsoMaterialRegistry } from './isoMaterialLibrary.js';
 import { applyIsoUndefinedSupportGapDefault } from './isoSupportGapDefaults.js';
-
 function geometryNodeMeta(node,doc,config) {
   const {isoCornerDecision,sourceBranchCatalog,assumedZeroSupportGaps,...physical}=node.meta??{};
   const meta = structuredClone(physical);
@@ -26,7 +25,6 @@ function geometryNodeMeta(node,doc,config) {
   }
   return config.assumeUndefinedSupportGaps === true ? applyIsoUndefinedSupportGapDefault(node.id,meta) : meta;
 }
-
 /** Compile state.iso3d sketch into canonical unit='mm' geometry & baseSettings cleanly. */
 export function compileIsoToGeometry(doc, solverConfig = {}) {
   const nodes = (doc?.nodes ?? []).map((n) => ({
@@ -37,7 +35,6 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     ...(n.restraint && n.restraint !== 'FREE' ? { restraint: n.restraint } : {}),
     meta: geometryNodeMeta(n,doc,solverConfig),
   }));
-
   const segments = resolveIsoSourceRigids(doc).map((s) => {
     const m = structuredClone(s.meta ?? {});
     if (!Number.isFinite(m.tInstall)) {
@@ -47,6 +44,9 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
     const od = m.pipe?.od_mm ?? m.od_mm ?? s.diameter ?? null;
     const wt = m.pipe?.wall_mm ?? m.wall_mm ?? s.thickness ?? null;
     if (Number.isFinite(od) && Number.isFinite(wt)) m.pipe = { od_mm: od, wall_mm: wt };
+    const mapped=solverConfig.bundledMaterialAssignments?.[s.id];
+    if(mapped) { m.originalMaterial=s.material??null; m.bundledMaterialId=mapped; }
+    else if(solverConfig.bundledMaterialIssues?.[s.id])m.bundledMaterialUnavailable=true;
     applyIsoMemberFrameSettings(m, solverConfig, s.type);
     return {
       id: s.id,
@@ -55,15 +55,15 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
       type: s.type || 'PIPE',
       ...(Number.isFinite(od) ? { diameter: od } : {}),
       ...(Number.isFinite(wt) ? { thickness: wt } : {}),
-      ...(s.material ? { material: s.material } : {}),
+      ...((mapped??s.material) ? { material: mapped??s.material } : {}),
       meta: m,
     };
   });
-
   const baseSettings = {...isoContactEngineSettings(solverConfig),isoMaterialMassScreening:true};
   const contacts = isoModelContacts(nodes,baseSettings);
   if (solverConfig.structuralWallBasis === 'NOMINAL') baseSettings.structuralWallBasis = 'NOMINAL';
-  if (doc?.caseInputs?.registry) baseSettings.engineeringData=doc.caseInputs.registry;
+  const registry=mergeIsoMaterialRegistry(doc?.caseInputs?.registry,solverConfig.bundledMaterialRegistry);
+  if(registry)baseSettings.engineeringData=registry;
   for (const k of ['tOperate', 'tInstall', 'densityKgM3', 'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3', 'corrosionMm', 'millTolerance', 'allowableMPa']) {
     if (Number.isFinite(solverConfig[k])) baseSettings[k] = solverConfig[k];
   }
@@ -156,7 +156,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   }
 
   const audit=validateIsoTopology(doc);
-  const warnings = [...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)), ...issues.notices,
+  const warnings = [...Object.values(solverConfig.bundledMaterialIssues??{}), ...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)), ...issues.notices,
     ...(baseSettings.structuralWallBasis === 'NOMINAL' ? ['Nominal wall used for frame stiffness, frame stress and pressure strain. Code wall checks retain the specified allowances.'] : []),
     ...geometry.segments.filter(s=>s.meta?.sourceRigidReview).map(s=>`${s.id}: ${s.meta.sourceRigidReview}`),
     ...audit.issues.filter(issue=>issue.code==='MISSING_ELBOW').map(issue=>issue.message),
@@ -187,7 +187,7 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
       supportsOk: !unrestrainedOnly && !supportProblems.length,
       thermalOk: missingThermal.length === 0,
       pressureOk: hasPressure,
-      allowableOk: requestedMode==='ISO_CASES'?geometry.segments.some(s=>s.meta?.hotAllowableMPa>0||s.meta?.coldAllowableMPa>0)||Boolean(doc.caseInputs?.registry):hasAllowable,
+      allowableOk: requestedMode==='ISO_CASES'?geometry.segments.some(s=>s.meta?.hotAllowableMPa>0||s.meta?.coldAllowableMPa>0)||Boolean(baseSettings.engineeringData):hasAllowable,
       massOk: hasMass,
       contactsCount: baseSettings.contacts?.length ?? 0,
     },

@@ -1,5 +1,6 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
+import { ensureIsoMaterialCodes } from './isoMaterialLoader.js';
 import { restoreIso3dSession } from './state.js';
 import { saveIsoProjectBaseline } from './isoProjectState.js';
 import { allowIsoReplacement, bindIsoFormRecovery } from './isoWorkProtection.js';
@@ -15,6 +16,10 @@ import { mountAndBindIsoSpecDrawer, renderIsoSpecDrawerHtml } from './isoSpecPic
 import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
 import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from './isoSheets.js';
 import { bindIsoSolverPanel, renderIsoSolverPanelHtml } from './isoSolverPanel.js';
+import { bindIsoReviewPanel, renderIsoReviewPanel } from './isoReviewPanel.js';
+import { disposeIsoReviewChecks, refreshIsoReviewChecks } from './isoReviewChecks.js';
+import { showIsoReviewLayout } from './isoReviewCanvas.js';
+import { disposeIsoPdfExport, invalidateIsoPdfExport } from './isoPdfExport.js';
 import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCanvasHud } from './renderControls.js';
 import { bindDesktopHudBreakpoint, restoreIsoHudDetails, syncIsoHudDetails } from './isoDesktopHud.js';
 import { openIsoDrawer, visibleIsoDrawer } from './isoPresentation.js';
@@ -34,9 +39,11 @@ import { changesOnlyIsoFittingReview } from '../../../src/iso3d/isoFittingReview
 export function disposeIso3d(state) {
   const canvas=document.getElementById('iso3d-canvas-host');
   canvas?._isoCancelPointer?.(); canvas?._isoDisconnectResize?.(); canvas?._isoDisposePointer?.(); canvas?._isoDisposeBreakpoint?.();
-  canvas?._isoDisposeKeyboardViewport?.();
+  canvas?._isoDisposeKeyboardViewport?.(); canvas?._isoDisposeNavigationKeys?.();
   document.querySelector('[data-iso-bulk-popup]')?._isoBulkResize?.abort();
   disposeIso3dWorker(state);
+  disposeIsoReviewChecks(state);
+  disposeIsoPdfExport(state);
 }
 
 export function renderIso3dStrip(host, state, actions) {
@@ -68,6 +75,7 @@ export function renderIso3dStrip(host, state, actions) {
 
 function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false, keepRouting = false } = {}) {
   const nextDoc = normalizeIsoSelection(doc);
+  invalidateIsoPdfExport(state,nextDoc);
   const reviewOnly=state.iso3d.job?.status!=='RUNNING' && changesOnlyIsoFittingReview(state.iso3d.doc,nextDoc);
   if (!reviewOnly) invalidateIsoResults(state);
   const iso = state.iso3d;
@@ -96,15 +104,18 @@ function drawerHtml(iso) {
   if (iso.activeDrawer === 'support') return renderSupportSheetHtml(iso);
   if (iso.activeDrawer === 'settings') return renderIsoGestureSettings(iso);
   if (iso.activeDrawer === 'solver') return renderIsoSolverPanelHtml(iso);
+  if (iso.activeDrawer === 'results') return renderIsoReviewPanel(iso);
   return '';
 }
 
 export function renderIso3dMain(state, actions) {
   const host = document.getElementById('module-stage') ?? document.getElementById('table-frame');
   if (!host || !state.iso3d) return;
+  ensureIsoMaterialCodes(state,()=>{ if(state.activeModule==='3D Iso Draw')actions.rerender?.(true); });
   syncIsoBulkPopup(state);
   const iso = state.iso3d;
   const rerender = () => { actions.updateIso3dSession?.(); actions.rerender?.(true); };
+  refreshIsoReviewChecks(state,rerender);
   const onMutate = (doc, msg, options) => {
     const g = assertIsoEditMode(state.iso3d, 'modify model');
     if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return rerender(); }
@@ -117,13 +128,7 @@ export function renderIso3dMain(state, actions) {
     bindIsoCanvasStage(canvas, state, onMutate, rerender);
     bindIsoFormRecovery(host.querySelector('[data-iso3d-workbench]'),state,actions);
     bindDesktopHudBreakpoint(host, rerender, canvas);
-    host.querySelector('[data-iso3d-workbench]').addEventListener('keydown',event=>{
-      if (!event.target.closest('[data-iso-bottom-hud], [data-iso-detail-panel]')) return;
-      if (event.key!=='Escape') return;
-      const close=event.currentTarget.querySelector('[data-iso-gesture-close], [data-iso-placement-cancel], [data-iso-hud-close]')
-        ?? event.currentTarget.querySelector('[data-iso-hud-more][aria-expanded="true"]');
-      if (close) { event.preventDefault(); close.click(); host.querySelector("#iso3d-canvas-host").focus({preventScroll:true}); }
-    });
+
   }
 
   const focus = rememberIsoInput(host);
@@ -132,6 +137,7 @@ export function renderIso3dMain(state, actions) {
   const workbench=host.querySelector('[data-iso3d-workbench]');
   workbench.dataset.isoSideHidden=String(iso.sidePanelHidden === true);
   workbench.dataset.isoDrawerOpen=String(Boolean(drawer));
+  workbench.dataset.isoReviewOpen=String(drawer==='results');
   const seg = selectedIsoSegment(iso.doc);
   const canvasHost = host.querySelector('#iso3d-canvas-host');
   host.querySelector('[data-iso-view-note]').hidden=iso.editMode===true;
@@ -191,6 +197,10 @@ export function renderIso3dMain(state, actions) {
   if (drawer === 'process' || drawer === 'support') bindIsoSheets(drawerHost, state, onMutate, rerender);
   if (drawer === 'settings') bindIsoGestureSettings(host,state,rerender);
   if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender, onMutate);
+  if (drawer === 'results') {
+    bindIsoReviewPanel(drawerHost,state,rerender,canvasHost);
+    showIsoReviewLayout(drawerHost,canvasHost._isoProj?.reviewLayout);
+  }
   renderIsoBulkPopup(host,state.iso3d);
   bindIsoBulkFixPanel(host,state,rerender,onMutate);
   drawerHost.scrollTop = prevDrawerScroll;

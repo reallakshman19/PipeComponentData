@@ -67,6 +67,8 @@
     "pipetools/js/svg/touchZoomHelper.js",
     "pipetools/js/iso3d/ui.js",
     "pipetools/js/iso3d/isoSolveWorker.js",
+    "pipetools/js/iso3d/isoPdfWorker.js",
+    "pipetools/data/iso-pdf/uxml-iso-5.0.1.zip",
     "src/iso3d/solvers/isoSolverRegistry.js",
     "spl2-bundle/spl2_master.html",
     "spl2-bundle/css/app.css",

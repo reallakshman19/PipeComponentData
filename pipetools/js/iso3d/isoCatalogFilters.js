@@ -27,7 +27,7 @@ export function renderIsoCatalogFilters(rows, filters) {
   const unrated = !ratings.length && filters.component!=='PIPE'
     ? '<label>Rating<select disabled><option>Not listed</option></select></label>' : '';
   return `<div class="iso-catalog-filters" aria-label="PipeSpec filters">${usable.map(model=>
-    `<label>${esc(model.label)}<select data-iso-catalog-filter="${esc(model.filterKey)}">${model.items.map(item=>
+    `<label>${esc(model.filterKey==='materialFamily'?'PipeSpec material family':model.label)}<select data-iso-catalog-filter="${esc(model.filterKey)}">${model.items.map(item=>
       `<option value="${esc(item.value)}" ${String(item.value)===String(model.activeValue)?'selected':''}>${item.value ? esc(model.filterKey==='materialFamily'?PIPE_MATERIAL_LABELS[item.value]??item.label:item.label) : 'All'}</option>`).join('')}</select></label>`).join('')}${unrated}</div>`;
 }
 

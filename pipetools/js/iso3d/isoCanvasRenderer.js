@@ -12,6 +12,7 @@ import { isoCornerStatus } from '../../../src/iso3d/isoCornerReview.js';
 import { isoDeflectionScaleLabel, renderIsoOverlayDefs, renderIsoResultsOverlaySvgs } from './isoOverlaySvg.js';
 import { junctionSymbolSvg, segmentBodyAndGlyphSvg, renderIsoNodeSupportGlyph } from './isoSymbols.js';
 import { renderIsoCanvasLabels } from './isoCanvasLabels.js';
+import { isoReviewTrueScale, renderIsoReviewCanvas, renderIsoReviewDeformation, showIsoReviewLayout } from './isoReviewCanvas.js';
 import { isoLabelFields, isoNodeLabel, isoPieceLabel } from './isoLabelOptions.js';
 import { renderIsoPlacementSvg } from './isoPlacementSvg.js';
 import { renderIsoNodeBubbles } from './isoNodeBubbles.js';
@@ -72,7 +73,9 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const supportBasis = Object.fromEntries(['X','Y','Z'].map((axis, i) => [axis, [basis.right[i], -basis.up[i]]]));
   const cam = { ...camera, basis };
   const projectPt = (pt) => projectIsoPoint(pt, cam, view);
-  const renderNodes = overlay.nts ? computeNtsNodePositions(doc) : doc.nodes;
+  const trueReview = isoReviewTrueScale(isoState);
+  const nts = overlay.nts && !trueReview;
+  const renderNodes = nts ? computeNtsNodePositions(doc) : doc.nodes;
   svgHost._isoRenderNodes = renderNodes;
   const realMap = new Map(doc.nodes.map((n) => [n.id, n]));
   const rMap = new Map(renderNodes.map((n) => [n.id, n]));
@@ -108,7 +111,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     const isSel = doc.selectedSegmentId === seg.id && !doc.selectedNodeId;
 
     let line=seg.meta?.arc?isoArcScreenPolyline(seg,rn1,projectPt,8):null;
-    if(line&&overlay.nts){
+    if(line&&nts){
       const ra=line[0],rb=line.at(-1),rm=line[4];
       const q={x:(a.x+b.x)/2+(rm.x-(ra.x+rb.x)/2)*1.4,y:(a.y+b.y)/2+(rm.y-(ra.y+rb.y)/2)*1.4};
       line=Array.from({length:9},(_,i)=>{const t=i/8,u=1-t;return {x:u*u*a.x+2*u*t*q.x+t*t*b.x,y:u*u*a.y+2*u*t*q.y+t*t*b.y};});
@@ -116,7 +119,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     segProj.push({ id: seg.id, a, b, seg, ...(line?{line}: {}) });
     segDrawables.push({
       depth: (a.depth + b.depth) / 2,
-      svg: `<g class="iso-seg ${isSel ? 'is-selected' : ''}" data-seg-id="${esc(seg.id)}" data-iso-hit="segment" data-iso-hit-id="${esc(seg.id)}">${segmentBodyAndGlyphSvg(seg, a, b, widthPx, color, { isSelected: isSel, selectionColor: selCol, hasSpecs, isNts: overlay.nts, rn1, rn2, projectPt })}</g>`,
+      svg: `<g class="iso-seg ${isSel ? 'is-selected' : ''}" data-seg-id="${esc(seg.id)}" data-iso-hit="segment" data-iso-hit-id="${esc(seg.id)}">${segmentBodyAndGlyphSvg(seg, a, b, widthPx, color, { isSelected: isSel, selectionColor: selCol, hasSpecs, isNts: nts, rn1, rn2, projectPt })}</g>`,
     });
     const label=isoPieceLabel(seg,length,labelFields);
     const center=line?.[Math.floor(line.length/2)]??{x:(a.x+b.x)/2,y:(a.y+b.y)/2};
@@ -130,10 +133,12 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const reviewingInputs = !['stress','disp','flat'].includes(colorMode);
   const visibleOverlay = reviewingInputs ? { ...overlay, displaced:false, reactions:false } : overlay;
   const scaleReadout = svgHost.parentElement?.querySelector('[data-iso-deflection-scale]');
-  if (scaleReadout && solveRes) scaleReadout.textContent = isoDeflectionScaleLabel(visibleOverlay,solveRes.maxDispMm,cam.zoom,view);
+  if (scaleReadout && solveRes) scaleReadout.textContent = trueReview ? 'Clash review · true 1×' : isoDeflectionScaleLabel(visibleOverlay,solveRes.maxDispMm,cam.zoom,view);
   const baseOpacity = visibleOverlay.displaced && solveRes?.ok && Object.keys(solveRes.nodeDisplacements ?? {}).length ? '0.32' : '1';
-  const worldOverlaySvg = renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, visibleOverlay, solveRes, renderNodes);
+  const worldOverlaySvg = trueReview ? renderIsoReviewDeformation(isoState,realMap,nodeProj,cam,view)
+    : renderIsoResultsOverlaySvgs(doc, nodeProj, cam, view, visibleOverlay, solveRes, renderNodes);
 
+  const supportBoxes=[];
   const nodesSvg = [...renderNodes]
     .sort((x, y) => (nodeProj.get(x.id)?.depth ?? 0) - (nodeProj.get(y.id)?.depth ?? 0))
     .map((n) => {
@@ -144,6 +149,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
       const rPt = isWeldPort ? 3.8 : (active ? 7 : 5.5);
       const support = isoSupportPresentation(n, up);
       const supported = support.kind !== 'FREE';
+      if (supported) supportBoxes.push({left:p.x-24,right:p.x+24,top:p.y-24,bottom:p.y+24});
       const bend=missingIsoElbowAngle(realMap.get(n.id),inc,realMap);
       const kept=bend!==null && isoCornerStatus(realMap.get(n.id),inc,realMap)==='kept';
       const label = isoNodeLabel(n,support,labelFields,selected);
@@ -182,7 +188,12 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   }
   svg.setAttribute('viewBox', `0 0 ${view.width} ${view.height}`);
   svg.setAttribute('data-iso-up-axis', up);
-  const projection = { nodeProj, segProj, view, renderNodes };
-  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${placementSvg}${renderIsoPeakMarker(isoState,projection)}<g class="iso-scene-labels" pointer-events="none">${renderIsoCanvasLabels(labels, view, [...nodeProj.values()])}</g>${rubberSvg}${renderTriad(basis, view, up)}`;
+  const projection = { nodeProj, segProj, view, renderNodes, nts };
+  const scene = renderIsoCanvasLabels(labels, view, [...nodeProj.values()]);
+  const review=renderIsoReviewCanvas(isoState,svgHost,projection,projectPt,scene.boxes,supportBoxes);
+  projection.reviewPoints=review.points;
+  projection.reviewLayout=review.layout;
+  showIsoReviewLayout(svgHost.closest('[data-iso3d-workbench]'),review.layout);
+  svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${trueReview?'1':baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${placementSvg}${trueReview?'':renderIsoPeakMarker(isoState,projection)}<g class="iso-scene-labels" pointer-events="none">${scene.svg}</g>${review.svg}${rubberSvg}${renderTriad(basis, view, up)}`;
   return projection;
 }

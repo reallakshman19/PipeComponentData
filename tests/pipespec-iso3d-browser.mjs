@@ -302,8 +302,14 @@ export async function runIso3dBrowserReview(browser, origin, out) {
       const firstPathPts = await page.locator('#iso3d-svg path.iso-hermite-curve').first().getAttribute('d');
       assert.ok((firstPathPts?.match(/L/g) || []).length >= 4, `Expected multi-station Hermite curve, got ${firstPathPts}`);
 
+      const supportVectors=page.locator('#iso3d-svg .iso-reaction-vectors line');
+      assert.ok((await supportVectors.count()) >= 1, 'Support-on-steel vectors are visible by default');
+      assert.ok((await page.locator('#iso3d-svg [data-iso-result-mode="supportLoad"]').count()) >= 1);
+      assert.equal(await page.locator('#iso3d-svg [data-iso-result-mode="reaction"]').count(),0);
       await page.locator('[data-iso-overlay="reactions"]').click();
-      assert.ok((await page.locator('#iso3d-svg .iso-reaction-vectors line').count()) >= 1);
+      assert.equal(await supportVectors.count(),0);
+      await page.locator('[data-iso-overlay="reactions"]').click();
+      assert.ok((await supportVectors.count()) >= 1);
       await page.locator('[data-iso-cycle-scale]').click();
       assert.match(await page.locator('[data-iso-deflection-scale]').textContent(), /×5/);
       await page.locator('[data-iso-flex-slider]').fill('50');

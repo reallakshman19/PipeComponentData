@@ -2,6 +2,7 @@ import { applyManualSectionToSegment } from './isoCatalogBinding.js';
 import { applySegmentProcessProperties, PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
 import { pushIsoHistory } from './isoRouteModel.js';
 import { isoLineNo, isoNodeName, isoPieceRating, planIsoDesignations, planIsoNodeName } from './isoDesignations.js';
+import { isoMaterialEdit, isoMaterialIdentity } from './isoMaterialLibrary.js';
 import { isoMaterialName } from './isoOverlayCategories.js';
 import { isoPieceGroup } from './isoPieceGroup.js';
 import { planIsoRigidEdit } from './isoRigidEdit.js';
@@ -49,7 +50,9 @@ export function isoTableFillDraft(doc, orderedRows, sourceId, kind, field) {
   const ids=orderedRows.slice(index+1).map(row=>row.seg).filter(seg=>seg && matches(seg) &&
     (!parent || seg.meta?.sourceComponentId!==parent) && (kind!=='section' || canEditIsoTableSection(seg))).map(seg=>seg.id);
   if (!ids.length) return null;
-  const targets=isoTableEditTargets(doc,ids).filter(seg=>(isoTableFieldValue(seg,field) ?? null)!==value);
+  const targets=isoTableEditTargets(doc,ids).filter(seg=>kind==='material'
+    ? !sameMaterial(seg,fillMaterial(seg,source))
+    : (isoTableFieldValue(seg,field) ?? null)!==value);
   return { kind,field,ids,values:{[field]:value},targets,fill:{sourceId,line,value,...(group?{group}: {})} };
 }
 
@@ -77,17 +80,30 @@ export function isoTableEffectiveWall(seg, values = {}) {
 
 const materialKeys=new Set(ISO_TABLE_MATERIAL_FIELDS.map(([key])=>key));
 
+const sameMaterial=(a,b)=>isoMaterialIdentity(a).every((value,i)=>value===isoMaterialIdentity(b)[i]);
+function fillMaterial(seg,source) {
+  const next=isoMaterialEdit(seg,source.material);
+  for (const key of ['materialNumber','materialCode']) {
+    delete next.meta[key];
+    if (source.meta?.[key]!=null) next.meta[key]=source.meta[key];
+  }
+  return next;
+}
+
 function planMaterialEdit(doc, targets, values, fill) {
   if (Object.keys(values).some(key=>!materialKeys.has(key))) return reject('Choose an editable material field.');
   if (fill?.group && targets.some(seg=>isoPieceGroup(seg)?.key!==fill.group.key)) {
     return reject('A shared source piece crosses this group. Edit its material directly.');
   }
   if (!Object.hasOwn(values,'material')) return {ok:true,unchanged:true,targets};
-  const material=String(values.material??'').trim()||null;
-  const changed=new Set(targets.filter(seg=>isoTableFieldValue(seg,'material')!==material).map(seg=>seg.id));
-  if(!changed.size)return {ok:true,unchanged:true,targets};
-  const segments=doc.segments.map(seg=>changed.has(seg.id)?
-    {...seg,material,meta:{...seg.meta,materialBasis:'user'}}:seg);
+  const source=fill && doc.segments.find(seg=>seg.id===fill.sourceId);
+  const changed=new Map();
+  for (const seg of targets) {
+    const next=source?fillMaterial(seg,source):isoMaterialEdit(seg,values.material);
+    if (!sameMaterial(seg,next)) changed.set(seg.id,next);
+  }
+  if (!changed.size) return {ok:true,unchanged:true,targets};
+  const segments=doc.segments.map(seg=>changed.get(seg.id)??seg);
   return {ok:true,targets,doc:{...pushIsoHistory(doc),segments}};
 }
 

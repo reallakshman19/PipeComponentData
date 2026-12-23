@@ -1,5 +1,8 @@
 import { editIsoCaseInputs, ISO_CASE_MODE, ISO_OPERATING_INPUTS } from '../../../src/iso3d/isoCaseInputs.js';
-import { resolveIsoScreeningSc } from '../../../src/iso3d/isoCaseAllowables.js';
+import { isoMaterialSnapshot, isoMaterialLoading } from './isoMaterialLoader.js';
+import { mergeIsoMaterialRegistry } from '../../../src/iso3d/isoMaterialLibrary.js';
+import { resolveSourceProperty, interpolateSourcePoints, materialSourceRecord } from '../../../src/iso3d/solvers/engine/props/engineeringData.js';
+import { resolveIsoScreeningSc, isoCaseAllowables } from '../../../src/iso3d/isoCaseAllowables.js';
 import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
@@ -44,7 +47,7 @@ export function renderIsoCaseInputViews(iso) {
     ${inputs.HYD?'<small>Earlier HYD profile values are retained in this project for reference.</small>':''}
     <label class="iso-case-check"><input type="checkbox" data-iso-operating-range ${inputs.operatingRange?'checked':''} ${dis}> Compare OPE2 − OPE1 (EXP12)</label>
     <details data-iso-case-detail="registry"><summary>Sc material registry · ${registry?.materials?.length??0} records</summary>
-      <p>Import sourced basic allowable curves. Assign the exact material in Process on each piece.</p>
+      <p>The built-in material library maps declared material numbers/names and source codes automatically. An imported project registry takes precedence for exact identities.</p>
       <label>Material registry JSON <input type="file" accept=".json,application/json" data-iso-case-registry ${dis}></label>
       ${registry?`<button type="button" class="iso-mini-btn" data-iso-clear-registry ${dis}>Clear registry</button>`:''}
       <output data-iso-registry-feedback role="alert"></output>
@@ -54,15 +57,34 @@ export function renderIsoCaseInputViews(iso) {
 
 export function renderIsoMemberAllowables(iso,seg,sec,display) {
   if (!isoUsesCaseInputs(iso.solverMode)) return '';
-  const registry=iso.doc.caseInputs?.registry, sc=resolveIsoScreeningSc(seg,registry,seg.meta?.tInstall ?? iso.solverConfig?.tInstall);
-  const mapped=sc.basis==='MAPPED'? `Mapped ${fmt(sc.value)} MPa · ${sc.grade} · ${sc.source.title} · ${sc.source.locator}` : sc.warning;
+  const data=isoMaterialSnapshot(iso), assignment=data.assignments[seg.id];
+  const registry=mergeIsoMaterialRegistry(iso.doc.caseInputs?.registry,data.registry);
+  const model=assignment?{...seg,material:assignment,meta:{...seg.meta,originalMaterial:seg.material,bundledMaterialId:assignment}}:
+    data.issues[seg.id]?{...seg,meta:{...seg.meta,bundledMaterialUnavailable:true}}:seg;
+  const sc=resolveIsoScreeningSc(model,registry,seg.meta?.tInstall ?? iso.solverConfig?.tInstall);
+  const sh1=isoCaseAllowables([model],registry,'OPE1')[seg.id].sh;
+  const profile=iso.doc.caseInputs?.OPE2;
+  const sh2=profile?.enabled?isoCaseAllowables([model],registry,'OPE2',profile)[seg.id].sh:null;
+  const mapped=sc.basis==='MAPPED'? `Mapped ${fmt(sc.value)} MPa · ${sc.grade} · ${sc.source.locator}` : sc.warning;
+  const sourceProperty=(name,t)=>resolveSourceProperty(registry,model.material,name,t,seg.thickness,{type:seg.type,odMm:seg.diameter});
+  const selectedRecord=materialSourceRecord(registry,model.material);
+  const properties=(t)=>{
+    const sy=sourceProperty('yieldStrength',t),uts=sourceProperty('ultimateStrength',t),e=sourceProperty('elasticModulus',t);
+    const alpha=interpolateSourcePoints(selectedRecord?.sourceExpansionCoefficientPerC,t);
+    return `E ${fmt(e?.value)} MPa · Sy ${fmt(sy?.value)} MPa · UTS ${fmt(uts?.value)} MPa · α ${Number.isFinite(alpha)?alpha.toExponential(4):'—'} /°C`;
+  };
+  const op2=profile?.memberOverrides?.[seg.id]?.tOperate??profile?.tOperate??seg.meta?.tOperate;
+  const libraryStatus=assignment? `Material match · ${selectedRecord?.grade??model.material} · code ${selectedRecord?.sourcePipingCode} · provisional edition` :
+    isoMaterialLoading(iso)?'Material library loading…':data.issues[seg.id]??'No built-in match.';
   const fields=[['coldAllowableMPa','Sc override (MPa)'],['hotAllowableMPa','Sh · OPE1 (MPa)'],['hot2AllowableMPa','Sh · OPE2 (MPa)']];
-  const rows=(registry?.materials??[]).filter(m=>m.properties?.basicAllowable);
+  const rows=(iso.doc.caseInputs?.registry?.materials??[]).filter(m=>m.properties?.basicAllowable);
   const selected=display('scMaterialId');
   const visible=` data-sec="pt" ${sec!=='pt'?'hidden':''}`;
-  return fields.map(([key,label])=>`<label${visible}>${label}<input type="number" step="any" data-proc="${key}" value="${esc(display(key))}"
-    ${key==='coldAllowableMPa'?`placeholder="${ISO_PROCESS_DEFAULTS.coldAllowableMPa}"`:''}>
-    <small>${esc(key==='coldAllowableMPa'?mapped:!display(key) && sc.value!=null?'Blank Sh assumes Sc.':'')}</small></label>`).join('')+
+  return `<p${visible} class="iso-muted" data-iso-material-match>${esc(libraryStatus)}
+       ${assignment?`<br>OPE1 · ${esc(properties(seg.meta?.tOperate))}${profile?.enabled?`<br>OPE2 · ${esc(properties(op2))}`:''}`:''}</p>`+
+    fields.map(([key,label])=>`<label${visible}>${label}<input type="number" step="any" data-proc="${key}" value="${esc(display(key))}"
+    ${key==='coldAllowableMPa'?`placeholder="${sc.basis==='PROJECT_DEFAULT'?ISO_PROCESS_DEFAULTS.coldAllowableMPa:fmt(sc.value)}"`:''}>
+    <small>${esc(key==='coldAllowableMPa'?mapped:display(key)?'':(key==='hotAllowableMPa'?sh1:sh2)?.basis==='MAPPED'?`Mapped ${fmt((key==='hotAllowableMPa'?sh1:sh2).value)} MPa · verify edition`:(key==='hotAllowableMPa'?sh1:sh2)?.basis==='SC_FALLBACK'?'Blank Sh assumes Sc (provisional).':'Unavailable / disabled.')}</small></label>`).join('')+
     `<label${visible}>Sc material source<select data-proc="scMaterialId"><option value="">Match exact material ID</option>
     ${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc([r.specification,r.grade,r.productForm,r.condition].join(' · '))}</option>`).join('')}</select></label>
     <label${visible}>Sc / Sh reference<input value="${esc(display('caseAllowableSource'))}" placeholder="${ISO_PROCESS_DEFAULTS.caseAllowableSource}" data-proc="caseAllowableSource" type="text">${!display('caseAllowableSource')||display('caseAllowableSource')===ISO_PROCESS_DEFAULTS.caseAllowableSource?'<small>Project default</small>':''}</label>`;

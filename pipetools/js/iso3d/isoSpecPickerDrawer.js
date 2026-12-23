@@ -17,6 +17,7 @@ import { openIsoCatalogGesture } from './isoGestureEditor.js';
 import { formatIsoFittingGeometry } from './isoCanvasGestureActions.js';
 import { ISO_INLINE_COMPONENTS } from '../../../src/iso3d/isoRouteEdits.js';
 import { bindIsoDesignationControls, renderIsoLineProperties, renderIsoNodeProperties } from './isoDesignationControls.js';
+import { bindIsoMaterialControls, renderIsoMaterialControls } from './isoMaterialControls.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -32,7 +33,7 @@ export function renderIsoSpecDrawerHtml(iso) {
   const draft = currentIsoPlacement(iso), context = isoCatalogContext(iso, seg), basis = context.valveFace?.valve ?? seg;
   if (context.type==='RIGID' && !draft) return `<div class="iso-spec-drawer">
     <div class="iso-drawer-head"><strong>${esc(seg.id)} · ${esc(seg.meta?.customRigidName || 'Rigid')}</strong><button type="button" class="iso-mini-btn" data-iso-close-drawer aria-label="Close properties">✕</button></div>
-    ${renderIsoMemberInputBasis(seg)}${renderIsoLineProperties(iso,seg)}
+    ${renderIsoMemberInputBasis(seg)}${renderIsoLineProperties(iso,seg)}${renderIsoMaterialControls(iso,seg)}
     <button type="button" class="iso-mini-btn" data-iso-edit-in-table="section" ${iso.editMode?'':'disabled'}>Edit rigid in table</button>
   </div>`;
   const m = basis.meta ?? {};
@@ -94,6 +95,7 @@ export function renderIsoSpecDrawerHtml(iso) {
 
     <div class="iso-catalog-picker" aria-label="PipeSpec catalogue">
       ${renderIsoCatalogFilters(rows,iso.catalog.filters)}
+      ${draft?'':renderIsoMaterialControls(iso,seg)}
       <div class="iso-match-count">${loading ? `Loading ${esc(expectedFamily)}…` : `${filtered.length} matches`}</div>
       <div class="iso-spec-rows">
         ${previewRows.slice(0,4).map(renderRow).join('')}
@@ -112,6 +114,7 @@ export function mountAndBindIsoSpecDrawer(host, state, getSeg, onMutateDoc, rere
   if (!host) return;
   bindIsoDesignationControls(host,state,seg,onMutateDoc,rerender);
   if (!seg) return;
+  bindIsoMaterialControls(host,state,seg,onMutateDoc,rerender);
   const sectionInputs=['od','wt','sch'];
   for (const key of sectionInputs) host.querySelector(`[data-iso-spec-${key}]`)?.addEventListener('input',()=>{
     const current=state.iso3d;
