@@ -9,7 +9,8 @@ const read = id => fromIsoUxmlXml(readFileSync(join(process.argv[2], id+'-on.uxm
 for (const [id, expected] of [[11,49],[20,57],[29,346]]) {
   const doc = read(id);
   const {graph, anchors} = doc.sourceMap;
-  assert.ok(doc.importWarnings.some(w=>w.startsWith("CII node IDs at multiple locations")));
+  const explicit=graph.anchors.some(a=>a.meta?.ciiStationId);
+  assert.equal(doc.importWarnings.some(w=>w.startsWith("CII node IDs at multiple locations")),!explicit);
   const components = new Map(graph.components.map(c=>[c.id,c]));
   const nodes = new Map(doc.nodes.map(n=>[n.id,n]));
   const owners = new Set();

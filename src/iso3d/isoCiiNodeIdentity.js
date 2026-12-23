@@ -26,3 +26,11 @@ export function warnCiiLocations(doc, buckets) {
     'CII node IDs at multiple locations were kept separate. Verify connectivity before analysis: ' +
     [...repeated].join(', '));
 }
+
+// Explicit endpoint identity takes precedence over the legacy span direction.
+// In particular, reducers are large end first and taps sit off the header axis.
+export function stationId(anchor, components) {
+  if (components.get(anchor?.componentId)?.rawAttributes?.SOURCE !== 'cii-to-uxml') return null;
+  const id = anchor.meta?.ciiStationId;
+  return typeof id === 'string' && /^(?:tap:)?[1-9]\d*$/.test(id) ? id : null;
+}

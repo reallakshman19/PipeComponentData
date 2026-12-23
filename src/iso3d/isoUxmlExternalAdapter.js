@@ -1,5 +1,5 @@
 /** Reconstructs connected 3D Iso docs from external piping-adapter/v1 (CEG) UXML topologies. */
-import { ciiKey, ciiNodeId, warnCiiLocations } from './isoCiiNodeIdentity.js';
+import { stationId, ciiKey, ciiNodeId, warnCiiLocations } from './isoCiiNodeIdentity.js';
 import { importIsoSourceSupports } from './isoSourceSupportHost.js';
 import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
@@ -31,7 +31,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     if (!pt) return null;
     const editorId=compById.get(a.componentId)?.rawAttributes?.SOURCE==='pipetools-iso3d'?a.meta?.isoEditorNodeId:null;
     const sourceId=sourceNodeIds?.get(anchorId);
-    const cii = !editorId && !sourceId && ciiNodeId(compById.get(a.componentId), a.role);
+    const cii = !editorId && !sourceId && (stationId(a,compById) ?? ciiNodeId(compById.get(a.componentId), a.role));
     const key=cii ? ciiKey(cii, ptKey(pt)) : sourceId?'source:'+sourceId:editorId?'editor:'+editorId+':'+ptKey(pt):ptKey(pt);
     let node = coordBuckets.get(key);
     if (!node) {
@@ -96,7 +96,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const ciiRigid = interpretCiiRigidSegment(g,c,s,dist3([a.x,a.y,a.z],[b.x,b.y,b.z]),baseMeta);
     pushSeg(startNodeId, endNodeId, ciiRigid?.type ?? type, od, wall, material,
       ciiRigid ? { ...baseMeta,...ciiRigid.meta } : baseMeta);
-    if (type === 'OLET') {
+    if (type === 'OLET' && !stationId(anchorById.get(s.startAnchorId),compById)) {
       pendingOlets.push({ oletStartNodeId: startNodeId, c, od, wall, material, meta: baseMeta });
     }
   }
