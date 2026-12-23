@@ -116,7 +116,7 @@ test('the drawing default pipe rating persists and leaves the model and solver i
   const state = { iso3d:iso };
   let change;
   const select = { addEventListener:(_,listener) => { change=listener; },focus() {} };
-  bindIsoGestureSettings({ querySelector:key=>key==='[data-iso-default-pipe-class]'?select:null },state,()=>{});
+  bindIsoGestureSettings({ querySelector:key=>key==='[data-iso-default-pipe-class]'?select:null, querySelectorAll:()=>[] },state,()=>{});
   change({ target:{ value:'600' } });
   assert.equal(state.iso3d.doc,iso.doc);
   assert.equal(state.iso3d.solverConfig,iso.solverConfig);

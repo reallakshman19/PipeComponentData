@@ -34,7 +34,7 @@ function operatingProfile(doc) {
   } catch(error) { return {reason:error.message}; }
 }
 export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows,{ contactHistory = false } = {}) {
-  const {segments}=geometry, registry=doc.caseInputs?.registry;
+  const {segments}=geometry, registry=settings.engineeringData??doc.caseInputs?.registry;
   const baseSettings = { ...settings, engineeringData: registry, caseResultSharing: false };
   const cases=[], ranges=[], definitions={};
   function add(id,category,options={}) {

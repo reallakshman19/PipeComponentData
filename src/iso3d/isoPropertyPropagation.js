@@ -1,5 +1,6 @@
 /** Automatic downstream property & wall-thickness propagation across connected 3D iso routes. */
 
+import { isoMaterialEdit } from './isoMaterialLibrary.js';
 import { pushIsoHistory } from './isoRouteModel.js';
 
 const PROCESS_KEYS = Object.freeze([
@@ -14,7 +15,7 @@ const PROCESS_KEYS = Object.freeze([
 ]);
 
 function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers = false) {
-  const next = structuredClone(seg);
+  let next = structuredClone(seg);
   next.meta = { ...(next.meta ?? {}) };
   if (sectionPatch.odMm != null) {
     next.diameter = sectionPatch.odMm;
@@ -37,6 +38,8 @@ function applySectionToSegment(seg, sectionPatch, preserveCatalogIfTypeDiffers =
   if (sectionPatch.material != null) {
     next.material = sectionPatch.material;
     next.meta.materialBasis = sectionPatch.catalogRowId ? 'catalogue' : 'user';
+    if (sectionPatch.material!==seg.material) next=isoMaterialEdit(next,sectionPatch.material);
+    if (sectionPatch.catalogRowId) next.meta.materialBasis='catalogue';
   }
   if (sectionPatch.catalogRowId !== undefined) {
     if (!preserveCatalogIfTypeDiffers || next.type === sectionPatch.sourceType) {
@@ -68,11 +71,11 @@ function applyProcessToSegment(seg, processPatch) {
     }
   }
   if (Object.hasOwn(processPatch,'allowableMPa') && processPatch.allowableMPa !== seg.meta?.allowableMPa) next.meta.allowableBasis = 'user';
-  if (processPatch.scMaterialId) next.meta.scMaterialBasis = processPatch.scMaterialBasis;
-  if (processPatch.material && processPatch.material !== seg.material) next.meta.materialBasis = 'user';
-  if (Object.hasOwn(processPatch, 'material') && processPatch.material) {
-    next.material = processPatch.material;
+  if (processPatch.scMaterialId) {
+    next.meta.scMaterialBasis = Object.hasOwn(processPatch,'material')
+      ? isoMaterialEdit(next,processPatch.material).material : processPatch.scMaterialBasis;
   }
+  if (Object.hasOwn(processPatch, 'material')) return isoMaterialEdit(next,processPatch.material);
   return next;
 }
 

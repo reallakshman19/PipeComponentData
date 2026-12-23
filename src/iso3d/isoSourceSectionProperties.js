@@ -1,3 +1,5 @@
+import { isoMaterialIdentity } from './isoMaterialLibrary.js';
+
 // Preserve an imported straight pipe's physical identity when its manual section is edited.
 const sectionKeys = ['schedule','catalogRowId','od_mm','wall_mm','pipe','sectionBasis','sectionUnavailable','massKgPerM'];
 const sectionMeta = ({meta}) => Object.fromEntries(sectionKeys.map(key=>[key,meta?.[key]]));
@@ -6,23 +8,28 @@ const equal = (a,b) => JSON.stringify(a)===JSON.stringify(b);
 
 export function materialChanged(before,after) {
   return after?.meta?.materialBasis==='user' &&
-    ((before.material??null)!==(after.material??null) || before.meta?.materialBasis!=='user');
+    (!equal(isoMaterialIdentity(before),isoMaterialIdentity(after)) || before.meta?.materialBasis!=='user');
 }
 
 export function withoutUserMaterial(seg) {
   const {material,...rest}=seg;
   const meta={...rest.meta};
-  delete meta.materialBasis;
+  for (const key of ['materialBasis','rawMaterial','materialNumber','materialCode']) delete meta[key];
   return {...rest,meta};
 }
 
-export function writeUserMaterial(component,material) {
+export function writeUserMaterial(component,material,number,code) {
   const derived=component.derived??={};
   const raw=component.rawAttributes??={};
   const attrs=derived.engineeringAttributes??={};
   const ports=Object.values(derived.pipeToolsTeePortProperties??{});
   for(const record of [raw,attrs,...ports.map(port=>port.rawAttributes??={})]){
     record['PIPETOOLS-MATERIAL-BASIS']='user';
+    for (const key of ['MATERIAL-NAME','materialName','MATERIAL-NO','MAT-NO','materialNumber','MATERIAL-CODE','APPLICABLE-PIPING-CODE','materialCode']) delete record[key];
+    if (number!=null) record['MATERIAL-NUMBER']=number;
+    else delete record['MATERIAL-NUMBER'];
+    if (code!=null) record['PIPING-CODE']=code;
+    else delete record['PIPING-CODE'];
     if(material){
       record.MATERIAL=material;
       record['PIPETOOLS-MATERIAL-NAME']=material;
@@ -31,7 +38,10 @@ export function writeUserMaterial(component,material) {
       delete record['PIPETOOLS-MATERIAL-NAME'];
     }
   }
-  if(Object.hasOwn(component,'material'))component.material=material;
+  if (Object.hasOwn(component,'material')) component.material=material;
+  if (Object.hasOwn(component,'materialName')) component.materialName=material;
+  if (Object.hasOwn(component,'materialNumber')) component.materialNumber=number;
+  if (Object.hasOwn(component,'materialCode')) component.materialCode=code;
 }
 
 export function canReconcileManualSection(before, after) {

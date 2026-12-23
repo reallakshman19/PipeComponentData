@@ -96,12 +96,12 @@ export function bindIsoDesktopActions(canvasHost, getCtx, handlers) {
 /** Desktop keyboard shortcuts scoped safely when focus is inside canvasHost. */
 export function bindIsoKeyboardShortcuts(canvasHost, getIso, onMutate, clearSelectionOrDrawer, onToggleEditMode, onDelete) {
   canvasHost.addEventListener('keydown', (e) => {
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) || e.target?.isContentEditable) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) || e.target?.isContentEditable || e.defaultPrevented || e.isComposing || e.altKey) return;
     const iso = getIso();
     if (!iso) return;
     const mod = e.ctrlKey || e.metaKey;
     const reqEdit = (act) => { const g = assertIsoEditMode(iso, act); return g.ok || (onMutate(iso.doc, null), false); };
-    if (!mod && e.key.toLowerCase() === 'e' && onToggleEditMode) {
+    if (!mod && !e.shiftKey && e.key.toLowerCase() === 'e' && onToggleEditMode) {
       e.preventDefault();
       onToggleEditMode();
     } else if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
@@ -110,7 +110,7 @@ export function bindIsoKeyboardShortcuts(canvasHost, getIso, onMutate, clearSele
     } else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
       e.preventDefault();
       if (reqEdit('redo')) onMutate(redoIsoDoc(iso.doc), null);
-    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+    } else if (!mod && !e.shiftKey && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
       if (!e.repeat && iso.editMode) onDelete?.();
     } else if (e.key === 'Escape') {
