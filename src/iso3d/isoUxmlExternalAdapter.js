@@ -1,5 +1,5 @@
 /** Reconstructs connected 3D Iso docs from external piping-adapter/v1 (CEG) UXML topologies. */
-import { ciiKey, ciiNodeId } from './isoCiiNodeIdentity.js';
+import { ciiKey, ciiNodeId, warnCiiLocations } from './isoCiiNodeIdentity.js';
 import { importIsoSourceSupports } from './isoSourceSupportHost.js';
 import { captureIsoSourceMap } from './isoSourceMap.js';
 import { fitIsoElbowAtNode } from './isoFittingFitters.js';
@@ -112,6 +112,7 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     history: { past: [], future: [] },
   };
 
+  warnCiiLocations(doc, coordBuckets);
   for (const ol of pendingOlets) {
     const startN = doc.nodes.find((n) => n.id === ol.oletStartNodeId);
     if (!startN) continue;

@@ -13,3 +13,16 @@ export function ciiKey(id, pointKey) {
   // Some exports reuse a number at a remote position. Keep both locations.
   return 'cii:' + id + ':' + pointKey;
 }
+
+export function warnCiiLocations(doc, buckets) {
+  const seen = new Set(), repeated = new Set();
+  for (const [key, node] of buckets) {
+    if (!key.startsWith('cii:')) continue;
+    const id = node.meta.sourceNodeId;
+    if (seen.has(id)) repeated.add(id);
+    seen.add(id);
+  }
+  if (repeated.size) (doc.importWarnings ??= []).push(
+    'CII node IDs at multiple locations were kept separate. Verify connectivity before analysis: ' +
+    [...repeated].join(', '));
+}
