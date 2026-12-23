@@ -1,5 +1,5 @@
 import { autoConnectIsoNodes } from '../../../src/iso3d/isoTopology.js';
-import { ISO_ELBOW_REPAIR_TOLERANCE_MM,planIsoSourceElbowRepairs } from '../../../src/iso3d/isoSourceElbowRepair.js';
+import { ISO_REVIEW_TOLERANCE_MM,planIsoSourceElbowRepairs } from '../../../src/iso3d/isoSourceElbowRepair.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -10,7 +10,7 @@ export function renderIsoTopologyAudit(iso,topo) {
   const {doc,editMode} = iso;
   const preview=iso.topologyPreview?.doc===doc?iso.topologyPreview:null;
   const fields = [...(doc.sourceMap?['elbows']:[]),'ends'];
-  const values={elbows:ISO_ELBOW_REPAIR_TOLERANCE_MM,...doc.topologyTolerances,...preview?.values};
+  const values={elbows:ISO_REVIEW_TOLERANCE_MM,...doc.topologyTolerances,...preview?.values};
   return `<div class="iso-edit-sec" data-iso-topology-audit><div class="iso-head-actions"><strong>Topology Audit</strong>
     <button type="button" class="iso-mini-btn" data-iso-bulk-open="topology">Preview bulk fixes</button></div>
     ${topo.issues.length ? `<div class="iso-warn-box">${topo.issues.map(i=>`<div>• [${esc(i.code)}] ${esc(i.message)}

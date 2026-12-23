@@ -154,11 +154,11 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
     const ep2Pt = readPt(anchorById.get(roleMap.get('EP2'))?.point, scale);
     if (!cpPt || !ep1Pt || !ep2Pt) continue;
     const cpId=roleMap.get('CP'), cpAnchor=anchorById.get(cpId), editorId=elb.rawAttributes?.SOURCE==='pipetools-iso3d'?cpAnchor?.meta?.isoEditorNodeId:null;
-    const bendId = !editorId && ciiNodeId(elb, 'CP');
+    const bendId = !editorId && (stationId(cpAnchor,compById) ?? ciiNodeId(elb, 'CP'));
     const generatedNode=bendId ? coordBuckets.get(ciiKey(bendId, ptKey(cpPt))) : editorId?coordBuckets.get('editor:'+editorId+':'+ptKey(cpPt)):null;
     const cpNode=generatedNode?doc.nodes.find(n=>n.id===generatedNode.id):bendId ? null : doc.nodes.find((n)=>dist3([n.x,n.y,n.z],cpPt)<=1.5);
     const c2e = dist3(cpPt, ep1Pt);
-    if (bendId && !cpNode) (doc.importWarnings ??= []).push(elb.id + ': CII bend node unavailable. Source corner retained.');
+    if (bendId && !cpNode) (doc.importWarnings ??= []).push(elb.id + ': Source bend node unavailable. Source corner retained.');
     if (!cpNode || !(c2e > 1)) continue;
     const adj = doc.segments.find((s) => s.startNodeId === cpNode.id || s.endNodeId === cpNode.id);
     const eraw = elb.rawAttributes ?? {};

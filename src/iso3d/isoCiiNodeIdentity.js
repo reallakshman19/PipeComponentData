@@ -30,7 +30,10 @@ export function warnCiiLocations(doc, buckets) {
 // Explicit endpoint identity takes precedence over the legacy span direction.
 // In particular, reducers are large end first and taps sit off the header axis.
 export function stationId(anchor, components) {
-  if (components.get(anchor?.componentId)?.rawAttributes?.SOURCE !== 'cii-to-uxml') return null;
+  const source = components.get(anchor?.componentId)?.rawAttributes?.SOURCE;
+  const key = anchor?.meta?.psiStationId;
+  if (source === 'xml-to-uxml' && typeof key === 'string' && key) return 'psi:' + key;
+  if (source !== 'cii-to-uxml') return null;
   const id = anchor.meta?.ciiStationId;
   return typeof id === 'string' && /^(?:tap:)?[1-9]\d*$/.test(id) ? id : null;
 }
