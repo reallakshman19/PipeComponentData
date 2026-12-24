@@ -1,3 +1,4 @@
+import { environmentalTransferReceipt } from "./isoEnvironmentalCases.js";
 import { projectIsoSolveResult } from './isoResultProjection.js';
 
 const finiteVector = value=>Array.isArray(value)&&value.length===6&&value.every(Number.isFinite);
@@ -31,8 +32,12 @@ function projectCase(out,definition,cases,ranges,baseSupportIds) {
   const reason=definition.reason??(!raw?.members||!nodes||!Object.keys(nodes).length
     ? raw?.warnings?.join(' ') || (isRange?'Both endpoint states must solve with matching node and member DOFs.':'This case has no calculated frame.') : null);
   const base={caseId:id,category,from,to,allowables,reason};
-  if (reason) return {...base,ok:false,status:'UNAVAILABLE',warnings:[reason],
-    ...(raw?.contactFailure ? {contactFailure:raw.contactFailure} : {})};
+  if (reason) {
+    const unavailable={...base,ok:false,status:'UNAVAILABLE',warnings:[reason],
+      ...(raw?.contactFailure ? {contactFailure:raw.contactFailure} : {})};
+    const transfer=environmentalTransferReceipt(definition,raw,cases.OPE1,unavailable);
+    return {...unavailable,...(transfer?{environmentalTransfer:transfer}:{})};
+  }
   const coldContact=isRange?contactModes(cold):null, hotContact=isRange?contactModes(hot):null;
   const supportChanges=isRange?[...new Set([...Object.keys(coldContact),...Object.keys(hotContact)])]
     .filter(key=>coldContact[key]!==hotContact[key]):[];
@@ -49,11 +54,17 @@ function projectCase(out,definition,cases,ranges,baseSupportIds) {
   const result=projectIsoSolveResult({...out,status,warnings:[...warnings]},{
     frame:{...hot,nodeResults:nodes},members:raw.members,allowables,supportIds,
   });
-  return {...result,...base,supportChanges,...(history ? { contactBasis: 'Sustained-to-operating contact history' } : {}),
+  const projected={...result,...base,supportChanges,...(history ? { contactBasis: 'Sustained-to-operating contact history' } : {}),
     ...(isRange?{endpointContacts:{from:coldContact,to:hotContact},
       endpointReactions:Object.fromEntries([...supportIds].filter(node=>nodes[node]).map(node=>[node,{
         from:cold.nodeResults[node].reaction,to:hot.nodeResults[node].reaction,
       }]))}:{})};
+  const transfer=environmentalTransferReceipt(definition,raw,cases.OPE1,projected);
+  if(!transfer)return projected;
+  // Mechanical reactions remain exact. Do not expose an ordinary operating
+  // allowable ratio as an environmental piping-code design assessment.
+  const elementStresses=Object.fromEntries(Object.entries(projected.elementStresses??{}).map(([id,stress])=>[id,{...stress,ratio:null,peakRatioMemberId:null,...(stress.caseStress?{caseStress:{...stress.caseStress,ratio:null,allowableMPa:null,status:'NOT_EVALUATED'}}:{}),...(stress.governingUtilization?{governingUtilization:null}:{})}]));
+  return {...projected,elementStresses,maxRatio:null,environmentalStressAssessment:'NOT_EVALUATED',environmentalTransfer:transfer};
 }
 
 function projectHistorySteps(out) {

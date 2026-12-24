@@ -1,3 +1,4 @@
+import { readIsoEnvironmentalProfiles } from "./isoEnvironmentalCases.js";
 import { pushIsoHistory } from './isoRouteModel.js';
 import { validateEngineeringData } from './solvers/engine/props/engineeringData.js';
 
@@ -75,6 +76,7 @@ export function editIsoCaseInputs(doc,id,input) {
       value=input;
     } else if (id==='operatingRange') value=input===true;
     else if (id==='OPE2') value=readIsoCaseProfile(input,doc.nodes,doc.segments);
+    else if (id==='environmental') value=readIsoEnvironmentalProfiles(input);
     else throw Error('Choose a supported case profile.');
   } catch (error) { return {ok:false,error:error.message}; }
   if (JSON.stringify(doc.caseInputs?.[id]??null)===JSON.stringify(value)) return {ok:true,doc};

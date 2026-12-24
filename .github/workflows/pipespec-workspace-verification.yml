@@ -64,6 +64,12 @@ jobs:
         env:
           PIPESPEC_SITE_ROOT: '_site'
         run: node tests/pipespec-iso3d-slider-overlay-browser.mjs
+      - name: Qualify named concurrent environmental source in exact packaged browser
+        if: ${{ !cancelled() && steps.pages_build.outcome == 'success' && steps.chromium_install.outcome == 'success' }}
+        env:
+          PIPESPEC_SITE_ROOT: '_site'
+          PIPESPEC_ENV_TEST_DIR: 'D:\pipespec-environmental'
+        run: node tests/pipespec-iso-environmental-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -71,3 +77,8 @@ jobs:
           path: |
             D:/pipespec-workspace/*.png
             D:/pipespec-workspace/*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pcd-iso-environmental-source-evidence
+          path: D:/pipespec-environmental

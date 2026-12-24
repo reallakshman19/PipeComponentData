@@ -1,3 +1,4 @@
+import { readIsoEnvironmentalProfiles, isoEnvironmentalCaseSettings } from "./isoEnvironmentalCases.js";
 import { isoCaseAllowables } from './isoCaseAllowables.js';
 import { readIsoCaseProfile } from './isoCaseInputs.js';
 import { isoHistoryCaseFrames } from './isoContactCases.js';
@@ -38,9 +39,9 @@ export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows,{ con
   const baseSettings = { ...settings, engineeringData: registry, caseResultSharing: false };
   const cases=[], ranges=[], definitions={};
   function add(id,category,options={}) {
-    const {reason=null,settings={},from,to,profile}=options;
+    const {reason=null,settings={},from,to,profile,environmental}=options;
     const allowables=isoCaseAllowables(segments,registry,id,profile);
-    definitions[id]={id,category,reason,allowables,...(from?{from,to}:{})};
+    definitions[id]={id,category,reason,allowables,...(from?{from,to}:{}),...(environmental?{environmental}:{})};
     if (reason) return;
     const definition={id,category,settings:category==='SUSTAINED'?{...settings,caseThermalFactor:0}:settings,
       memberAllowablesMPa:Object.fromEntries(Object.entries(allowables).map(([member,basis])=>[member,basis.value]))};
@@ -65,6 +66,15 @@ export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows,{ con
   if (operating.profile) add('EXP2','DISPLACEMENT_RANGE',{reason:op2Issue,from:sus2,to:'OPE2',profile:operating.profile});
   if (doc.caseInputs?.operatingRange) add('EXP12','DISPLACEMENT_RANGE',{reason:op1Issue??op2Issue,from:'OPE1',to:'OPE2',profile:operating.profile});
   add('HYD','SUSTAINED',{settings:{fluidDensityOverrideKgM3:1000}});
+  if(doc.caseInputs?.environmental!=null){
+    try{
+      const env=readIsoEnvironmentalProfiles(doc.caseInputs.environmental);
+      for(const profile of env.cases){
+        try{const {settings,physics}=isoEnvironmentalCaseSettings(profile,geometry,baseSettings,{contactHistory,op1Issue});add(profile.id,'OPERATING',{settings,environmental:{profile,physics}});}
+        catch(error){add(profile.id,'OPERATING',{reason:error.message,environmental:{profile,physics:null}});}
+      }
+    }catch(error){add('ENV_INPUT_HOLD','OPERATING',{reason:'Environmental input HOLD: '+error.message});}
+  }
   const history = contactHistory && baseSettings.contacts?.length
     ? isoHistoryCaseFrames(engine,geometry,baseSettings,componentRows,cases,sus2) : null;
   const out=engine.runSolver('piping-load-cases',{geometry,cases,ranges,baseSettings},
