@@ -58,7 +58,7 @@ export function renderIso3dStrip(host, state, actions) {
     const base=patch.schema && patch.doc
       ? restoreIso3dSession({...patch,schema:doc.schema,editMode:iso.editMode},iso)
       : {...iso,...patch,doc};
-    state.iso3d=saveIsoProjectBaseline({...base,processDraft:null,tableEditDraft:null,caseProfileDraft:null,sourceRestDraft:null,bulkFixDraft:null,
+    state.iso3d=saveIsoProjectBaseline({...base,processDraft:null,tableEditDraft:null,caseProfileDraft:null,environmentalCaseDraft:null,sourceRestDraft:null,bulkFixDraft:null,
       job:{status:'IDLE',requestId:0,solverId:null,result:null,error:null}});
     commitIsoDoc(state,doc,msg,actions);
     return true;
@@ -88,6 +88,7 @@ function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false,
     bubbleHandleHidden:iso.activeDrawer==='support' && Boolean(nextDoc.selectedNodeId),
     reroutePreview: null,
     caseProfileDraft:null,
+    environmentalCaseDraft:null,
     ...(addedComponent && !iso.activeDrawer && !iso.sidePanelHidden ? { lastDrawerTab:'spec' } : {}),
     ...(keepRouting ? { toolMode:'DRAW',drawToolArmed:true,drawType:'PIPE',extendNodeId:nextDoc.activeNodeId } : {}),
   };
@@ -189,7 +190,7 @@ export function renderIso3dMain(state, actions) {
   const matches = drawerHost.querySelector('[data-iso-catalog-more]');
   if (matches && matches.dataset.isoCatalogMore===openedMatches) matches.open = true;
   for (const detail of drawerHost.querySelectorAll('[data-iso-case-detail],[data-iso-stress-list]')) detail.open=openDetails.has(detail.dataset.isoCaseDetail??'legacy-stress') ||
-    Boolean(iso.caseProfileDraft && !prevDrawerMarkup && ['case-inputs','OPE2'].includes(detail.dataset.isoCaseDetail));
+    Boolean(!prevDrawerMarkup && (iso.caseProfileDraft && ['case-inputs','OPE2'].includes(detail.dataset.isoCaseDetail) || iso.environmentalCaseDraft && ['case-inputs','environmental'].includes(detail.dataset.isoCaseDetail)));
 
   bindIsoStageControls(host, state, rerender, () => actions.updateIso3dSession?.());
   if (drawer === 'spec') mountAndBindIsoSpecDrawer(host, state, () => isoCatalogTarget(state.iso3d), onMutate, rerender);

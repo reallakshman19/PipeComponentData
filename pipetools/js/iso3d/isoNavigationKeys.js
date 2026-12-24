@@ -13,7 +13,7 @@ export function nextIsoKeyboardNode(doc,key) {
   return nodes[Math.max(0,Math.min(nodes.length-1,i<0?0:i+(key==='PageUp'?-1:1)))];
 }
 const drafts=['processDraft','designationDraft','supportInputDraft','supportGapDraft','sectionDraft','gestureDraft',
-  'placementDraft','tableEditDraft','caseProfileDraft','sourceRestDraft','bulkFixDraft'];
+  'placementDraft','tableEditDraft','caseProfileDraft','environmentalCaseDraft','sourceRestDraft','bulkFixDraft'];
 export function cancelIsoKeyboardAction(iso) {
   const hasOperation=drafts.some(key=>iso[key]) || iso.editMode && (iso.toolMode!=='PICK' ||
     iso.drawToolArmed || iso.dragPreview || iso.gestureContext || iso.endpointPicker) ||

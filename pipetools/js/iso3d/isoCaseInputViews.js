@@ -1,3 +1,4 @@
+import { renderIsoEnvironmentalCaseViews, bindIsoEnvironmentalCaseViews } from "./isoEnvironmentalCaseViews.js";
 import { editIsoCaseInputs, ISO_CASE_MODE, ISO_OPERATING_INPUTS } from '../../../src/iso3d/isoCaseInputs.js';
 import { isoMaterialSnapshot, isoMaterialLoading } from './isoMaterialLoader.js';
 import { mergeIsoMaterialRegistry } from '../../../src/iso3d/isoMaterialLibrary.js';
@@ -43,6 +44,7 @@ export function renderIsoCaseInputViews(iso) {
   return `<details class="iso-case-inputs" data-iso-case-detail="case-inputs">
     <summary>Case inputs</summary><p>OPE1 uses Process inputs on each piece. SUS uses the matching mechanical loads.</p>
     ${form('OPE2',ISO_OPERATING_INPUTS,'Blank fields inherit OPE1. Enter a value, including zero, to override the route.')}
+    ${renderIsoEnvironmentalCaseViews(iso)}
     <p><strong>HYD</strong> · SUS with a fixed fluid density of 1,000 kg/m³.</p>
     ${inputs.HYD?'<small>Earlier HYD profile values are retained in this project for reference.</small>':''}
     <label class="iso-case-check"><input type="checkbox" data-iso-operating-range ${inputs.operatingRange?'checked':''} ${dis}> Compare OPE2 − OPE1 (EXP12)</label>
@@ -104,8 +106,9 @@ export function bindIsoCaseControls(host,state,onMutate,rerender) {
     const result=edit.ok?editIsoCaseInputs(iso.doc,id,raw):edit;
     if (!result.ok) { if(feedback) feedback.textContent=result.error; return; }
     if (id==='OPE2') state.iso3d={...iso,caseProfileDraft:null};
+    if (id==='environmental') state.iso3d={...iso,environmentalCaseDraft:null};
     if (result.doc!==iso.doc) onMutate(result.doc,`Updated ${id==='registry'?'Sc material registry':id} inputs`);
-    else if (id==='OPE2') rerender();
+    else if (id==='OPE2'||id==='environmental') rerender();
   };
   for (const form of host.querySelectorAll('[data-iso-case-profile]')) {
     const remember=()=>{
@@ -126,6 +129,7 @@ export function bindIsoCaseControls(host,state,onMutate,rerender) {
       } catch(error) { feedback.textContent=error.message; }
     };
   }
+  bindIsoEnvironmentalCaseViews(host,state,rerender,apply);
   const operatingRange=host.querySelector('[data-iso-operating-range]');
   if (operatingRange) operatingRange.onchange=()=>apply('operatingRange',operatingRange.checked);
   const report=host.querySelector('[data-iso-registry-feedback]');

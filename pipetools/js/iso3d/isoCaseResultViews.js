@@ -57,11 +57,13 @@ export function renderIsoCaseResultTables(iso,res,fresh) {
     return table('case-'+kind.key,delta+kind.label,loadHdr,reactionRows)+
       table('case-endpoints-'+kind.key,'Endpoint '+kind.label,['Node','Case',...loadHdr.slice(1)],endpointRows);
   }).join('');
-  return `${fallbacks?`<div class="iso-banner is-warn" role="status">Sh assumed equal to Sc on ${fallbacks} piece(s). Enter hot allowable in Process.</div>`:''}
+  const transfer=res.environmentalTransfer;
+  const environmentalNotice=transfer?`<div class="iso-banner is-warn" role="status">Environmental static support-action transfer: ${esc(transfer.status)} · absolute OPE1 plus named environmental action. Project-input only; environmental piping-code utilization not evaluated. ${esc(transfer.reasons?.join(' · ')??'')}</div>`:'';
+  return `${environmentalNotice}${fallbacks?`<div class="iso-banner is-warn" role="status">Sh assumed equal to Sc on ${fallbacks} piece(s). Enter hot allowable in Process.</div>`:''}
     ${res.caseId==='HYD'?'<p>SUS load basis · fluid density 1,000 kg/m³</p>':''}
     ${table('case-disp',delta+'Displacements',['Node / station','X (mm)','Y (mm)','Z (mm)','Magnitude (mm)','Rx (rad)','Ry (rad)','Rz (rad)'],dispRows)}
     ${supportTables}
-    ${renderStressRows(iso,res,fresh)}`;
+    ${transfer?'':renderStressRows(iso,res,fresh)}`;
 }
 
 export function renderLegacyIsoResultTables(iso,res,fresh) {
