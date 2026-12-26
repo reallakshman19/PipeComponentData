@@ -13,3 +13,5 @@
 *.dxf text eol=lf
 *.zip binary
 *.png binary
+# Exact generated cross-tool source witnesses, not text-normalized.
+tests/fixtures/iso-structural-import/*.uxml -text -diff

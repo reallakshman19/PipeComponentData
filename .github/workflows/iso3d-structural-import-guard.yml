@@ -1,0 +1,31 @@
+name: Iso3D structural UXML admission
+on:
+  pull_request:
+    paths:
+      - 'src/iso3d/**'
+      - 'pipetools/js/iso3d/**'
+      - 'tests/iso3d-structural-import-guard*'
+      - 'tests/fixtures/iso-structural-import*'
+      - '.github/workflows/iso3d-structural-import-guard.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-and-desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - run: node --test tests/iso3d-structural-import-guard.test.mjs gates/iso3d-source-node-topology.gate.test.js gates/iso3d-source-rigid.gate.test.js tests/pipetools-iso3d-uxml-roundtrip.test.mjs
+      - run: npm run pages:build
+      - run: npm install --no-save --package-lock=false playwright@1.62.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/iso3d-structural-import-guard-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso3d-structural-admission-desktop
+          path: guard-browser-evidence/

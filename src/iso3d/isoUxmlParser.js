@@ -1,6 +1,7 @@
 /** Fail-closed UXML parser & topology reconciler restoring 3D Iso sketch docs. */
 
 import { readIsoAxes } from './isoUxmlAxes.js';
+import { assertIsoPipingImportGraph, mapExactIsoSegmentType } from './isoUxmlDomain.js';
 import { buildSourceNodeUxmlDoc,hasSourceNodeTopology } from './isoSourceNodeTopology.js';
 import { buildExternalUxmlDoc } from './isoUxmlExternalAdapter.js';
 import { restoreIsoCornerReviews } from './isoCornerReviewExchange.js';
@@ -88,6 +89,7 @@ function readPt(pt, scale) {
 /** Restore a 3D Iso sketch document from UXML XML text (round-trip & generic AdapterGraph). */
 export function fromIsoUxmlXml(xmlText) {
   const g = parseIsoUxmlGraph(xmlText);
+  assertIsoPipingImportGraph(g);
   if (g.schemaVersion !== SCHEMA_VERSION) throw Error('UXML_SCHEMA_UNSUPPORTED: ' + g.schemaVersion);
   const axes = readIsoAxes(g);
   const scale = coordScaleToMm(g.units?.coordinates);
@@ -143,7 +145,7 @@ export function fromIsoUxmlXml(xmlText) {
     return {
       id: isNative && s.id ? String(s.id) : `S${i + 1}`,
       startNodeId, endNodeId,
-      type: String(s.type ?? c.normalizedType ?? c.type ?? 'PIPE').toUpperCase(),
+      type: mapExactIsoSegmentType(s.type,c.normalizedType ?? c.type,c),
       diameter: finiteOrNull(s.diameter ?? c.diameter ?? c.derived?.dimensions?.odMm),
       thickness: finiteOrNull(s.thickness ?? c.thickness ?? c.derived?.dimensions?.wallMm),
       material: s.material ?? c.material ?? null,
