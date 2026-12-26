@@ -24,7 +24,7 @@ export function solveGeneralContactPath(problem,settings,specs,step){
  const stages=buildContactPath(settings,{steps:count,path}),warnings=[];
  const requested=stages.at(-1);
  const mech=problem.mechanical??problem.rhs,thermal=problem.rhs.map((v,i)=>v-mech[i]),idx=new Map(problem.nodes.map((n,i)=>[n.id,i]));
- const factors=new Map(),trace=[],checkpoints=[],stats={factorizations:0,reusedFactorizations:0,linearSolves:0};let previous=null,target={m:0,t:0},lastAttempt=null,attempts=0,iterations=0,dissipation=0,failed=null;
+ const factors=new Map(),trace=[],checkpoints=[],stats={factorizations:0,reusedFactorizations:0,linearSolves:0};let previous=null,target={m:0,t:0},lastAttempt=null,attempts=0,iterations=0,dissipation=0,failed=null,rejected=null;
  const references=()=>specs.map(c=>({...c,referenceDisplacementMm:previous?nextFrictionReference(previous.contact.records.find(p=>p.id===c.id),previous.u.slice(6*idx.get(c.nodeId),6*idx.get(c.nodeId)+3)):c.referenceDisplacementMm}));
  function advance(to,depth){
   attempts++;const mapped=references(),fixed=new Map([...problem.fixed].map(([d,v])=>[d,v*to.m]));
@@ -41,6 +41,7 @@ export function solveGeneralContactPath(problem,settings,specs,step){
    if(to.checkpoint)checkpoints.push({id:to.stageId,mechanicalFactor:to.m,thermalFactor:to.t,displacement:[...next.u],reaction:[...next.reactions],frictionWorkEstimateNmm:dissipation});
    return true;
   }
+  rejected={stage:to,contact:next?.contact};
   if(next){lastAttempt={next,to};iterations+=next.contact.iterations;failed=next.contact.warnings.join('; ')||'Nonconverged contact state.';}
   if(depth>=maxCuts)return false;
   const mid={m:(target.m+to.m)/2,t:(target.t+to.t)/2,stageId:to.stageId};
@@ -56,5 +57,8 @@ export function solveGeneralContactPath(problem,settings,specs,step){
   previous={...previous,contact:{...previous.contact,converged:false,warnings:[...previous.contact.warnings,'Contact path incomplete: '+failed+'; '+(basis==='LAST_CONVERGED_STAGE'?'last converged stage retained at its actual load factors.':'first-stage equilibrium iterate retained, contact state not converged.')]}};
  }
  const history={path:settings.contactLoadStages?'EXPLICIT_SEQUENCE':path,requestedSteps:stages.length,acceptedSteps:trace.length,attempts,iterations,frictionWorkEstimateNmm:basis==='UNCONVERGED_FIRST_STAGE'?null:dissipation,mechanicalFactor:target.m,thermalFactor:target.t,lastAcceptedMechanicalFactor:lastAccepted.m,lastAcceptedThermalFactor:lastAccepted.t,requestedMechanicalFactor:requested.m,requestedThermalFactor:requested.t,resultBasis:basis,trace,checkpoints,complete};
+ // Keep the rejected trial separate from the last accepted result, including
+ // when a later cutback ends in a singularity with no contact records.
+ if(!complete)history.failure={reason:failed,...rejected};
  return {...previous,statistics:{...previous.statistics,...stats},contact:{...previous.contact,model:'GENERAL_CONSTRAINT_INCREMENTAL_COULOMB',warnings:[...new Set([...previous.contact.warnings,...warnings])],history}};
 }

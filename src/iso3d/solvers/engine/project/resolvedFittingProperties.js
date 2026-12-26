@@ -1,5 +1,5 @@
 // One source-member fitting decision, before physical or meshed assembly.
-import {weldingElbowFactors,B31J_ELBOW_METHOD,isB31JElbowMethod} from '../props/bendFactors.js';
+import {BEND_SCREEN,weldingElbowFactors,B31J_ELBOW_METHOD,isB31JElbowMethod} from '../props/bendFactors.js';
 import {resolveMemberConstitutive} from './resolvedMemberProperties.js';
 import {sub,dot,norm,finite,cross,scale,add} from '../flexibility/vector.js';
 import {classifyIsoBranchPorts} from '../flexibility/branchPorts.js';
@@ -17,7 +17,7 @@ export function fittingContext(geometry,settings={}){
  const rigidNodes=new Set();
  const byNode=new Map((geometry.nodes??[]).map(n=>[n.id,n])),ports=new Map();
  for(const s of geometry.segments??[]){for(const [node,other,end] of [[s.startNodeId,s.endNodeId,'START'],[s.endNodeId,s.startNodeId,'END']]){const a=byNode.get(node),b=byNode.get(other);if(!a||!b)continue;const p=portDirection(s,a,b,end),arr=ports.get(node)??[],outlet=end==='END'&&String(s.type).toUpperCase()==='REDUCER';arr.push({memberId:s.id,end,type:String(s.type??'PIPE').toUpperCase(),direction:p?.direction??null,odMm:outlet?s.meta?.outletOdMm??null:s.meta?.pipe?.od_mm??s.meta?.od_mm??s.diameter??null,wallMm:outlet?s.meta?.outletWallMm??null:s.meta?.pipe?.wall_mm??s.meta?.wall_mm??s.thickness??null,lengthMm:p?.lengthMm??null});ports.set(node,arr);}}
- for(const s of geometry.segments??[])if(['FLANGE','RIGID'].includes(String(s.type).toUpperCase())||s.meta?.rigid===true){rigidNodes.add(s.startNodeId);rigidNodes.add(s.endNodeId);}
+ for(const s of geometry.segments??[])if(['FLANGE','RIGID'].includes(String(s.type).toUpperCase())||s.meta?.rigid===true){if(s.meta?.massBasis==='Kinematic offset only')continue;rigidNodes.add(s.startNodeId);rigidNodes.add(s.endNodeId);}
  for(const l of settings.rigidLinks??geometry.rigidLinks??[])if(l.enabled!==false){rigidNodes.add(l.masterNodeId);rigidNodes.add(l.slaveNodeId);}
  const branches=new Map();
  for(const [node,raw] of ports){if(raw.length<3)continue;const legs=[...raw].sort((a,b)=>String(a.memberId).localeCompare(String(b.memberId)));if(legs.some(p=>!p.direction)){branches.set(node,{nodeId:node,status:'UNRESOLVED_PORTS',ports:legs});continue;}
@@ -42,7 +42,8 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
  const R=arc&&a&&finite(arc.centerMm,3)?norm(sub(xyz(a),arc.centerMm)):null;
  const od=m.pipe?.od_mm??m.od_mm??s.diameter,wall=m.pipe?.wall_mm??m.wall_mm??s.thickness;
  let df=m.bendFactors??null,automaticUnavailable=false,stressFactors=null,directionalSource=df?'SUPPLIED':null;
- if(isB31JElbowMethod(m.bendFactorMethod)){
+ if(isB31JElbowMethod(m.bendFactorMethod)||m.bendFactorMethod===BEND_SCREEN){
+  if(m.bendFactorMethod===BEND_SCREEN)warnings.push('Approximate circular bend screen. Verify factors and end conditions before code use.');
   let result;
   const rigidEnds=[s.startNodeId,s.endNodeId].filter(id=>context.rigidNodes.has(id)).length;
   if(m.bendFactorMethod===B31J_ELBOW_METHOD&&rigidEnds)result={factors:null,warnings:['Unflanged bend method is not applicable to a directly attached flange or rigid link.']};
@@ -59,7 +60,7 @@ export function resolveFittingProperties(s,a,b,settings={},context={rigidNodes:n
    if(defaultWithoutPressure&&result.factors)warnings.push('Case pressure is unset. Calculated B31J factors without pressure correction.');
   }
   warnings.push(...result.warnings);
-  if(result.factors){df=result.factors;directionalSource='B31J_ELBOW';}
+  if(result.factors){df=result.factors;directionalSource=m.bendFactorMethod===BEND_SCREEN?'BEND_SCREEN':'B31J_ELBOW';}
   else {automaticUnavailable=true;warnings.push('Automatic bend factors unavailable; explicit factors or nominal section mechanics retained.');}
  }else if(!df&&m.bendFactorMethod==null&&settings.bendFlexibilityModel==='CLASSICAL_SCREENING'&&arc){
   const h=wall*R/((od-wall)/2)**2;

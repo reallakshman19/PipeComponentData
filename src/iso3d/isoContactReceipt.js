@@ -30,7 +30,8 @@ function frameReceipt(raw, settings, specs, stage, path) {
     converged:frame?.contactConverged ?? stage?.contactConverged ?? (failure ? false : null),
     parent, loadStep:stage?.id ?? failure?.loadStep ?? null, thermalFactor, mechanicalFactor,
     loadSequence: stage
-      ? (thermalFactor === 0 ? (mechanicalFactor < 1 || parent ? 'SUSTAINED_RAMP' : 'SUSTAINED_WEIGHT_AND_PRESSURE_TOGETHER') : 'HEAT_FROM_PREVIOUS_STEP')
+      ? (stage.id.startsWith('SUS') ? (mechanicalFactor < 1 || parent ? 'SUSTAINED_RAMP' : 'SUSTAINED_WEIGHT_AND_PRESSURE_TOGETHER')
+        : /^(COOL|REVERSE)/.test(stage.id) ? 'COOL_FROM_PREVIOUS_STEP' : 'HEAT_FROM_PREVIOUS_STEP')
       : path ? 'BLOCKED_HISTORY' : 'INDEPENDENT_CASE',
     slipReference: !friction ? 'NONE' : parent ? 'PREVIOUS_ACCEPTED_STEP' : 'INITIAL_CONTACT_REFERENCE',
     iterations:contact?.iterations ?? failure?.iterations ?? stage?.iterations ?? null,
@@ -46,7 +47,7 @@ export function summarizeIsoContactRun(doc,geometry,settings,out,basis,staticFai
   try { specs = resolveContactSpecs(geometry.nodes,{...settings,contactFriction:true}); }
   catch { return {basis,friction:settings.contactFriction!==false,invalidContacts:true}; }
   const r = out.results ?? {};
-  const paths = (out.contactHistories ?? (out.stages ? [{from:'SUS',to:'OPE',stages:out.stages,attempts:out.attempts,convergence:out.results?.convergence,failure:out.failure}] : []))
+  const paths = (out.contactHistories ?? (out.stages ? [{from:'SUS',to:out.checkpoints?.at(-1)??'OPE',stages:out.stages,attempts:out.attempts,convergence:out.results?.convergence,failure:out.failure}] : []))
     .map(({from,to,stages,attempts,convergence,failure}) => ({
       from,to,attempts,convergence,stages:stages.map(({transitions,warnings,...stage})=>stage),failure,
     }));

@@ -30,7 +30,10 @@ export function caseStateScreens(frame,geometry,definition={}){
   const zero=pressures.length>0&&pressures.every(p=>p?.internalMPa===0&&p?.externalMPa===0),family=rigid?'RIGID':source.meta?.arc?'ELBOW':String(source.type??'PIPE').toUpperCase();
   const pressurePeak=combined??(zero&&!missingChildren.length?mechanical:null);
   const warnings=[];
-  if(rigid)warnings.push('Rigid component transfers loads; local body stress not computed.');
+  const assessment=r.rigidResults?.[id]?.sectionAssessment;
+  if(rigid){
+   if(!assessment?.bodyComplete)warnings.push('Rigid body coverage incomplete. Review root and hotspot checks.');
+  }
   else if(!pressurePeak)warnings.push('Combined pressure stress unavailable for this physical member; mechanical stress retained.');
   if(family!=='PIPE'&&!rigid)warnings.push('Local section screen only; fitting shell/junction stress not established.');
   if(missingChildren.length)warnings.push('Source member recovery incomplete; known mechanical stress is a subtotal screen, not a complete governing result. Missing: '+missingChildren.join(', '));
@@ -40,7 +43,7 @@ export function caseStateScreens(frame,geometry,definition={}){
   if(category==='HYDROTEST'&&definition.settings?.fluidDensityOverrideKgM3==null)warnings.push('Hydrotest fluid density not explicitly overridden in this case; inherited mass basis shown.');
   rows[id]={id,category,family,nominalMechanicalVMMPa:mechanical?.value??null,nominalPressureCombinedVMMPa:pressurePeak?.value??null,mechanicalPeak:mechanical,pressurePeak,fluidKg,
    pressureStates:pressures.map(p=>p?{internalMPa:p.internalMPa,externalMPa:p.externalMPa,axialBasis:p.axialBasis,axialMembraneMPa:p.axialMembraneMPa}:null),
-   recoveryCoverage:{expected:physical?1:childIds.length,missing:missingChildren,complete:!missingChildren.length},basis:rigid?'RIGID_LOAD_TRANSFER_ONLY':family==='PIPE'?'NOMINAL_CIRCULAR_SECTION':'NOMINAL_LOCAL_SECTION_ONLY',status:rigid||warnings.length||frame.status!=='CALCULATED'?'PARTIAL':'CALCULATED',warnings,codeCompliance:'NOT_ASSESSED'};
+   recoveryCoverage:{expected:physical?1:childIds.length,missing:missingChildren,complete:!missingChildren.length},...(assessment?{sectionAssessment:assessment}:{}),basis:rigid?(assessment?.basis??'RIGID_LOAD_TRANSFER_ONLY'):family==='PIPE'?'NOMINAL_CIRCULAR_SECTION':'NOMINAL_LOCAL_SECTION_ONLY',status:assessment?.status==='FAILED'?'FAILED':warnings.length||frame.status!=='CALCULATED'?'PARTIAL':'CALCULATED',warnings,codeCompliance:'NOT_ASSESSED'};
  }
- return {category,rows,knownMassKg:r.totalMassKg??null,pressureBasis:'ACHIEVED_STATE',status:Object.keys(rows).length&&Object.values(rows).every(x=>x.status==='CALCULATED')?'CALCULATED':'PARTIAL'};
+ return {category,rows,knownMassKg:r.totalMassKg??null,pressureBasis:'ACHIEVED_STATE',status:Object.values(rows).some(x=>x.status==='FAILED')?'FAILED':Object.keys(rows).length&&Object.values(rows).every(x=>x.status==='CALCULATED')?'CALCULATED':'PARTIAL'};
 }

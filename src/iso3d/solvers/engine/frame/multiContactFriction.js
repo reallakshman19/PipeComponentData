@@ -31,6 +31,14 @@ export function measureFrictionResponse(contacts, size, base, solveIncrement, ca
     }
     // Numerical scale of the projection equation only.
     const scale = 1 / Math.max(1e-8, Math.abs(a[2 * i]) + Math.abs(b[2 * i + 1]));
+    // Two ideal bilateral faces can restrain each other's tangents. A
+    // zero-motion row leaves its multiplier arbitrary. Assign the reaction
+    // to the normal constraint, removing the null column in the disk solve.
+    if(c.bilateral&&c.kt==null)for(const [axis,row] of [a,b].entries()){
+      if(v0[axis]===0&&row.every(v=>v===0)&&contacts.some(other=>
+        other!==c&&other.j===c.j&&other.bilateral&&other.stiffness==null&&
+        Math.abs(dot(c.t[axis],other.n))===1))row[2*i+axis]=1/scale;
+    }
     return { c, a, b, dn, v0, n0: normal(c, base) - dot(dn, force), scale };
   });
 }
@@ -89,7 +97,7 @@ function leastSquares(jacobian, residual, regularization) {
   }
 }
 
-export function solveFrictionProjection(rows, start, toleranceN, budget) {
+export function solveFrictionProjection(rows, start, toleranceN, budget, refine=false, predictor=false) {
   let force = start, iterations = 0;
   while (iterations < budget) {
     const current = projection(rows, force, true);
@@ -97,10 +105,19 @@ export function solveFrictionProjection(rows, start, toleranceN, budget) {
     if (!Number.isFinite(current.score)) break;
     iterations++;
     let improved = false;
-    for (const damping of [1e-12, 1e-8, 1e-4, 1e-1]) {
-      const step = leastSquares(current.jacobian, current.residual, damping);
+    const dampings=refine ? [1e-12,1e-10,1e-8,1e-6,1e-4,1e-2,0.1,1,10] : [1e-12, 1e-8, 1e-4, 1e-1];
+    // First try the actual Newton system on larger sets. Forming JᵀJ can
+    // lose accuracy near a reversal. Use damped least squares on a bad pivot.
+    if(rows.length>=3&&predictor)dampings.unshift(0);
+    for (const damping of dampings) {
+      let step;
+      if(damping===0){
+        const rhs=current.residual.map(x=>-x);
+        try {step=solveDenseScaled(current.jacobian,rhs,rhs.map((_,i)=>i),new Map(),rhs.map(()=>0)).u;}
+        catch {continue;}
+      }else step = leastSquares(current.jacobian, current.residual, damping);
       if (!step) continue;
-      for (let fraction = 1; fraction >= 1 / 128; fraction /= 2) {
+      for (let fraction = 1; fraction >= (refine ? 1/4096 : 1/128); fraction /= 2) {
         const candidate = force.map((value, i) => value + fraction * step[i]);
         if (!(projection(rows, candidate, false).score < current.score)) continue;
         force = candidate;

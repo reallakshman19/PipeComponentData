@@ -34,12 +34,15 @@ function numericField({key,label,min,max,placeholder,integer}, config, disabled)
 export function renderIsoContactSettings(iso) {
   const config = iso.solverConfig ?? {};
   const screening = iso.solverMode === 'gc3d-cantilever';
-  const caseMode = CASE_MODES.includes(iso.solverMode);
-  const historyMode = caseMode || iso.solverMode === 'contact-history';
-  const independent = !historyMode || (caseMode && isoContactBasis(iso.solverMode,config)==='INDEPENDENT');
+  const spatial = iso.solverMode==='spatial-frame-3d';
+  const caseMode = CASE_MODES.includes(iso.solverMode) || spatial && config.spatialPath==='REPLAY';
+  const historyMode = caseMode || iso.solverMode === 'contact-history' || spatial && config.spatialPath==='CYCLE';
+  const independent = !historyMode || (caseMode && isoContactBasis(spatial?'AUTO':iso.solverMode,config)==='INDEPENDENT');
   return `<details class="iso-case-inputs" data-iso-contact-settings ${iso.contactSettingsOpen?'open':''}>
     <summary>${screening?'Elbow settings':`Contact settings · ${config.contactFriction===false?'Without friction':'With friction'}`}</summary>
     <form data-iso-contact-config>
+      ${screening?'':`<label class="iso-case-check"><input type="checkbox" name="contactRecovery" ${config.contactRecovery?'checked':''}> Refine adaptive steps and extend coupled line search</label>`}
+      ${spatial&&config.spatialPath==='CYCLE'?`<label>Reverse thermal factor<input type="number" step="any" required name="reverseThermalFactor" value="${esc(config.reverseThermalFactor??-0.1)}"></label>`:''}
       ${screening?'':`<label class="iso-case-check"><input type="checkbox" name="contactFriction" ${config.contactFriction!==false?'checked':''}> Include support friction</label>`}
       ${historyMode?'<label class="iso-case-check" data-iso-sustained-friction'+(independent?' hidden':'')+'><input type="checkbox" name="contactSustainedFriction" '+
         (config.contactSustainedFriction!==false?'checked ':'')+(independent||config.contactFriction===false?'disabled':'')+'> Include friction in the initial SUS step</label>':''}
@@ -48,10 +51,10 @@ export function renderIsoContactSettings(iso) {
       <div class="iso-form-grid">
         ${caseMode?`<label>Load-case basis<select name="contactBasis">${ISO_CONTACT_BASES.map(([value,label])=>
           `<option value="${value}" ${(config.contactBasis??'DEFAULT')===value?'selected':''}>${label}</option>`).join('')}</select></label>`:''}
-        ${screening?'':ISO_CONTACT_NUMBERS.filter(row=>historyMode||row.key!=='contactThermalSteps').map(row=>numericField(row,config,independent&&row.key==='contactThermalSteps')).join('')}
+        ${screening?'':ISO_CONTACT_NUMBERS.filter(row=>historyMode||!['contactThermalSteps','contactSubsteps'].includes(row.key)).map(row=>numericField(row,config,independent&&['contactThermalSteps','contactSubsteps'].includes(row.key))).join('')}
         ${FRAME_CHOICES.filter(row=>!screening||row.key==='bendPressureCorrection').map(row=>frameChoice(row,config)).join('')}
       </div>
-      ${historyMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Leave operating increments blank to retry a failed hot step at 10%, then adapt from the last converged load. Enter a count for fixed steps.</small>`:''}
+      ${historyMode?`<small data-iso-contact-increments-note ${independent?'hidden':''}>Blank uses adaptive steps from the last accepted load. A count fixes increments per thermal leg and disables thermal cutbacks.</small>`:''}
       ${screening?'':'<small>A tangential stiffness default applies to one-way friction contacts without an entered stiffness. A blank default uses ideal stick for those contacts.</small>'}
       <small>For supported B31J elbows without a piece-level choice, Yes uses case pressure when available. With pressure unset, Check reports uncorrected factors.</small>
       ${screening?'':'<small>The structural wall is used for frame stress and pressure strain. The code wall check still uses the entered allowances.</small>'}
@@ -81,9 +84,12 @@ export function bindIsoContactSettings(host,state,rerender) {
   const warm = form.elements.namedItem('contactWarmStart');
   const ramp = form.elements.namedItem('contactRampSustained');
   const refresh = () => {
-    const independent = basis ? isoContactBasis(state.iso3d.solverMode,{contactBasis:basis.value})==='INDEPENDENT' : state.iso3d.solverMode!=='contact-history';
+    const mode=state.iso3d.solverMode;
+    const independent = basis ? isoContactBasis(mode==='spatial-frame-3d'?'AUTO':mode,{contactBasis:basis.value})==='INDEPENDENT' : !warm;
     const increments = form.elements.namedItem('contactThermalSteps');
     if (increments) increments.disabled = independent;
+    const substeps=form.elements.namedItem('contactSubsteps');
+    if(substeps)substeps.disabled=independent;
     const hint = form.querySelector('[data-iso-contact-increments-note]');
     if (hint) hint.hidden = independent;
     if (warm) { warm.disabled = independent; warm.closest('label').hidden = independent; }
@@ -100,6 +106,9 @@ export function bindIsoContactSettings(host,state,rerender) {
     event.preventDefault();
     const iso = state.iso3d, before = iso.solverConfig ?? {}, data = new FormData(form);
     const config = {...before};
+    if (data.has('reverseThermalFactor')) config.reverseThermalFactor=Number(data.get('reverseThermalFactor'));
+    if (data.has('contactRecovery')) config.contactRecovery=true;
+    else if (friction) delete config.contactRecovery;
     if (friction) {
       if (data.has('contactFriction')) delete config.contactFriction;
       else config.contactFriction = false;
@@ -149,7 +158,7 @@ export function renderIsoContactBasis(job) {
 
 export function renderIsoContactFailure(job,fresh) {
   const result = job?.result?.contactFailure ? job.result
-    : ['OPE1','OPE','SUS','OPE2','HYD'].map(id=>job?.cases?.[id]).find(c=>c?.contactFailure);
+    : Object.values(job?.cases??{}).find(c=>c?.contactFailure);
   if (!result) return '';
   const failure = result.contactFailure;
   const history = job.raw?.raw?.contactHistories?.find(run=>run.to===result.caseId || run.from===result.caseId);

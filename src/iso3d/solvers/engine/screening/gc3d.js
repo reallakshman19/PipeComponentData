@@ -161,23 +161,37 @@ export function solveGc3dKernel(payload = {}) {
   const geometry={unit:'mm',nodes,segments,rigidLinks:payload.rigidLinks,junctions:payload.junctions,adapterMapping:payload.adapterMapping,warnings:payload.warnings,errors:payload.errors},frameSettings={...staticSettings,accelerationMmS2:staticSettings.accelerationMmS2??[0,0,0],linearSolver:staticSettings.linearSolver??p.linearSolver,componentRows:staticSettings.componentRows??[],modalAnalysis:false,responseSpectrum:undefined};
   let frame;try{frame=solveCommonStatic(geometry,frameSettings);}catch(e){return empty(e.message,'UNDEFINED');}
   const sa=Object.hasOwn(p,'Sa_psi')?(Number.isFinite(p.Sa_psi)&&p.Sa_psi>0?p.Sa_psi:null):(p.f??1)*(1.25*(p.Sc_psi??20000)+0.25*(p.Sh_psi??20000));
-  if(sa===null)warnings.push('Screening allowable unavailable; physical results retained, utilization not assessed.');
+  const local=sa==null&&!isPhysicalMethod(frameSettings)&&Object.keys(p.memberAllowablesPsi??{}).length>0;
+  if(local)warnings.push('Screening uses each member’s supplied allowable. Missing member limits remain unassessed.');
+  else if(sa===null)warnings.push('Screening allowable unavailable; physical results retained, utilization not assessed.');
   if(isPhysicalMethod(frameSettings))return projectPhysicalScreening({frame,geometry,frameSettings,datumIds,restraintPolicy,allowablePsi:sa,warnings,includeSIF:payload.includeSIF!==false});
   const thermalComplete=frame.results.thermalLoadBasis!=='MECHANICAL_ONLY_MISSING_THERMAL';
-  const ns=new Map(nodes.map(n=>[n.id,null]));
+  const governing=new Map(),ns=new Map(nodes.map(n=>[n.id,null]));
   const legResults=segments.map(s=>{
     const comp=frame.results.componentResults[s.id],a=lookup.get(s.startNodeId),b=lookup.get(s.endNodeId),d=[b.x-a.x,b.y-a.y,b.z-a.z],L=Math.hypot(...d);
     const children=(comp?.children??[s.id]).map(id=>frame.results.elementResults[id]).filter(Boolean);
     const nominal=comp?.nominalMaxEquivalentStressMPa,intensified=comp?.intensifiedMaxEquivalentStressMPa;
-    const chosen=payload.includeSIF===false?nominal:intensified;
+    const root=frame.results.rigidResults?.[s.id]?.sectionAssessment;
+    const reducer=children.find(e=>e.reducerRecovery?.peak)?.reducerRecovery;
+    const chosen=root?.stressMPa??(reducer?Math.max(intensified??0,reducer.peak.result.governing.vonMisesMPa,reducer.membrane?.vonMisesMPa??0):
+      payload.includeSIF===false?nominal:intensified);
     const stress=Number.isFinite(chosen)?chosen/PSI_TO_MPA:null;
-    if(stress!==null)for(const id of [s.startNodeId,s.endNodeId])ns.set(id,Math.max(ns.get(id)??0,stress));
+    const limit=root?.basis==='SUPPLIED_GLOBAL_ROOT_INFLUENCE'?root.allowableMPa/PSI_TO_MPA:
+      root&&s.meta.rigidSection?.allowableMPa>0?s.meta.rigidSection.allowableMPa/PSI_TO_MPA:local?p.memberAllowablesPsi[s.id]:sa;
+    const allowablePsi=Number.isFinite(limit)&&limit>0?limit:null;
+    const ratio=thermalComplete&&allowablePsi&&stress!==null?stress/allowablePsi:null;
+    if(stress!==null)for(const id of [s.startNodeId,s.endNodeId]){
+      ns.set(id,Math.max(ns.get(id)??0,stress));
+      if(local&&ratio!==null&&ratio>(governing.get(id)?.ratio??-1))
+        governing.set(id,{segmentId:s.id,combinedStressPsi:stress,allowablePsi,ratio});
+    }
     const moment=children.length?Math.max(...children.flatMap(e=>e.sectionRecovery.sections.map(r=>r.bendingResultantNmm)))/(N_PER_LBF*25.4):null;
     const force=children.length?Math.max(...children.map(e=>{const q=e.localEndForces;return Math.max(Math.hypot(...q.slice(0,3)),Math.hypot(...q.slice(6,9)));}))/N_PER_LBF:null;
     const sec=s.diameter&&s.thickness?circularSection({od:s.diameter/25.4,wall:s.thickness/25.4,corrosion:s.meta.corrosionMm/25.4,millTolerance:s.meta.millTolerance}):null;
-    return {segmentId:s.id,axis:['X','Y','Z'][d.map(Math.abs).indexOf(Math.max(...d.map(Math.abs)))],direction:d.map(v=>v/L),lengthIn:(comp?.lengthMm??L)/25.4,deltaIn:children.length&&children.every(e=>Number.isFinite(e.thermalStrain))?children.reduce((sum,e)=>sum+e.physicalLengthMm*e.thermalStrain/25.4,0):null,forceLbf:force,momentInLbf:moment,Sb_psi:sec&&moment!==null?moment/sec.sectionModulus:null,SE_psi:stress,nominalStressPsi:Number.isFinite(nominal)?nominal/PSI_TO_MPA:null,stressBasis:payload.includeSIF===false?'NOMINAL':'FACTOR_INTENSIFIED_SCREEN',ratio:thermalComplete&&sa>0&&stress!==null?stress/sa:null};
+    return {segmentId:s.id,axis:['X','Y','Z'][d.map(Math.abs).indexOf(Math.max(...d.map(Math.abs)))],direction:d.map(v=>v/L),lengthIn:(comp?.lengthMm??L)/25.4,deltaIn:children.length&&children.every(e=>Number.isFinite(e.thermalStrain))?children.reduce((sum,e)=>sum+e.physicalLengthMm*e.thermalStrain/25.4,0):null,forceLbf:force,momentInLbf:moment,Sb_psi:sec&&moment!==null?moment/sec.sectionModulus:null,SE_psi:stress,nominalStressPsi:Number.isFinite(nominal)?nominal/PSI_TO_MPA:null,stressBasis:root?.basis??reducer?.basis??(payload.includeSIF===false?'NOMINAL':'FACTOR_INTENSIFIED_SCREEN'),allowablePsi,ratio};
   });
-  const nodeResults=nodes.map(n=>({nodeId:n.id,combinedStressPsi:ns.get(n.id),allowablePsi:sa,ratio:thermalComplete&&sa>0&&ns.get(n.id)!==null?ns.get(n.id)/sa:null,displacementMm:frame.results.nodeResults[n.id].displacement,reaction:datumIds.includes(n.id)?null:frame.results.nodeResults[n.id].reaction}));
-  const criticalNode=nodeResults.reduce((a,b)=>b.combinedStressPsi!==null&&(!a||b.combinedStressPsi>a.combinedStressPsi)?b:a,null),ratios=legResults.map(l=>l.ratio).filter(Number.isFinite),maxRatio=ratios.length?Math.max(...ratios):null,status=assumedAnchorIds.length?'SCREENING_ONLY':maxRatio===null?'PARTIAL':maxRatio>1?'FAILED':legResults.some(l=>l.ratio===null)||frame.status==='PARTIAL'?'PARTIAL':'PASSED';
+  const nodeResults=nodes.map(n=>({nodeId:n.id,combinedStressPsi:ns.get(n.id),allowablePsi:sa,ratio:thermalComplete&&sa>0&&ns.get(n.id)!==null?ns.get(n.id)/sa:null,...governing.get(n.id),displacementMm:frame.results.nodeResults[n.id].displacement,reaction:datumIds.includes(n.id)?null:frame.results.nodeResults[n.id].reaction}));
+  const metric=local?'ratio':'combinedStressPsi';
+  const criticalNode=nodeResults.reduce((a,b)=>b[metric]!=null&&(!a||b[metric]>a[metric])?b:a,null),ratios=legResults.map(l=>l.ratio).filter(Number.isFinite),maxRatio=ratios.length?Math.max(...ratios):null,status=assumedAnchorIds.length?'SCREENING_ONLY':maxRatio===null?'PARTIAL':maxRatio>1?'FAILED':legResults.some(l=>l.ratio===null)||frame.status==='PARTIAL'?'PARTIAL':'PASSED';
   return {methodId:'GC3D_FRAME_SCREENING',engineeringLevel:'SCREENING',unitSystem:UNIT_CONTRACTS.US_SCREENING,status,warnings:[...new Set([...warnings,...frame.warnings])],formulaIds:['EULER_BERNOULLI_3D_12X12','THERMAL_INITIAL_STRAIN'],results:{legResults,nodeResults,criticalNode,maxRatio,allowablePsi:sa,overallResult:status,frame,geometry,frameSettings,datumIds,assumedAnchorIds,restraintPolicy,thermalComplete}};
 }

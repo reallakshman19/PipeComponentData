@@ -22,7 +22,7 @@ function pickSegMeta(segments, key) {
 
 function runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, allow, pipe0, componentRows) {
   if (sid === 'spatial-frame-3d' || sid === 'modal-frame-3d' || sid === 'response-spectrum-3d') {
-    const s = sid === 'modal-frame-3d' ? { ...baseSettings, modalAnalysis: true }
+    const s = sid === 'modal-frame-3d' ? { ...baseSettings, modalAnalysis: solverConfig.modalOptions??true }
       : sid === 'response-spectrum-3d' ? { ...baseSettings, modalAnalysis: true, responseSpectrum: solverConfig.responseSpectrum }
       : baseSettings;
     return engine.runSolver(sid, { geometry, settings: s }, { assets: { componentRows } });
@@ -37,7 +37,8 @@ function runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, a
   }
   if (sid === 'contact-history') {
     return runIsoContactHistory(engine, geometry, baseSettings, componentRows,
-      [{ id: 'SUS', category: 'SUSTAINED' }, { id: 'OPE', category: 'OPERATING' }]);
+      [{ id: 'SUS', category: 'SUSTAINED' }, { id: 'OPE', category: 'OPERATING' }],
+      solverConfig.spatialPath === 'CYCLE' ? solverConfig.reverseThermalFactor ?? -0.1 : null);
   }
   if (sid === 'gc3d-cantilever' || sid === 'branch-screening') {
     const memberLimit = geometry.segments[0]?.meta?.allowableMPa;
@@ -51,6 +52,9 @@ function runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, a
         material: pipe0?.material,
         canonicalMaterial: true,
         Sa_psi: saPsi,
+        ...(saPsi==null?{memberAllowablesPsi:Object.fromEntries(geometry.segments
+          .filter(s=>Number.isFinite(s.meta.allowableMPa)&&s.meta.allowableMPa>0)
+          .map(s=>[s.id,s.meta.allowableMPa/0.006894757293168361]))}:{}),
         restraintPolicy: 'ASSUME_ENDPOINT_ANCHORS',
       },
       settings: baseSettings,
@@ -99,19 +103,21 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
 
   const engine = createIso3dEngine();
   const { resolvedSolverId: sid, geometry, baseSettings, checklist } = readiness;
-  const metaAllow = Number(pickSegMeta(geometry.segments, 'allowableMPa'));
+  const limits=new Set(geometry.segments.filter(s=>!s.meta.rigid).map(s=>s.meta.allowableMPa));
+  const metaAllow = limits.size===1?Number([...limits][0]):undefined;
   const allow = Number(solverConfig.allowableMPa) > 0 ? Number(solverConfig.allowableMPa)
     : Number.isFinite(metaAllow) && metaAllow > 0 ? metaAllow : undefined;
   const pipe0 = geometry.segments.find((s) => s.type === 'PIPE') ?? geometry.segments[0];
 
-  const useCases = mode === 'ISO_CASES' || mode === 'AUTO' && sid === 'piping-load-cases';
-  const basis = useCases ? isoContactBasis(mode,solverConfig) : sid === 'contact-history' ? 'HISTORY' : 'STATIC';
+  const replay = mode === 'spatial-frame-3d' && solverConfig.spatialPath === 'REPLAY';
+  const useCases = replay || mode === 'ISO_CASES' || mode === 'AUTO' && sid === 'piping-load-cases';
+  const basis = useCases ? isoContactBasis(replay?'AUTO':mode,solverConfig) : sid === 'contact-history' ? 'HISTORY' : 'STATIC';
   const out = useCases
     ? runIsoCaseSuite(engine,doc,geometry,{...baseSettings,requireContactEquilibrium:true},componentRows,{contactHistory:basis==='HISTORY'})
     : runSingleIsoEngine(engine, sid, geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
   const contactFailure = describeContactFailure(out,baseSettings,{loadStep:'STATIC'});
   const companionChecks = {};
-  if (mode === 'AUTO') {
+  if (mode === 'AUTO' || replay) {
     if (sid !== 'straight-pipe-pressure-design' && (checklist.pressureOk || Number(solverConfig.pressureMPa) > 0)) {
       companionChecks.pressure = runSingleIsoEngine(engine, 'straight-pipe-pressure-design', geometry, baseSettings, solverConfig, allow, pipe0, componentRows);
     }
@@ -133,7 +139,7 @@ export function runIsoSolver(doc, mode = 'AUTO', solverConfig = {}, { componentR
     ok: true,
     solverId: sid,
     requestedMode: mode,
-    allowableMPa: mode === 'AUTO' ? baseSettings.allowableMPa ?? null : allow ?? null,
+    allowableMPa: mode === 'AUTO' || replay ? baseSettings.allowableMPa ?? null : allow ?? null,
     status: contactFailure ? 'UNAVAILABLE' : out.status,
     warnings: [...readiness.warnings, ...(out.warnings ?? [])],
     readiness,

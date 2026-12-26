@@ -1,4 +1,4 @@
-import {resolveMassInputs,massInputIssues,resolveRigidFluidMass} from '../props/massInputBasis.js';
+import {rigidInsulationKg,resolveMassInputs,massInputIssues,resolveRigidFluidMass} from '../props/massInputBasis.js';
 import {requiresGeneralContact,solveGeneralContact} from './generalContact.js';
 import { addSparse,sparseMatrix,sparseMultiply } from './sparseLdl.js';
 import { cross,dot,matrix,mv } from './stiffness3d.js';
@@ -10,7 +10,7 @@ export const isRigid=s=>String(s.type??'').toUpperCase()==='RIGID'||s.meta?.rigi
 export function rigidWeight(s,a,b,g,settings){
  const meta=s.meta??{},warnings=[];
  const inputBasis=resolveMassInputs(meta,settings),mass=meta.massKg??(Number.isFinite(meta.massKgPerM)?meta.massKgPerM*Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/1000:null),fluidDensity=inputBasis.fluid.value??0;
- const arm=meta.computedArmMass,ins=arm?.insKg??0;
+ const arm=meta.computedArmMass,ins=arm?.insKg??rigidInsulationKg(meta,inputBasis,Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z))??0;
  const fluidState=resolveRigidFluidMass(meta,inputBasis,settings),fluid=fluidState.kg??0;
  if(mass==null)warnings.push(s.id+': rigid body mass unavailable; weight omitted.');
  if(fluidState.kg===null)warnings.push(s.id+': rigid body fluid mass unavailable ('+fluidState.basis+'); fluid weight omitted.');
@@ -18,7 +18,8 @@ export function rigidWeight(s,a,b,g,settings){
  if(!suppliedCenter)warnings.push(s.id+': COG assumed on centreline at configurable fraction '+fraction+'.');
  if(!finite(fraction)||fraction<0||fraction>1||!Array.isArray(offset)||offset.length!==3||!offset.every(finite)||![fluid,mass??0].every(v=>finite(v)&&v>=0))throw Error('Invalid rigid mass/COG on '+s.id);
  const total=(mass??0)+fluid+ins,center=xyz(a).map((v,i)=>v+(xyz(b)[i]-v)*fraction+offset[i]),force=g.map(v=>v*total/1000),moment=cross(sub(center,xyz(b)),force);
- const inputIssues=arm?.inputIssues??massInputIssues(inputBasis,{explicitDry:true,explicitFluid:meta.fluidMassKg!=null&&meta.fluidVolumeMm3==null,explicitInsulation:false});
+ const inputIssues=arm?.inputIssues??massInputIssues(inputBasis,{explicitDry:true,explicitFluid:meta.fluidVolumeMm3===0||meta.fluidMassKg!=null&&meta.fluidVolumeMm3==null,explicitInsulation:false});
+ if(!arm&&inputBasis.thickness.value>0&&meta.insulationOdMm==null)inputIssues.push('INSULATION_OD_UNKNOWN');
  if(fluidState.kg===null&&!inputIssues.includes('FLUID_VOLUME_UNKNOWN'))inputIssues.push('FLUID_VOLUME_UNKNOWN');
  return {inputBasis,inputIssues,fluidBasis:fluidState.basis,totalKg:total,steelKg:mass,fluidKg:fluid,insKg:ins,generatedRigidArm:meta.generatedRigidArm===true,centerMm:center,force,moment,basis:meta.massBasis??'UNAVAILABLE',source:meta.massSource??null,sourceRow:meta.massSourceRow??null,weightKey:meta.massWeightKey??null,catalogRowId:meta.catalogRowId??null,warnings};
 }

@@ -12,10 +12,11 @@ const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 const fmt = value=>Number.isFinite(value)?Number(value.toFixed(3)):'—';
 const numberField=(key,label,value,min='',saved=value)=>`<label>${esc(label)}<input type="number" name="${key}" value="${esc(value)}" step="any" ${min!==''?`min="${min}"`:''}${isoSavedAttr(saved)}></label>`;
 const axialChoices=['MEMBRANE_ONLY','OPEN_END','CLOSED_END_EXTENSION','AXIAL_INCLUDED_IN_FRAME','UNSPECIFIED'];
-export const isoUsesCaseInputs = mode => mode === ISO_CASE_MODE || mode === 'AUTO';
+export const isoUsesCaseInputs = (mode,config) => mode === ISO_CASE_MODE || mode === 'AUTO' ||
+  mode==='spatial-frame-3d' && config?.spatialPath==='REPLAY';
 
 export function renderIsoCaseInputViews(iso) {
-  if (!isoUsesCaseInputs(iso.solverMode)) return '';
+  if (!isoUsesCaseInputs(iso.solverMode,iso.solverConfig)) return '';
   const inputs=iso.doc.caseInputs??{}, dis=iso.editMode?'':'disabled';
   const form=(id,fields,description)=>{
     const profile=inputs[id]??{},draft=iso.caseProfileDraft?.values??{};
@@ -56,7 +57,7 @@ export function renderIsoCaseInputViews(iso) {
 }
 
 export function renderIsoMemberAllowables(iso,seg,sec,display) {
-  if (!isoUsesCaseInputs(iso.solverMode)) return '';
+  if (!isoUsesCaseInputs(iso.solverMode,iso.solverConfig)) return '';
   const data=isoMaterialSnapshot(iso), assignment=data.assignments[seg.id];
   const registry=mergeIsoMaterialRegistry(iso.doc.caseInputs?.registry,data.registry);
   const model=assignment?{...seg,material:assignment,meta:{...seg.meta,originalMaterial:seg.material,bundledMaterialId:assignment}}:

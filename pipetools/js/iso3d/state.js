@@ -1,5 +1,4 @@
 /** Isolated UI state & sample generator for 3D Iso Draw (zero link to other solvers). */
-
 import {
   ISO3D_SKETCH_SCHEMA,
   createEmptyIsoDoc,

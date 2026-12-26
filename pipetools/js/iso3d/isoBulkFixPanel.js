@@ -9,7 +9,8 @@ import { openIsoDrawer } from './isoPresentation.js';
 import { focusIsoBulkFitting,loadIsoBulkCatalog,planIsoBulkTopologyForm } from './isoBulkTopologyPlan.js';
 import { isoFittingRows } from '../../../src/iso3d/isoFittingRows.js';
 import { changeIsoFittingReview } from '../../../src/iso3d/isoFittingReviewPlan.js';
-
+import {openShoePopup} from './isoShoePopup.js';
+import {shoeProposals} from '../../../src/iso3d/isoShoeReview.js';
 const available = iso => iso.editMode && iso.job?.status!=='RUNNING';
 const references = doc => ({nodes:doc.nodes,segments:doc.segments,source:doc.sourceMap});
 const draftFor = iso => {
@@ -37,6 +38,7 @@ export function renderIsoBulkFixPanel(iso, floating=false) {
     <div class="iso-bulk-tabs" aria-label="Bulk fix categories">${Object.entries(isoBulkTabs).map(([key,label])=>
       `<button type="button" class="iso-mini-btn" data-iso-bulk-tab="${key}" aria-pressed="${draft.tab===key}">${label}</button>`).join('')}</div>
     ${available(iso)?'':'<p role="status">'+(iso.editMode?'Finish the current check to apply fixes.':'Enable Edit mode to apply fixes.')+'</p>'}
+    ${draft.tab==='restraints'&&shoeProposals(iso.doc).length?'<button type="button" class="iso-mini-btn" data-review-shoes>Review SHOE restraints</button>':''}
     <form data-iso-bulk-form>
       <div class="iso-bulk-fields">
         ${renderIsoBulkFields(iso,draft)}
@@ -95,6 +97,17 @@ export function bindIsoBulkFixPanel(host,state,rerender,commit) {
   });
   const draft=draftFor(state.iso3d), form=host.querySelector('[data-iso-bulk-form]');
   if (!draft || !form) return;
+  const shoes=host.querySelector('[data-review-shoes]');
+  if(shoes){
+    shoes.disabled=!available(state.iso3d);
+    shoes.onclick=()=>{
+      const doc=state.iso3d.doc;
+      openShoePopup(doc,(next,rows)=>{
+        if(doc!==state.iso3d.doc||!available(state.iso3d))throw Error('Model changed. Reopen restraint review.');
+        commit(next,'Mapped '+rows.length+' source restraints. Run Check.');
+      });
+    };
+  }
   const processKey=isoBulkProcessFormKey(form.elements.groupKey?.value,form.elements.caseId?.value);
   const dirtyKey=draft.tab==='process'?processKey:draft.tab;
   const apply=form.querySelector('[data-iso-bulk-apply]');

@@ -21,12 +21,14 @@ export function convergenceRow(id, referenceStep, settings, frame, reused) {
     const ratio = Math.max(forceResidualN/tolN,gapResidualMm/tolU);
     if (ratio>0 && (!governing || ratio>governing.ratio)) governing={id:q.id,nodeId:q.nodeId,ratio};
     return {id:q.id,nodeId:q.nodeId,mode:q.mode,forceResidualN,gapResidualMm,
+      stickSlipChanges:activity?.stickSlipChanges??0,
       bearingChanges:activity?.bearingChanges??0,slipReversals:activity?.slipReversals??0,
       issues:contactResiduals(q,tolN,tolU)};
   });
   const trials = reused ? [] : contact.trials ?? [];
   return {id,referenceStep,mechanicalFactor:settings.caseMechanicalFactor,thermalFactor:settings.caseThermalFactor,
-    accepted:contact.converged && frame.status!=='UNDEFINED',iterations:contact.iterations,
+    accepted:contact.converged && frame.status!=='UNDEFINED',iterations:contact.substepIterations??contact.iterations,
+    ...(contact.substeps?{substeps:contact.substeps}:{}),
     linearSolves:solverStatistics?.linearSolves??0,counts,governing,supports,trials,
     start:reused?'reused':trials[0]?.warm?(trials.length>1?'warm retry':'warm'):'cold'};
 }

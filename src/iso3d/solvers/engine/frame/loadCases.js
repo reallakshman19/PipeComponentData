@@ -54,19 +54,20 @@ function assessMember(member,source,settings,c,recovery=member.sectionRecovery){
  if(category!=='DISPLACEMENT_RANGE'&&P>0&&axialBasis==='MEMBRANE'&&(settings.pressureSurfaces??[]).length)warnings.push('Axial membrane addition plus explicit pressure surfaces: confirm the frame axial force does not already include closed-end pressure.');
  if(category!=='DISPLACEMENT_RANGE'&&P==null)warnings.push('Internal pressure not supplied; mechanical stress only.');
  if(category!=='DISPLACEMENT_RANGE'&&P!=null&&P!==0&&!membrane&&!sec.taper)warnings.push('Invalid pressure/section input; mechanical stress only.');
- if(category!=='DISPLACEMENT_RANGE'&&P>0&&source?.type==='REDUCER')warnings.push('Reducer pressure shell stresses unavailable; mechanical local-section results retained.');
- if(category!=='DISPLACEMENT_RANGE'&&P>0&&!['MEMBRANE','ALREADY_IN_FRAME'].includes(axialBasis))warnings.push('Select pressure axial basis to avoid omitted or double-counted axial pressure load.');
+ if(category!=='DISPLACEMENT_RANGE'&&P>0&&source?.type==='REDUCER')warnings.push(...(member.reducerRecovery?.warnings??['Reducer pressure shell stresses unavailable; mechanical local-section results retained.']));
+ if(!member.reducerRecovery?.peak&&category!=='DISPLACEMENT_RANGE'&&P>0&&!['MEMBRANE','ALREADY_IN_FRAME'].includes(axialBasis))warnings.push('Select pressure axial basis to avoid omitted or double-counted axial pressure load.');
  if(externalMPa>0&&category!=='DISPLACEMENT_RANGE')warnings.push('External pressure requires detailed pressure recovery; internal-only category screen is not a complete stress check.');
  const availablePressure=category==='DISPLACEMENT_RANGE'||P===0||P==null||(membrane&&['MEMBRANE','ALREADY_IN_FRAME','OPEN_END'].includes(axialBasis)&&!(externalMPa>0));
  const recovered=categoryStress(recovery,sec,category,availablePressure&&category!=='DISPLACEMENT_RANGE'?membrane:null,axialBasis);
  const allow=c.memberAllowablesMPa ? c.memberAllowablesMPa[source?.id] : source?.meta?.allowablesMPa?.[category]??c.allowableMPa;
  const actualPressurePeak=member.pressureCombinedPeak?.result?.governing?.vonMisesMPa;
- const stress=category==='OPERATING'||category==='HYDROTEST'?actualPressurePeak??recovered.nominalPressureCombinedVMMPa??recovered.nominalMechanicalVMMPa:recovered.stressMPa;
+ let stress=category==='OPERATING'||category==='HYDROTEST'?actualPressurePeak??recovered.nominalPressureCombinedVMMPa??recovered.nominalMechanicalVMMPa:recovered.stressMPa;
+ if(member.reducerRecovery?.peak)stress=Math.max(stress??0,actualPressurePeak,recovered.nominalMechanicalVMMPa??0,member.reducerRecovery.membrane?.vonMisesMPa??0);
  const ratio=finite(allow)&&allow>0?stress/allow:null;
  const straight=(source?.type??'PIPE')==='PIPE'&&!source?.meta?.arc;
  const design=straight&&c.pressureDesign?straightPipePressureDesign({...c.pressureDesign,pressureMPa:P,odMm:sec.odMm,nominalWallMm:sec.nominalWallMm}):null;
  if(design){warnings.push(...(design.warnings??[]));if(design.missing?.length)warnings.push('Pressure-design inputs missing: '+design.missing.join(', '));}
- return {category,stressMPa:stress,allowableMPa:allow??null,allowableSource:allow==null?null:c.memberAllowablesMPa||source?.meta?.allowablesMPa?.[category]!=null?'MEMBER_CATEGORY_INPUT':'CASE_INPUT',basis:['OPERATING','HYDROTEST'].includes(category)?'REFERENCE_NOMINAL_VM':category==='DISPLACEMENT_RANGE'?'REFERENCE_SIGNED_RANGE_LONGITUDINAL':'REFERENCE_NOMINAL_LONGITUDINAL',ratio,nominalPressureBasis:category==='DISPLACEMENT_RANGE'?null:nominalPressureIdentity({P,externalMPa,axialBasis,ownership},settings),positionMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.positionMm:recovered.positionMm,...(member.curveRecord?{physicalStationMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.physicalStationMm:recovered.positionMm*member.curveRecord.lengthMm/member.lengthMm}:{}),membrane,pressureDesign:design,
+ return {category,stressMPa:stress,allowableMPa:allow??null,allowableSource:allow==null?null:c.memberAllowablesMPa||source?.meta?.allowablesMPa?.[category]!=null?'MEMBER_CATEGORY_INPUT':'CASE_INPUT',basis:member.reducerRecovery?.peak?'TAPER_PRESSURE_MECHANICAL_ENVELOPE':['OPERATING','HYDROTEST'].includes(category)?'REFERENCE_NOMINAL_VM':category==='DISPLACEMENT_RANGE'?'REFERENCE_SIGNED_RANGE_LONGITUDINAL':'REFERENCE_NOMINAL_LONGITUDINAL',ratio,nominalPressureBasis:category==='DISPLACEMENT_RANGE'?null:nominalPressureIdentity({P,externalMPa,axialBasis,ownership},settings),positionMm:member.reducerRecovery?.membrane&&member.reducerRecovery.membrane.vonMisesMPa===stress?member.reducerRecovery.membrane.positionMm:finite(actualPressurePeak)&&actualPressurePeak===stress?member.pressureCombinedPeak.positionMm:recovered.positionMm,...(member.curveRecord?{physicalStationMm:['OPERATING','HYDROTEST'].includes(category)&&finite(actualPressurePeak)?member.pressureCombinedPeak.physicalStationMm:recovered.positionMm*member.curveRecord.lengthMm/member.lengthMm}:{}),membrane,pressureDesign:design,
   status:(ratio!=null&&ratio>1)||design?.status==='FAILED'?'FAILED':!availablePressure||ratio==null||warnings.length||(design&&['PARTIAL','MISSING_DATA','UNDEFINED'].includes(design.status))?'PARTIAL':'CALCULATED',warnings,details:recovered};
 }
 export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSettings={}}={}, contactCaseFrames={}){
@@ -100,7 +101,14 @@ export function solvePipingLoadCasesKernel({geometry,cases=[],ranges=[],baseSett
     members[id]=m;
    }
    if(frame.results.missingThermalMembers?.length)for(const m of Object.values(members)){m.mechanicalScreenRatio=m.ratio;m.ratio=null;m.nominalStatus='PARTIAL';m.status=m.status==='FAILED'||m.pressureDesign?.status==='FAILED'?'FAILED':'PARTIAL';m.warnings.push('Mechanical-only stress; requested thermal load unavailable.');}
-   for(const [id,rigid] of Object.entries(frame.results.rigidResults??{}))if(rigid.mass&&!rigid.mass.generatedRigidArm)members[id]={category:c.category,stressMPa:null,ratio:null,status:'PARTIAL',warnings:['Rigid component transmits forces; local body stress not computed.']};
+   for(const [id,rigid] of Object.entries(frame.results.rigidResults??{}))if(rigid.mass&&!rigid.mass.generatedRigidArm){
+    const check=rigid.sectionAssessment,stressMPa=check?.root?.stressMPa??check?.stressMPa??null;
+    const allowableMPa=sources.get(id)?.meta?.rigidSection?.allowableMPa??c.memberAllowablesMPa?.[id]??check?.allowableMPa;
+    const ratio=finite(stressMPa)&&finite(allowableMPa)&&allowableMPa>0?stressMPa/allowableMPa:null;
+    const hotspot=check?.hotspots?.filter(h=>finite(h.ratio)&&h.ratio>(ratio??-1)).sort((a,b)=>b.ratio-a.ratio)[0];
+    members[id]={category:c.category,stressMPa,allowableMPa,ratio,basis:check?.root?.basis??check?.basis,...hotspot,status:ratio>1||hotspot?.ratio>1?'FAILED':check?.bodyComplete&&finite(ratio)?'CALCULATED':'PARTIAL',
+     warnings:check?.warnings??['Rigid component transmits forces; local body stress not computed.']};
+   }
    for(const [id,j] of Object.entries(frame.results.junctionResults??{})){const stress=j.peakAbsoluteHotspotMPa,allow=c.junctionAllowablesMPa?.[id];members['junction:'+id]={category:c.category,stressMPa:stress,allowableMPa:allow??null,ratio:finite(stress)&&finite(allow)&&allow>0?stress/allow:null,status:finite(stress)&&finite(allow)&&allow>0?(stress>allow?'FAILED':'CALCULATED'):'PARTIAL',warnings:['Supplied junction hotspot influence coefficients; not code stress equations.']};}
    solved[c.id]={id:c.id,category:c.category??'OPERATING',effectiveSettings:settings,warnings:assessmentWarnings,status:Object.values(members).some(m=>m.status==='FAILED')?'FAILED':frame.status!=='CALCULATED'||!Object.keys(members).length||Object.values(members).some(m=>m.status!=='CALCULATED')?'PARTIAL':'CALCULATED',frame,members,stateScreens:caseStateScreens(frame,geometry,c)};
    if(assessAt!==null&&frame.results.executionProfile)frame.results.executionProfile.caseAssessmentMs=performance.now()-assessAt;

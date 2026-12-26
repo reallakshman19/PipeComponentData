@@ -2,7 +2,6 @@ import { PSI_TO_MPA } from '../units.js';
 import { readFinite } from '../../validation/preSolveChecks.js';
 import { circularSection } from './sectionProps.js';
 import { interpolateCurve, validCurve } from './materialProps.js';
-import { pipeDimensionRecords } from '../../../../db/runtimeCatalog.js';
 
 export const B165_RATINGS_PSI = Object.freeze({
   '150#': [[-20, 285], [100, 285], [200, 260], [300, 230], [400, 200], [500, 170], [600, 140], [700, 110], [800, 80]],
@@ -13,6 +12,16 @@ export const B165_RATINGS_PSI = Object.freeze({
 const FLANGE_RATIO = Object.freeze({ 150: 1.5, 300: 1.75, 400: 1.85, 600: 2.0, 900: 2.0, 1500: 2.0, 2500: 2.25 });
 const SCH_ALIAS = new Map([['STANDARD', 'STD'], ['XH', 'XS']]);
 const readTag = (node) => (node && typeof node === 'object' && 'value' in node ? node.value : node);
+
+// Keep the isolated solver independent of the application DB runtime.
+// A grade-only reference duplicates its matching unweighted dimension record.
+function pipeDimensionRecords(rows, sectionKey) {
+  const sources = new Map(rows.filter(row => row.id && !row.dimensionRowId).map(row => [row.id,row]));
+  return rows.filter(row => {
+    const source = sources.get(row.dimensionRowId);
+    return !source || readTag(row.weightKgPerM) != null || sectionKey(row) !== sectionKey(source);
+  });
+}
 
 export function parseNps(raw) {
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;

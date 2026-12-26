@@ -48,7 +48,7 @@ export function renderIso3dStripHtml(iso, sectionDesigner = null) {
       toolLabel(unsaved?'Save project •':'Save project',unsaved?'Save •':'Save'));
   return `<section class="strip iso-strip" data-iso-strip>
     <div class="iso-strip-row" role="toolbar" aria-label="3D Iso Draw toolbar">
-      ${group('mode','Mode',toggle+modes)}
+      ${group('mode','Mode',toggle+'<button type="button" class="seg-btn" data-engineering-table>Engineering Table</button>'+modes)}
       ${group('fittings','Fittings',fittings)}
       ${group('edit','Edit',edits)}
       ${group('sketch','Sketch',files)}

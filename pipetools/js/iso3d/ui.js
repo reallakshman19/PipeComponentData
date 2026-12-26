@@ -1,40 +1,37 @@
 /** Mobile-first dedicated 3D Isometric Draw Tool workbench UI (zero solver links). */
 
 import { ensureIsoMaterialCodes } from './isoMaterialLoader.js';
-import { restoreIso3dSession } from './state.js';
-import { saveIsoProjectBaseline } from './isoProjectState.js';
-import { allowIsoReplacement, bindIsoFormRecovery } from './isoWorkProtection.js';
-import { previewRangeInput } from './isoRangeEditHelper.js';
+import { bindIsoFormRecovery } from './isoWorkProtection.js';
 import { rememberIsoInput, restoreIsoInput } from './isoKeyboardViewport.js';
 import {renderIsoGestureSettings,bindIsoGestureSettings} from './isoGestureSettings.js';
 import { validateIsoTopology } from '../../../src/iso3d/isoTopology.js';
 import { assertIsoEditMode } from '../../../src/iso3d/isoEditGuard.js';
 import { bindIsoCanvasStage, scheduleIsoCanvasRedraw } from './isoCanvasHandlers.js';
-import { scheduleIsoLivePreview, disposeIso3dWorker, invalidateIsoResults } from './isoSolveJob.js';
+import { disposeIso3dWorker } from './isoSolveJob.js';
 import { renderIsoCanvasSvg, getIsoCanvasViewport } from './isoCanvasRenderer.js';
 import { mountAndBindIsoSpecDrawer, renderIsoSpecDrawerHtml } from './isoSpecPickerDrawer.js';
 import { bindIsoEditDrawer, renderIsoEditDrawerHtml } from './isoEditDrawer.js';
 import { bindIsoSheets, renderProcessSheetHtml, renderSupportSheetHtml } from './isoSheets.js';
 import { bindIsoSolverPanel, renderIsoSolverPanelHtml } from './isoSolverPanel.js';
+import { bindContactRecovery } from './isoContactRecovery.js';
 import { bindIsoReviewPanel, renderIsoReviewPanel } from './isoReviewPanel.js';
 import { disposeIsoReviewChecks, refreshIsoReviewChecks } from './isoReviewChecks.js';
 import { showIsoReviewLayout } from './isoReviewCanvas.js';
-import { disposeIsoPdfExport, invalidateIsoPdfExport } from './isoPdfExport.js';
-import { bindIso3dStrip, bindIsoStageControls, renderIso3dStripHtml, renderIsoCanvasHud } from './renderControls.js';
+import { disposeIsoPdfExport } from './isoPdfExport.js';
+import { bindIsoStageControls, renderIsoCanvasHud } from './renderControls.js';
 import { bindDesktopHudBreakpoint, restoreIsoHudDetails, syncIsoHudDetails } from './isoDesktopHud.js';
 import { openIsoDrawer, visibleIsoDrawer } from './isoPresentation.js';
-import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { bindIsoBottomHud, isoBottomHudContext, renderIsoBottomHud, renderIsoHudNotice } from './isoBottomHud.js';
-import { normalizeIsoSelection, selectedIsoSegment } from './isoSelection.js';
+import { selectedIsoSegment } from './isoSelection.js';
 import { isoCatalogTarget } from './isoCatalogContext.js';
 import { isIsoModelTableOpen, renderIsoModelTable } from './isoModelTable.js';
+import { openEngineering } from './isoEngineeringWorkspace.js';
 import { bindIsoOverlayReadouts, renderIsoOverlayReadouts } from './isoOverlayReadouts.js';
 import { bindIsoInspectorLayout, renderIsoInspectorTabs } from './isoInspectorLayout.js';
 import { bindIsoFittingReport } from './isoFittingReportView.js';
 import { focusIsoElbowSettings } from './isoContactSettingsView.js';
 import { shellSkeletonHtml } from './isoWorkbenchShell.js';
 import { bindIsoBulkFixPanel, renderIsoBulkPopup, syncIsoBulkPopup } from './isoBulkFixPanel.js';
-import { changesOnlyIsoFittingReview } from '../../../src/iso3d/isoFittingReviewPlan.js';
 
 export function disposeIso3d(state) {
   const canvas=document.getElementById('iso3d-canvas-host');
@@ -46,56 +43,8 @@ export function disposeIso3d(state) {
   disposeIsoPdfExport(state);
 }
 
-export function renderIso3dStrip(host, state, actions) {
-  const iso = state.iso3d;
-  if (!iso || !host) return;
-  const markup=renderIso3dStripHtml(iso,state.sectionDesigner);
-  const strip=host.querySelector('[data-iso-strip]');
-  if (strip && host._isoStripMarkup===markup) return;
-  const onLoadDoc = (doc, msg, action, patch = {}) => {
-    if (!allowIsoReplacement(state.iso3d,action)) return false;
-    const iso=state.iso3d;
-    const base=patch.schema && patch.doc
-      ? restoreIso3dSession({...patch,schema:doc.schema,editMode:iso.editMode},iso)
-      : {...iso,...patch,doc};
-    state.iso3d=saveIsoProjectBaseline({...base,processDraft:null,tableEditDraft:null,caseProfileDraft:null,sourceRestDraft:null,bulkFixDraft:null,
-      job:{status:'IDLE',requestId:0,solverId:null,result:null,error:null}});
-    commitIsoDoc(state,doc,msg,actions);
-    return true;
-  };
-  const onEditDoc = (doc, msg) => {
-    const g = assertIsoEditMode(state.iso3d, 'modify model');
-    if (!g.ok) { state.iso3d = { ...state.iso3d, errorBanner: g.error }; return actions.rerender?.(true); }
-    commitIsoDoc(state, doc, msg, actions);
-  };
-  host.innerHTML = markup;
-  host._isoStripMarkup=markup;
-  bindIso3dStrip(host, state, onEditDoc, () => { actions.updateIso3dSession?.(); actions.rerender?.(true); }, onLoadDoc);
-}
-
-function commitIsoDoc(state, doc, infoBanner, actions, { addedComponent = false, keepRouting = false } = {}) {
-  const nextDoc = normalizeIsoSelection(doc);
-  invalidateIsoPdfExport(state,nextDoc);
-  const reviewOnly=state.iso3d.job?.status!=='RUNNING' && changesOnlyIsoFittingReview(state.iso3d.doc,nextDoc);
-  if (!reviewOnly) invalidateIsoResults(state);
-  const iso = state.iso3d;
-  state.iso3d = {
-    ...clearIsoCanvasAction(iso),
-    doc: nextDoc,
-    errorBanner: null,
-    infoBanner: infoBanner ?? iso.infoBanner,
-    gestureSupport:iso.gestureSupport?.id === nextDoc.selectedNodeId ? iso.gestureSupport : null,
-    bubbleHandleHidden:iso.activeDrawer==='support' && Boolean(nextDoc.selectedNodeId),
-    reroutePreview: null,
-    caseProfileDraft:null,
-    ...(addedComponent && !iso.activeDrawer && !iso.sidePanelHidden ? { lastDrawerTab:'spec' } : {}),
-    ...(keepRouting ? { toolMode:'DRAW',drawToolArmed:true,drawType:'PIPE',extendNodeId:nextDoc.activeNodeId } : {}),
-  };
-  if (keepRouting) state.iso3d.dragPreview = previewRangeInput(state.iso3d);
-  actions.updateIso3dSession?.();
-  actions.rerender?.(true);
-  if (!reviewOnly) scheduleIsoLivePreview(state, nextDoc, () => actions.rerender?.(true));
-}
+import {renderIso3dStrip,commitIsoDoc} from './isoProjectActions.js';
+export {renderIso3dStrip};
 
 function drawerHtml(iso) {
   if (iso.activeDrawer === 'spec') return renderIsoSpecDrawerHtml(iso);
@@ -197,6 +146,9 @@ export function renderIso3dMain(state, actions) {
   if (drawer === 'process' || drawer === 'support') bindIsoSheets(drawerHost, state, onMutate, rerender);
   if (drawer === 'settings') bindIsoGestureSettings(host,state,rerender);
   if (drawer === 'solver') bindIsoSolverPanel(host, state, rerender, onMutate);
+  const repair=host.querySelector('[data-engineering-repair]');
+  if(repair)repair.onclick=()=>openEngineering(state,onMutate,rerender);
+  if(drawer==='solver')bindContactRecovery(host,state,rerender,()=>openEngineering(state,onMutate,rerender));
   if (drawer === 'results') {
     bindIsoReviewPanel(drawerHost,state,rerender,canvasHost);
     showIsoReviewLayout(drawerHost,canvasHost._isoProj?.reviewLayout);
