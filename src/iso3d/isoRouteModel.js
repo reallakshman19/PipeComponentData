@@ -42,6 +42,7 @@ function snapshotOf(doc) {
     activeDefaults: cloneData(doc.activeDefaults),
     caseInputs: cloneData(doc.caseInputs ?? null),
     importWarnings: cloneData(doc.importWarnings),
+    restraintDecisions: cloneData(doc.restraintDecisions),
     exchangeRestraintIssues: cloneData(doc.exchangeRestraintIssues),
     sourceTopologyBaseline: doc.sourceTopologyBaseline,
     topologyTolerances: cloneData(doc.topologyTolerances),

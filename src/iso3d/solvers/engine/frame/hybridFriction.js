@@ -15,7 +15,8 @@ export function withFrictionRecovery(solveTrial) {
     const pair = coupled && specs.filter(c=>c.frictionCoefficient>0).length === 2;
     const trials = [];
     // One active set per structural solve, shared across warm and cold attempts.
-    const compliance = {};
+    const compliance = settings.stepCache?.compliance??{};
+    if(settings.stepCache)factorCache=settings.stepCache.factors;
     let used = 0;
     function run(project, limit, probe = false, seed = null) {
       const result = solveTrial(problem, { factorCache, specs:[...specs], coupled:project,
@@ -30,10 +31,16 @@ export function withFrictionRecovery(solveTrial) {
       if (settings.trackContactTrials) result.contact.trials = trials;
       return result;
     }
-    // Keep tiny diagnostic budgets intact. A failed guess leaves at least 75% for recovery.
+    // Keep tiny diagnostic budgets intact. Reserve at least half for cold recovery.
     if (settings.incrementalContact && settings.contactSeed && !settings.frozenContactStates &&
         !settings.modalAnalysis && Number.isInteger(max) && max >= 8) {
-      const warm = run(coupled,Math.min(coupled && !pair ? 5 : 8,Math.floor(max/4)),true,settings.contactSeed);
+      // A single bearing direction usually has a cheap cold start. Reserve
+      // longer probes for intersecting contact planes or a refined retry.
+      const n=specs[0]?.normal;
+      const mixed=n&&specs.some(c=>Math.abs(c.normal.reduce((s,v,i)=>s+v*n[i],0))<1-1e-10);
+      const probeLimit=coupled && !pair ? (specs.length>=10 && (mixed||settings.contactRecovery) ? 80 : 5) : 8;
+      const limit=mixed&&coupled&&!pair&&specs.length>=10?Math.floor(max/2):Math.min(probeLimit,Math.floor(max/4));
+      const warm = run(coupled,limit,true,settings.contactSeed);
       if (warm.contact.converged) return finish(warm);
     }
     const remaining = used ? max-used : max;

@@ -8,9 +8,7 @@ const PROCESS_KEYS = Object.freeze([
   'fluidDensityKgM3', 'insulationMm', 'insulationDensityKgM3',
   'corrosionMm', 'millTolerance',
   'densityKgM3', 'allowableMPa',
-  'qualityFactor',
-  'weldStrengthFactor',
-  'coefficientY',
+  'qualityFactor', 'weldStrengthFactor', 'coefficientY',
   'source', 'codeEdition', 'coldAllowableMPa', 'hotAllowableMPa', 'hot2AllowableMPa', 'caseAllowableSource', 'scMaterialId',
 ]);
 

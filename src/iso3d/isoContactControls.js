@@ -4,7 +4,14 @@ export const ISO_CONTACT_BASES = Object.freeze([
   ['INDEPENDENT', 'Independent equilibrium per case'],
 ]);
 
+export const SPATIAL_PATHS = Object.freeze([
+  ['STATIC','Direct static equilibrium'],
+  ['REPLAY','Replay Auto load cases'],
+  ['CYCLE','Thermal cycle · heat, cool, reverse, reheat'],
+]);
+
 export const ISO_CONTACT_NUMBERS = Object.freeze([
+  { key:'contactSubsteps', label:'Thermal contact substeps per increment', min:1, max:128, placeholder:'1', integer:true },
   { key:'contactThermalSteps', label:'Operating increments', min:1, max:32, placeholder:'Automatic', integer:true },
   { key:'contactMaxIterations', label:'Iterations per increment', min:1, max:1000, placeholder:'80', integer:true },
   { key:'contactToleranceN', label:'Force tolerance (N)', min:0, placeholder:'0.000001' },
@@ -20,6 +27,9 @@ export function isoContactBasis(mode, config = {}) {
 
 export function validateIsoContactControls(config = {}) {
   const issues = [];
+  if (config.spatialPath != null && !SPATIAL_PATHS.some(([key])=>key===config.spatialPath)) issues.push('Choose a valid Spatial load path.');
+  if (config.contactRecovery != null && typeof config.contactRecovery !== 'boolean') issues.push('Choose whether to use refined contact recovery.');
+  if (config.reverseThermalFactor != null && !(Number.isFinite(config.reverseThermalFactor) && config.reverseThermalFactor < 0)) issues.push('Use a negative thermal factor for reversal.');
   if (config.assumeUndefinedSupportGaps != null && typeof config.assumeUndefinedSupportGaps !== 'boolean') {
     issues.push('Choose whether undefined support gaps use 0 mm.');
   }
@@ -40,6 +50,7 @@ export function validateIsoContactControls(config = {}) {
 
 export function isoContactEngineSettings(config = {}) {
   const settings = { trackContactTrials:true };
+  if (config.contactRecovery) settings.contactRecovery = true;
   if (config.contactWarmStart === false) settings.contactWarmStart = false;
   settings.contactRampSustained = config.contactRampSustained !== false;
   if (config.contactFriction === false) settings.contactFriction = false;

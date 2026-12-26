@@ -15,6 +15,7 @@ function describeCase(row) {
   const sequence = {
     SUSTAINED_RAMP:'SUS loads applied in adaptive increments',
     HEAT_FROM_PREVIOUS_STEP:'Weight and pressure established before operating temperature',
+    COOL_FROM_PREVIOUS_STEP:'Cooling or reversing thermal strain from the preceding accepted state',
     SUSTAINED_WEIGHT_AND_PRESSURE_TOGETHER:'SUS seats under weight and pressure together',
     INDEPENDENT_CASE:'Solves independently at the case loads',
     BLOCKED_HISTORY:'Operating state unavailable along the requested load path',
@@ -32,7 +33,7 @@ export function renderIsoContactAnalysis(job) {
   const current = analysis.cases[result.caseId ?? 'STATIC'];
   if (!current) return '';
   const target = current.to ?? result.caseId;
-  const path = analysis.paths.find(p=>p.to===target) ?? analysis.paths.find(p=>p.from===target);
+  const path = analysis.paths.find(p=>p.to===target) ?? analysis.paths.find(p=>p.from===target||p.stages.some(s=>s.id===target));
   const modeCounts = Object.entries(current.states??{}).map(([mode,n])=>`${n} ${modeLabels[mode]??mode}`).join(' · ');
   const status = current.converged === true ? 'Contact converged' : current.converged === false ? 'Contact failed to converge' : '';
   const sources = analysis.sourceMappingChanges;

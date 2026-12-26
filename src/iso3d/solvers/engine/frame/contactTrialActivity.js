@@ -8,6 +8,8 @@ export function contactTrialActivity(settings, displacementTolerance) {
         const item = activity.get(id) ?? {bearingChanges:0, slipReversals:0};
         item.previousMode = item.mode ?? null;
         if (item.active != null && item.active !== active) item.bearingChanges++;
+        if ((mode==='SLIP' && item.mode==='STICK') || (mode==='STICK' && item.mode==='SLIP'))
+          item.stickSlipChanges=(item.stickSlipChanges??0)+1;
         const moving = mode === 'SLIP' && Math.hypot(...slipMm) > displacementTolerance;
         if (moving && item.slip && slipMm.reduce((dot, value, i) => dot + value * item.slip[i], 0) < 0) item.slipReversals++;
         Object.assign(item,{active,mode,slip:moving ? slipMm : null});
@@ -15,8 +17,8 @@ export function contactTrialActivity(settings, displacementTolerance) {
       }
     },
     snapshot() {
-      return Object.fromEntries([...activity].map(([id,{previousMode,bearingChanges,slipReversals}]) =>
-        [id,{previousMode,bearingChanges,slipReversals}]));
+      return Object.fromEntries([...activity].map(([id,{previousMode,bearingChanges,slipReversals,stickSlipChanges}]) =>
+        [id,{previousMode,bearingChanges,slipReversals,...(stickSlipChanges?{stickSlipChanges}:{})}]));
     },
   };
 }

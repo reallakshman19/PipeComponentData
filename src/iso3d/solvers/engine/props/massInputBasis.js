@@ -18,6 +18,17 @@ export function massInputIssues(inputs,{explicitDry=false,explicitFluid=false,ex
  return issues;
 }
 
+// Opt in with an explicit bare component envelope OD. A pipe bore
+// alone cannot establish the outside of a valve or other rigid body.
+export function rigidInsulationKg(meta,inputs,lengthMm){
+ const t=inputs.thickness.value,rho=inputs.insulation.value,D=meta.insulationOdMm;
+ if(t===0)return 0;
+ if(D==null||t==null||rho==null)return null;
+ if(![t,rho,D,lengthMm].every(Number.isFinite)||D<=0||t<0||rho<0||lengthMm<0)
+  throw Error('Invalid rigid insulation geometry or density');
+ return Math.PI*t*(D+t)*lengthMm*rho*1e-9;
+}
+
 // One fluid-ownership rule for actual rigid components in both kernels.
 // A case density change requires volume; a previously supplied mass is not
 // automatically valid for a different fluid. Generated arms already own the

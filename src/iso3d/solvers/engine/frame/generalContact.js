@@ -1,3 +1,4 @@
+import {adjustNormals} from './contactNormals.js';
 import {tangentialRecord,regularizedCompliance} from './finiteFriction.js';
 import {solveCoulombDisk} from './coulombDisk.js';
 import {solveCoupledFriction} from './coupledFriction.js';
@@ -16,23 +17,6 @@ function contactBasis(n){
  const axis=n.findIndex(v=>Math.abs(v)===1);
  if(axis>=0)return [0,1,2].filter(i=>i!==axis).map(i=>[0,1,2].map(j=>Number(j===i)));
  const refAxis=Math.abs(n[2])<.9?[0,0,1]:[0,1,0],t1=unit(cross(refAxis,n));return [t1,cross(n,t1)];
-}
-function adjustNormals(contacts,records,tolN,tolU,modeFor){
- const pairs=contacts.map((c,i)=>({c,q:records[i]}));
- const tensile=pairs.filter(x=>x.c.active&&!x.c.bilateral&&x.q.normalReactionN< -tolN)
-  .sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN || a.c.sourceId.localeCompare(b.c.sourceId))[0];
- if(tensile){
-  const {c}=tensile;
-  // A finite tangential spring can create a tensile stick trial. Release it before opening the normal.
-  if(c.kt!=null&&c.mu&&(c.mode==='STICK'||c.mode==='SLIP'&&norm(c.slip)>tolN))c.mode='SLIP';
-  else c.active=false;
-  c.slip=[0,0];return true;
- }
- const violated=pairs.filter(x=>!x.c.active&&x.q.clearanceMm< -tolU)
-  .sort((a,b)=>a.q.clearanceMm-b.q.clearanceMm||a.c.sourceId.localeCompare(b.c.sourceId))[0];
- if(!violated)return false;
- const {c}=violated;
- c.active=true;c.mode=modeFor(c.mu);c.slip=[0,0];return true;
 }
 export const solveGeneralContactStep=withFrictionRecovery(solveTrial);
 function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimension},{factorCache,specs,coupled,max,stats,probe,activity,seed,compliance}){
@@ -54,7 +38,10 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
  initializeContacts(contacts,seed,coupled);
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
  const admissible=records=>records.every(q=>contactResiduals(q,tolN,tolU).length===0);
- let normalSeeded=false,last=null,converged=false,iterations=0,warnings=[],failure=null;
+ // On reversal, the previous friction vector is only a predictor. Re-equilibrate
+ // the coupled forces before deciding to open any of the previously seated faces.
+ const predictCoupled=Boolean(coupled&&seed&&contacts.length>=10);
+ let normalSeeded=predictCoupled,last=null,converged=false,iterations=0,warnings=[],failure=null;
  const seeds=[...contacts].sort((a,b)=>dot(rhs.slice(6*a.j,6*a.j+3),a.n)-dot(rhs.slice(6*b.j,6*b.j+3),b.n)||a.sourceId.localeCompare(b.sourceId));
  const attempted=new Set();
  const buildTrial=()=>{
@@ -66,7 +53,9 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
    if(c.mode==='SLIP')for(let k=0;k<2;k++)for(const [d,v] of c.tangentRows[k])load[d]+=v*c.slip[k];
   }
   const homogeneous=rows=>rows.map(row=>({...row,value:0}));
-  const linear=(rhs,returnBasis=false,increment=false)=>{const result=solveLinearConstraints({K,rhs,spring,useSparse,transform:T,dimension:dim,
+  let incremental;
+  const linear=(rhs,returnBasis=false,increment=false)=>{const result=increment&&incremental?incremental(rhs):solveLinearConstraints({K,rhs,spring,useSparse,transform:T,dimension:dim,
+   registerIncrement:fn=>{incremental=fn;},
    constraints:increment?homogeneous(constraints):constraints,elasticRows:increment?homogeneous(elasticRows):elasticRows,
    pivotTolerance:settings.pivotTolerance??1e-13,returnBasis,factorCache,factorCacheSize:cacheSize});for(const key of Object.keys(stats))stats[key]+=result.statistics?.stepCounts?.[key]??0;return result;};
   return {load,elasticRows,linear};
@@ -81,7 +70,7 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
   return {...s,reactions,fixed:new Map(fixed),records,elasticRows};
  };
  const evaluate=()=>{const {load,elasticRows,linear}=buildTrial();return recordTrial(linear(load,Boolean(settings.modalAnalysis)),load,elasticRows);};
- const seenTrials=new Set();let recoveryAttempted=false;
+ const seenTrials=new Set(),visited=predictCoupled?new Set():null;let recoveryAttempted=false,polish=null;
  for(let iter=0;iter<(contacts.length?max:1);iter++){
   iterations=iter+1;
   const signature=JSON.stringify(contacts.map(c=>[c.active,c.mode,...c.slip.map(v=>Math.round(v/tolN))]));
@@ -92,7 +81,7 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
   }
   seenTrials.add(signature);const {load,elasticRows,linear}=buildTrial();
   let s;
-  try{s=linear(load,Boolean(settings.modalAnalysis));}
+  try{s=polish??linear(load,Boolean(settings.modalAnalysis));polish=null;}
   catch(e){
    failure=e.message;
    if(!frozen&&!last&&(/singular|unrestrained|zero-stiffness|ill-conditioned/i.test(failure)||seed&&/Incompatible constraint/.test(failure))){
@@ -118,7 +107,7 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
     const response=measureFrictionResponse(bearing,load.length,s,solveIncrement,compliance,active);
     const initial=bearing.flatMap(c=>c.slip);
     // Near stick, normalizing tiny slip amplifies projection error. Keep the physical checks unchanged.
-    const projected=solveFrictionProjection(response,initial,bearing.length>2?tolN*1e-5:tolN*0.05,max-iterations);
+    const projected=solveFrictionProjection(response,initial,bearing.length>2?tolN*1e-5:tolN*0.05,max-iterations,settings.contactRecovery,predictCoupled);
     iter+=projected.iterations;
     iterations=Math.min(max,iter+1);
     const delta=Array(load.length).fill(0);
@@ -137,14 +126,17 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
   last=recordTrial(s,load,elasticRows);const records=last.records;
   activity?.observe(records);
   if(frozen){converged=true;break;}
-  if(adjustNormals(contacts,records,tolN,tolU,modeFor))continue;
+  if(adjustNormals(contacts,records,tolN,tolU,modeFor,visited))continue;
   if(coupled){
    for(const q of records)if(q.mode==='SLIP'&&norm(q.slipMm)<=tolU){
     q.mode='STICK';
     if(q.tangentialStiffnessNPerMm!=null)q.plasticReferenceMm=q.referenceDisplacementMm;
    }
    if(admissible(records)){converged=true;break;}
-   if(!coupledMove || (seed && contacts.length>2))break;
+   // Keep the corrected equilibrium for iterative refinement. Resolving the
+   // entire RHS here loses small sliding corrections on stiff frames.
+   if(coupledMove&&contacts.length>=10)polish=s;
+   if(!coupledMove || (seed && contacts.length>2 && !predictCoupled))break;
    continue;
   }
   let changed=false;
@@ -181,11 +173,15 @@ function solveTrial({K,rhs,fixed,spring,nodes,settings,useSparse,transform,dimen
  }
  if(!last)throw Error('No general constraint solution.');
  const ambiguous=new Set(last.redundant.filter(id=>id.startsWith('contact:')&&id.endsWith(':n')).map(id=>id.split(':').slice(0,2).join(':')));
+ const shared=new Set();
  for(let i=0;i<contacts.length;i++)for(let j=i+1;j<contacts.length;j++){
   const a=contacts[i],b=contacts[j],p=last.records[i],q=last.records[j];
+  if(a.j===b.j&&a.active&&b.active&&a.stiffness==null&&b.stiffness==null&&Math.abs(dot(a.n,b.n))<1e-10&&
+    (a.bilateral&&a.kt==null&&a.mu>0&&p.mode==='STICK'||b.bilateral&&b.kt==null&&b.mu>0&&q.mode==='STICK'))shared.add(a.nodeId);
   if(a.j===b.j&&a.stiffness==null&&b.stiffness==null&&Math.abs(dot(a.n,b.n))>1-1e-10&&Math.abs(p.clearanceMm)<=tolU&&Math.abs(q.clearanceMm)<=tolU){ambiguous.add(a.id);ambiguous.add(b.id);}
  }
  if(last.redundant.length)warnings.push('Redundant equality rows have indeterminate individual reaction sharing: '+last.redundant.join(', '));
+ if(shared.size)warnings.push('At '+[...shared].join(', ')+', ideal stick and a second normal constraint overlap. Review the total nodal reaction. Individual face forces may be nonunique.');
  if(ambiguous.size){warnings.push('Coincident ideal contact reactions cannot be uniquely assigned; total node reactions retained.');last.records.forEach((q,i)=>{if(ambiguous.has(contacts[i].id))q.reactionSharing='INDETERMINATE';});}
  if(frozen){warnings.push('Frozen operating support tangent: zero incremental offsets, bilateral active normal/stick restraints; signed incremental reactions are not a new unilateral equilibrium.');for(const q of last.records){q.operatingMode=frozen[q.id];q.resultBasis='FROZEN_OPERATING_TANGENT';}if(Object.values(frozen).includes('SLIP'))warnings.push('Sliding operating contact: normal tangent retained; coupled friction tangent unavailable.');}
  if(!converged)warnings.push('General contact iteration did not converge; retained last equilibrium iterate.');

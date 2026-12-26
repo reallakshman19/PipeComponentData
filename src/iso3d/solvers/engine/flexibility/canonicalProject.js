@@ -10,7 +10,7 @@ import {resolveSourceMember,applyOwnedMemberMass} from '../project/resolvedSourc
 import {massForSegment} from '../props/sectionProps.js';
 import {resolveMemberConstitutive} from '../project/resolvedMemberProperties.js';
 import {fittingContext,resolveFittingProperties} from '../project/resolvedFittingProperties.js';
-import {resolveMassInputs,resolveRigidFluidMass} from '../props/massInputBasis.js';
+import {rigidInsulationKg,resolveMassInputs,resolveRigidFluidMass} from '../props/massInputBasis.js';
 import {resolveOwnedMasses} from '../frame/componentMassOwnership.js';
 import {modelRestraint,DOF_KEYS} from '../frame/supportPresets.js';
 import {prepareFrameCase} from '../frame/frameCaseInputs.js';
@@ -87,9 +87,10 @@ export function compileCanonicalFlexibility(geometry,settings={}){
    const fluidState=resolveRigidFluidMass(m,input,settings),fluid=fluidState.kg;
    if(dry===null)warn(s.id,'Rigid dry mass unavailable; known loads only.');
    if(fluid===null)warn(s.id,'Rigid fluid mass unavailable ('+fluidState.basis+'); known loads only.');
-   if(input.thickness.value!==0)warn(s.id,'Rigid insulation mass unavailable unless separately represented.');
-   const total=(dry??0)+(fluid??0);if(!Number.isFinite(total)||total<0)throw Error(s.id+': invalid rigid mass');
-   mass={steelKg:dry,fluidKg:fluid,fluidBasis:fluidState.basis,insKg:input.thickness.value===0?0:null,totalKg:total};
+   const insulation=rigidInsulationKg(m,input,L);
+   if(insulation===null)warn(s.id,'Rigid insulation mass unavailable unless separately represented.');
+   const total=(dry??0)+(fluid??0)+(insulation??0);if(!Number.isFinite(total)||total<0)throw Error(s.id+': invalid rigid mass');
+   mass={steelKg:dry,fluidKg:fluid,fluidBasis:fluidState.basis,insKg:insulation,totalKg:total};
    const f=center?.fraction??settings.rigidMassCenterFraction??.5,offset=center?.offset??[0,0,0];
    if(!center)warn(s.id,'Rigid COG fraction '+f+' is a configurable screening assumption.');
    const force=scale(g,total/1000);p.pointLoads=[{stationMm:L*f,forceN:force,momentNmm:cross(offset,force)}];

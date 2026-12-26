@@ -58,7 +58,7 @@ function projectCase(out,definition,cases,ranges,baseSupportIds) {
 
 function projectHistorySteps(out) {
   const { steps = [] } = out.raw?.results ?? {};
-  return Object.fromEntries(['SUS', 'OPE'].map(id => {
+  return Object.fromEntries((out.raw.checkpoints ?? ['SUS', 'OPE']).map(id => {
     const step = steps.find(row => row.id === id);
     const base = { caseId: id, category: id === 'SUS' ? 'SUSTAINED' : 'OPERATING' };
     if (!step?.frame?.results?.contactConverged) {
@@ -68,7 +68,7 @@ function projectHistorySteps(out) {
     }
     const warnings = [...new Set([...(out.warnings ?? []), ...(step.frame.warnings ?? [])])];
     return [id, { ...projectIsoSolveResult({...out,status:step.status,warnings},{frame:step.frame.results}),
-      ...base, contactBasis:'Sustained-to-operating contact history' }];
+      ...base, contactBasis:out.raw.checkpoints?.length>2?'Thermal cycle · factor '+step.frame.results.caseThermalFactor:'Sustained-to-operating contact history' }];
   }));
 }
 

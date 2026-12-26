@@ -9,8 +9,8 @@ export function projectRow(row,transform){
 }
 // Affine elimination of independent equality rows, with exact multiplier recovery.
 // The physical spring matrix is condensed together with the elastic stiffness.
-export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimension,constraints,tolerance=1e-12,pivotTolerance=1e-13,returnBasis=false,elasticRows=[],factorCache=null,factorCacheSize=16}){
- const nd=rhs.length,physical=useSparse?sparseMultiply(K,Array(nd).fill(0)):Array(nd).fill(0);
+export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimension,constraints,tolerance=1e-12,pivotTolerance=1e-13,returnBasis=false,elasticRows=[],factorCache=null,factorCacheSize=16,registerIncrement}){
+ const nd=rhs.length;
  const red=useSparse?sparseMatrix(dimension):matrix(dimension),rload=Array(dimension).fill(0);
  const insert=(a,b,v)=>{if(useSparse)addSparse(red,a,b,v);else red[a][b]+=v;};
  for(let i=0;i<nd;i++){
@@ -55,16 +55,29 @@ export function solveLinearConstraints({K,rhs,spring,useSparse,transform,dimensi
   if(engine){factorCache.delete(key);factorCache.set(key,engine);}
   else{engine=createReusableFrameSolver(fK,{sparse:useSparse,pivotTolerance,cacheSize:1});factorCache.set(key,engine);if(factorCache.size>factorCacheSize)factorCache.delete(factorCache.keys().next().value);}
   const before={...engine.metrics};solved=engine.solve(fload,new Map(),zero);for(const key of Object.keys(stepCounts))stepCounts[key]=engine.metrics[key]-before[key];
+  // A coupled friction probe changes only the RHS. Keep this closure local to
+  // the exact active set, with homogeneous offsets for all incremental solves.
+  registerIncrement?.(delta=>{
+   const load=Array(dimension).fill(0),projected=Array(free.length).fill(0);
+   for(let i=0;i<nd;i++)if(delta[i])for(const [a,v] of transform[i])load[a]+=v*delta[i];
+   for(let i=0;i<dimension;i++)for(const [a,v] of T[i])projected[a]+=v*load[i];
+   const prior={...engine.metrics},solution=engine.solve(projected,new Map(),zero);
+   const counts=Object.fromEntries(Object.keys(stepCounts).map(k=>[k,engine.metrics[k]-prior[k]]));
+   return recover(solution,load,counts,true);
+  });
  }else solved=free.length?(useSparse?solveSparseSystem(fK,fload,freeIds,new Map(),zero,{pivotTolerance}):solveDenseScaled(fK,fload,freeIds,new Map(),zero,pivotTolerance)):{u:[],statistics:{algorithm:'all-constrained'}};
  if(free.length&&!(factorCache&&factorCacheSize>0))stepCounts={factorizations:1,reusedFactorizations:0,linearSolves:1};
- const q=T.map((row,i)=>u0[i]+dotRow(row,solved.u)),u=transform.map(row=>dotRow(row,q));
+ return recover(solved,rload,stepCounts,false);
+ function recover(solved,rload,stepCounts,increment){
+ const q=T.map((row,i)=>(increment?0:u0[i])+dotRow(row,solved.u)),u=transform.map(row=>dotRow(row,q));
  const gradient=(useSparse?sparseMultiply(red,q):mv(red,q)).map((v,i)=>v-rload[i]),remaining=[...gradient],multipliers=new Map(constraints.map(c=>[c.id,0]));
  // Rows have unit pivot and zeros in previous pivots. Recover original multipliers.
  for(const e of elimination){const lambda=remaining[e.pivot];for(const [i,v] of e.row)remaining[i]-=lambda*v;for(const [id,v] of e.combo)multipliers.set(id,(multipliers.get(id)??0)+lambda*v);}
  const reactions=spring.map((k,i)=>-k*u[i]),elasticReactions=new Map();
- for(const e of elasticRows){const force=e.stiffness*(e.value-dotRow(e.row,u));elasticReactions.set(e.id,force);for(const [i,v] of e.row)reactions[i]+=v*force;}
+ for(const e of elasticRows){const force=e.stiffness*((increment?0:e.value)-dotRow(e.row,u));elasticReactions.set(e.id,force);for(const [i,v] of e.row)reactions[i]+=v*force;}
  for(const c of constraints)for(const [i,v] of c.row)reactions[i]+=v*(multipliers.get(c.id)??0);
  const residual=Math.max(0,...remaining.map(Math.abs));
  const modalBasis=returnBasis?transform.map(row=>{const out=new Map();for(const [i,a] of row)for(const [j,b] of T[i])acc(out,j,a*b);return [...out];}):undefined;
  return {u,reactions,multipliers,elasticReactions,redundant,residual,free,modalBasis,statistics:{...solved.statistics,stepCounts,physicalDof:nd,reducedDof:dimension,independentConstraintCount:elimination.length,freeDof:free.length}};
+ }
 }

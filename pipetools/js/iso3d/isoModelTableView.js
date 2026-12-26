@@ -1,3 +1,5 @@
+import {tableColumns,filteredTableRows} from './isoTableColumns.js';
+export {tableColumns,filteredTableRows};
 import {
   ISO_TABLE_DESIGNATION_FIELDS, ISO_TABLE_MATERIAL_FIELDS, ISO_TABLE_NODE_FIELDS, ISO_TABLE_PROCESS_FIELDS, ISO_TABLE_SECTION_FIELDS, ISO_TABLE_WALL_FIELDS, canEditIsoTableSection, isoTableFieldValue,
 } from '../../../src/iso3d/isoModelTableEdit.js';
@@ -6,7 +8,7 @@ import { isoTableFillSources, tableText as esc, tableValue } from './isoModelTab
 import { isIsoSavedValue, isoSavedAttr, isoSavedTick } from './isoSavedFields.js';
 import { renderSourceRestForm } from './isoSourceRestTable.js';
 import { ISO_PROCESS_DEFAULTS } from '../../../src/iso3d/isoProcessDefaults.js';
-import { fittingTableCommands, isoFittingColumns, matchIsoFittingFilters, renderFittingTableActions, renderFittingTableFilters } from './isoFittingTableView.js';
+import { fittingTableCommands, renderFittingTableActions, renderFittingTableFilters } from './isoFittingTableView.js';
 import { isIsoFittingSelected } from '../../../src/iso3d/isoFittingRows.js';
 import { isoMaterialChoices } from './isoMaterialLoader.js';
 import { isoBundleMaterialChoices } from '../../../src/iso3d/solvers/engine/props/materialProps.js';
@@ -17,42 +19,11 @@ import { canConvertIsoPieceToPipe, isoPipeReplacementSpan } from '../../../src/i
 const GROUPS={ geometry:'Geometry',section:'Section',process:'Process',wall:'Wall & loads' };
 const VIEWS={ pieces:'Pieces',nodes:'Nodes',restraints:'Restraints',fittings:'Fittings' };
 const RIGID_CELLS={length:'rigidLength',mass:'rigidMass'};
-const fields=(source,action)=>source.map(([key,label,unit])=>[key,unit?label+' ('+unit+')':label,action]);
-const COLUMNS={
-  geometry:[['from','From'],['to','To'],['type','Type'],['length','Length (mm)','geometry']],
-  section:[...fields(ISO_TABLE_SECTION_FIELDS.filter(([key])=>key!=='material'),'section'),['outletOdMm','Outlet OD (mm)'],['branchSize','Branch size'],['sectionBasis','Section basis'],['materialBasis','Material basis']],
-  process:[...fields(ISO_TABLE_PROCESS_FIELDS,'process'),['extraCases','Source cases 2–9']],
-  wall:[['scEffective','Sc effective (MPa)'],...fields(ISO_TABLE_WALL_FIELDS,'process'),['effectiveWall','Effective wall (mm)'],['mass','Component mass (kg)','hardware']],
-  nodes:[...fields(ISO_TABLE_NODE_FIELDS,'nodeName'),['source','Source name'],['x','X (mm)','geometry'],['y','Y (mm)','geometry'],['z','Z (mm)','geometry'],['connections','Pieces'],['restraint','Restraint']],
-  restraints:[['type','Type','geometry'],['host','Host'],['frame','Frame'],['direction','Direction / gap'],['way','Action'],['stiffness','Stiffness (N/mm)'],['friction','Friction'],['status','Source status']],
-  fittings:isoFittingColumns,
-};
-
 const options=(values,current)=>values.map(value=>'<option value="'+esc(value)+'" '+(value===current?'selected':'')+'>'+esc(value)+'</option>').join('');
 const toggle=(key,value,label,pressed)=>'<button type="button" class="iso-mini-btn" data-iso-table-'+key+'="'+value+'" aria-pressed="'+pressed+'">'+esc(label)+'</button>';
 const fmt=value=>esc(tableValue(value));
 const cell=(column,value)=>'<td data-field="'+column+'" title="'+fmt(value)+'">'+fmt(value)+'</td>';
-const compare = new Intl.Collator(undefined,{ numeric:true,sensitivity:'base' });
 const bulkAllowed = ui=>ui.view==='pieces' && ['process','wall'].includes(ui.group);
-
-export function tableColumns(ui) {
-  return ui.view==='pieces' ? [['id','Piece'],...fields(ISO_TABLE_MATERIAL_FIELDS,'material'),...fields(ISO_TABLE_DESIGNATION_FIELDS,'designation'),...COLUMNS[ui.group]]
-    : [['id',ui.view==='fittings'?'Fitting / source':'Node / support'],...COLUMNS[ui.view]];
-}
-
-export function filteredTableRows(ui, rows) {
-  const query=ui.query.toLowerCase();
-  const data=rows.filter(row=> (!query || [row.id,row.source,row.sourceId,row.line,row.rating,row.material,row.nodeName,row.type,row.subtype,row.customRigidName,row.node?.id,row.from,row.to]
-      .some(value=>String(value ?? '').toLowerCase().includes(query)))
-    && (ui.view!=='pieces' || (!ui.line || ui.line===row.line) && (!ui.type || ui.type===row.type))
-    && (ui.view!=='restraints' || !ui.restStatus || (ui.restStatus==='Applied' ? row.status==='Applied' : row.status!=='Applied'))
-    && (ui.view!=='fittings' || matchIsoFittingFilters(ui,row)));
-  const { key, descending }=ui.sort;
-  return data.sort((a,b)=>{
-    const x=a[key] ?? '', y=b[key] ?? '';
-    return (typeof x==='number' && typeof y==='number' ? x-y : compare.compare(String(x),String(y))) * (descending?-1:1);
-  });
-}
 
 function rowHtml(row,columns,ui,iso,selection,bulk,fill) {
   const selected=isIsoFittingSelected(row,selection);

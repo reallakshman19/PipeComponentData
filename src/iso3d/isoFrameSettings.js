@@ -1,5 +1,5 @@
 import { PRESSURE_AXIAL_BASIS_OPTIONS } from './isoProcessAndSupportModel.js';
-import { B31J_ELBOW_METHOD, isB31JElbowMethod } from './solvers/engine/props/bendFactors.js';
+import { BEND_SCREEN,B31J_ELBOW_METHOD, isB31JElbowMethod } from './solvers/engine/props/bendFactors.js';
 
 export const ISO_BEND_PRESSURE_CHOICES = Object.freeze(['YES', 'NO']);
 export const ISO_DEFAULT_BEND_PRESSURE_CORRECTION = 'YES';
@@ -44,7 +44,7 @@ export function applyIsoMemberFrameSettings(meta, config, type) {
     && ![meta.bendFactors,meta.bendingFlexibility,meta.bendingStressFactor].some(present)) {
     meta.bendFactorMethod = B31J_ELBOW_METHOD;
   }
-  if (!isB31JElbowMethod(meta.bendFactorMethod)) return;
+  if (!isB31JElbowMethod(meta.bendFactorMethod)&&meta.bendFactorMethod!==BEND_SCREEN) return;
   if (present(meta.bendPressureCorrection)) {
     meta.bendPressureCorrectionSource = 'MEMBER';
   } else if (ISO_BEND_PRESSURE_CHOICES.includes(config.bendPressureCorrection)) {

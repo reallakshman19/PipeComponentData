@@ -1,6 +1,5 @@
 import {isoArcScreenPolyline} from '../../../src/iso3d/isoArcGeometry.js';
 /** Pure-math 3D isometric SVG canvas renderer (#iso3d-svg). */
-
 import { createCameraBasis, projectIsoPoint } from '../../../src/iso3d/isoCamera.js';
 import { computeNtsLegMm, computeNtsNodePositions } from '../../../src/iso3d/isoNtsLayout.js';
 import { resolveSelectionColor } from '../../../src/iso3d/isoEditGuard.js';

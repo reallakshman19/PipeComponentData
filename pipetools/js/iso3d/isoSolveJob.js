@@ -5,6 +5,7 @@ import { clearIsoCanvasAction } from './isoCanvasGestureActions.js';
 import { isoStagedInputs } from './isoProjectState.js';
 import { resolveIsoSourceRigids } from '../../../src/iso3d/isoSourceRigid.js';
 import { isoContactSourceChanges } from '../../../src/iso3d/isoContactSourceReceipt.js';
+import { workerIssueInputs } from '../../../src/iso3d/isoEngineeringIssues.js';
 
 const jobs = new WeakMap();
 const runtime = state => {
@@ -15,11 +16,11 @@ const solveConfig=iso=>{const {tempUnit,pressureUnit,...physical}=isoMaterialSol
 const rowsFor = iso => [...(iso.catalog?.pipeRows??[]),...(iso.catalog?.rows??[])];
 const input = iso => ({
   nodes:iso.doc.nodes, segments:iso.doc.segments, cases:iso.doc.caseInputs, mode:iso.solverMode,
-  sourceMap:iso.doc.sourceMap, effectiveSegments:resolveIsoSourceRigids(iso.doc),
+  decisions:iso.doc.restraintDecisions, issues:iso.doc.exchangeRestraintIssues, sourceMap:iso.doc.sourceMap, effectiveSegments:resolveIsoSourceRigids(iso.doc),
   config:JSON.stringify(solveConfig(iso)), rows:JSON.stringify(rowsFor(iso)),
 });
 const current = (iso, snapshot) => iso.doc.nodes===snapshot.nodes && iso.doc.segments===snapshot.segments &&
-  iso.doc.sourceMap===snapshot.sourceMap && iso.doc.caseInputs===snapshot.cases &&
+  iso.doc.restraintDecisions===snapshot.decisions && iso.doc.exchangeRestraintIssues===snapshot.issues && iso.doc.sourceMap===snapshot.sourceMap && iso.doc.caseInputs===snapshot.cases &&
   iso.solverMode===snapshot.mode && JSON.stringify(solveConfig(iso))===snapshot.config &&
   JSON.stringify(rowsFor(iso))===snapshot.rows;
 function stop(state, kind) {
@@ -27,7 +28,7 @@ function stop(state, kind) {
   if (channel) { channel.worker?.terminate(); delete runtime(state).channels[kind]; }
 }
 export function cancelIsoSolveJob(state) {
-  stop(state,'solve'); stop(state,'preview');
+  stop(state,'solve'); stop(state,'preview'); stop(state,'sensitivity');
   if (state?.iso3d?.job?.status==='RUNNING') state.iso3d={
     ...state.iso3d,job:{...state.iso3d.job,status:'CANCELLED',error:'Cancelled by user.'}
   };
@@ -44,17 +45,23 @@ export function invalidateIsoResults(state) {
 function fingerprint(snapshot) {
   // Deterministic local identity, not a cryptographic evidence digest.
   let h=2166136261;
-  const str=JSON.stringify([snapshot.nodes,snapshot.effectiveSegments,snapshot.cases,snapshot.mode,snapshot.config,snapshot.rows]);
+  const str=JSON.stringify([snapshot.nodes,snapshot.effectiveSegments,snapshot.cases,snapshot.mode,snapshot.config,snapshot.rows,snapshot.issues,snapshot.decisions]);
   for (let i=0;i<str.length;i++) h=Math.imul(h^str.charCodeAt(i),16777619);
   return (h>>>0).toString(16).padStart(8,'0');
 }
-function run(state, kind, rerender) {
+export function startIsoSensitivity(state,done){
+  run(state,'sensitivity',()=>{},done);
+  const channel=runtime(state).channels.sensitivity;
+  return ()=>{if(runtime(state).channels.sensitivity===channel)stop(state,'sensitivity');};
+}
+function run(state, kind, rerender, comparison) {
   const iso=state.iso3d, rt=runtime(state), snapshot=input(iso), id=++rt.sequence;
   stop(state,kind);
   if (kind==='solve') stop(state,'preview');
   const identity={id,kind,inputFingerprint:fingerprint(snapshot),profileVersion:'iso-existing-solver/v1',mode:iso.solverMode};
-  const payload={...identity, doc:{...iso.doc,segments:snapshot.effectiveSegments,history:undefined,sourceMap:undefined},
+  const payload={...identity, doc:{...iso.doc,...workerIssueInputs(iso.doc),segments:snapshot.effectiveSegments,history:undefined,sourceMap:undefined},
     solverMode:iso.solverMode,solverConfig:structuredClone(isoMaterialSolverConfig(iso)),componentRows:rowsFor(iso)};
+  if(comparison)payload.solverConfig.contactFriction=false;
   if (kind==='solve') {
     state.iso3d={...iso,activeDrawer:'solver',errorBanner:null,livePreview:null,
       job:{status:'RUNNING',requestId:id,solverId:iso.solverMode,result:iso.job?.result??null,error:null,identity,solverConfig:payload.solverConfig}};
@@ -74,6 +81,7 @@ function run(state, kind, rerender) {
       }
       return;
     }
+    if(comparison){comparison(msg);return;}
     if (kind==='preview') {
       if (msg.ok && state.iso3d.job?.status!=='RUNNING' && state.iso3d.job?.status!=='DONE') {
         state.iso3d={...state.iso3d,livePreview:msg.projected};rerender();

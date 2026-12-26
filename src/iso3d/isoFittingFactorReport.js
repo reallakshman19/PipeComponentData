@@ -11,6 +11,7 @@ function factorBasis(resolution,usesOverride) {
     if (resolution.automaticUnavailable) return 'Supplied fallback';
     if (resolution.directionalSource==='B31J_ELBOW') return 'Calculated B31J-2017 elbow';
     if (resolution.directionalSource==='CLASSICAL') return 'Classical bend screen';
+    if (resolution.directionalSource==='BEND_SCREEN') return 'Circular bend screen';
     return 'Supplied directional factors';
   }
   if (resolution?.stressFactors || usesOverride) return 'Supplied factor or stiffness';

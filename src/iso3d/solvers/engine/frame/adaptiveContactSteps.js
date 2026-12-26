@@ -11,19 +11,23 @@ export function adaptiveContactSteps(targets, options) {
     const target = queue[index];
     const cold = target.category === 'SUSTAINED';
     if (!(cold ? options.sustained : options.thermal)) return;
-    phase = { target, key:cold ? 'caseMechanicalFactor' : 'caseThermalFactor',
-      accepted:0, end:cold ? START : FULL, cuts:0, trials:0, warmMisses:0 };
+    const key = cold ? 'caseMechanicalFactor' : 'caseThermalFactor';
+    const from = index ? queue[index-1].settings[key] : 0;
+    const cap = options.refine ? 125000 : options.cycle ? MAX : FULL;
+    phase = { target, key, from, cap,
+      accepted:0, end:cold ? (options.refine ? START/2 : START) : cap, cuts:0, trials:0, warmMisses:0 };
     queue[index] = trial();
   }
   function trial() {
-    const { target, end, key } = phase;
+    const { target, end, key, from } = phase;
     if (end === FULL) return target;
     return { ...target, id:target.id+'@'+end/FULL,
-      settings:{...target.settings,[key]:end/FULL} };
+      settings:{...target.settings,[key]:from+(target.settings[key]-from)*end/FULL} };
   }
   function finish(index, contact, referenceStep) {
     if (!phase) return false;
-    const { end, accepted, key } = phase;
+    const { end, accepted, key, cap } = phase;
+    const maxWidth = Math.min(MAX,cap);
     const width = end - accepted;
     const step = queue[index];
     const entry = { id:step.id, referenceStep, mechanicalFactor:step.settings.caseMechanicalFactor,
@@ -35,7 +39,7 @@ export function adaptiveContactSteps(targets, options) {
       return false;
     }
     // Leave room for the target. Never commit an intermediate state as full load.
-    if (!contact.converged && phase.trials + 1 + Math.ceil((FULL-accepted)/MAX) > MAX_TRIALS) {
+    if (!contact.converged && phase.trials + 1 + Math.ceil((FULL-accepted)/maxWidth) > MAX_TRIALS) {
       entry.stop = 'trial limit';
       return false;
     }
@@ -58,8 +62,8 @@ export function adaptiveContactSteps(targets, options) {
     }
     phase.cuts = 0;
     phase.accepted = end;
-    const next = Math.min(MAX, contact.iterations <= 8 ? Math.floor(width * 1.5) : width);
-    phase.end = phase.trials + Math.ceil((FULL-end)/MAX) >= MAX_TRIALS ? Math.min(FULL,end+MAX) : Math.min(FULL,end+next);
+    const next = Math.min(maxWidth, contact.iterations <= 8 ? Math.floor(width * 1.5) : width);
+    phase.end = phase.trials + Math.ceil((FULL-end)/maxWidth) >= MAX_TRIALS ? Math.min(FULL,end+maxWidth) : Math.min(FULL,end+next);
     if (phase.end < FULL && FULL-phase.end < MIN) phase.end = FULL-MIN;
     queue.splice(index+1,0,trial());
     return false;

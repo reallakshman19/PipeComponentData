@@ -64,7 +64,14 @@ export function runIsoCaseSuite(engine,doc,geometry,settings,componentRows,{ con
   add('EXP','DISPLACEMENT_RANGE',{reason:op1Issue,from:'SUS',to:'OPE1'});
   if (operating.profile) add('EXP2','DISPLACEMENT_RANGE',{reason:op2Issue,from:sus2,to:'OPE2',profile:operating.profile});
   if (doc.caseInputs?.operatingRange) add('EXP12','DISPLACEMENT_RANGE',{reason:op1Issue??op2Issue,from:'OPE1',to:'OPE2',profile:operating.profile});
-  add('HYD','SUSTAINED',{settings:{fluidDensityOverrideKgM3:1000}});
+  const hydro=doc.caseInputs?.hydrotest;
+  const memberCaseOverrides={};
+  for (const seg of segments) {
+    const internalMPa=hydro?.memberPressuresMPa?.[seg.id]??hydro?.internalMPa;
+    if (internalMPa!=null) memberCaseOverrides[seg.id]={pressure:{...seg.meta.pressure,internalMPa}};
+  }
+  add('HYD','SUSTAINED',{settings:{fluidDensityOverrideKgM3:hydro?.fluidDensityKgM3??1000,
+    ...(Object.keys(memberCaseOverrides).length?{memberCaseOverrides}:{})}});
   const history = contactHistory && baseSettings.contacts?.length
     ? isoHistoryCaseFrames(engine,geometry,baseSettings,componentRows,cases,sus2) : null;
   const out=engine.runSolver('piping-load-cases',{geometry,cases,ranges,baseSettings},

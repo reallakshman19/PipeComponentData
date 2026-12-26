@@ -1,7 +1,7 @@
 import { PSI_TO_MPA } from '../units.js';
 import { MATERIAL_MODULUS,MATERIAL_EXPANSION } from './materialCurves.js';
 import {resolveSourceProperty,materialSourceRecord} from './engineeringData.js';
-import { STAINLESS_PIPE_GRADES } from '../../../../db/stainlessPipeGrades.js';
+import { STAINLESS_PIPE_GRADES } from './stainlessPipeGrades.js';
 
 export const B313_EXPANSION_IN_PER_100FT = Object.freeze({
   'Carbon Steel': [[-20, -0.70], [70, 0.0], [100, 0.23], [150, 0.61], [200, 0.99], [250, 1.40], [300, 1.82], [350, 2.26], [400, 2.70], [450, 3.16], [500, 3.62], [550, 4.11], [600, 4.60], [650, 5.11], [700, 5.63], [750, 6.16], [800, 6.70]],

@@ -2,22 +2,22 @@ import { isoMaterialLoading, isoMaterialSolverConfig } from './isoMaterialLoader
 import { serializeIsoCanvasSvg } from './isoSvgDownload.js';
 import {buildIsoResultCsv,buildIsoResultJson,caseBasis} from './isoResultReceipt.js';
 import { renderIsoSolveInputBasis } from './isoInputBasisView.js';
+import { SPATIAL_PATHS } from '../../../src/iso3d/isoContactControls.js';
+import { contactFailures } from './isoContactRecovery.js';
 import { ISO3D_UI_SOLVER_MODES, isIsoUiSolverMode } from './isoUiModes.js';
 import { evaluateIsoReadiness } from '../../../src/iso3d/isoSolverReadiness.js';
 import { downloadIsoCaseProject, downloadIsoExchange, hasIsoCaseInputs } from './isoExchangeDownload.js';
 import { cancelIsoSolveJob, startIsoSolveJob, invalidateIsoResults } from './isoSolveJob.js';
-import { getIsoCanvasViewport, renderIsoCanvasSvg } from './isoCanvasRenderer.js';
+import {flexAnimId, bindSolverOverlays} from './isoSolverOverlays.js';
 import { modalCheckHtml, pressurePillHtml } from './isoPressureCheckView.js';
 import { closeIsoDrawer, openIsoDrawer } from './isoPresentation.js';
-import { applyIsoCanvasAction, selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
+import { selectIsoCanvasTarget } from './isoCanvasGestureActions.js';
 import { bindIsoCaseControls, renderIsoCaseInputViews } from './isoCaseInputViews.js';
 import { renderIsoCaseResultTables, renderIsoCaseSelector, renderLegacyIsoResultTables } from './isoCaseResultViews.js';
 import { bindIsoSupportIssueLinks, isoSupportLinkEsc as esc, renderIsoSupportIssueList } from './isoSupportFocus.js';
 import { renderIsoBulkFixPanel } from './isoBulkFixPanel.js';
 import { bindIsoContactSettings, renderIsoContactBasis, renderIsoContactFailure, renderIsoContactSettings } from './isoContactSettingsView.js';
 import { renderIsoContactAnalysis, renderIsoOperatingScreen } from './isoSolveAssessmentView.js';
-const SCALE_MODES = ['auto', 5, 25, 50];
-let flexAnimId = null;
 function readinessPill(ok, label, target) {
   return `<button type="button" class="iso-req-pill ${ok ? 'is-ok' : 'is-miss'}" data-iso-fix="${target}">${ok ? '✓' : '!'} ${label}</button>`;
 }
@@ -30,6 +30,8 @@ export function renderIsoSolverPanelHtml(iso) {
   const materialLoading=isoMaterialLoading(iso);
   const canSolve = !materialLoading && ready.ready && isIsoUiSolverMode(iso.solverMode);
   const blockers = ready.blockers;
+  const spatial=iso.solverMode==='spatial-frame-3d',path=iso.solverConfig?.spatialPath??'STATIC';
+  const failed=contactFailures(iso.job).length>0;
   return `<div class="iso-solver-panel" data-iso-solver-panel>
     <div class="iso-drawer-head">
       <div><strong>Isolated 3D Solvers</strong> <span class="iso-pill">${esc(ready.resolvedSolverId)}</span></div>
@@ -48,15 +50,25 @@ export function renderIsoSolverPanelHtml(iso) {
     ${iso.livePreview ? `<div role="status">Screening preview · ${esc(iso.livePreview.solverId)}. Run Check for current reported results.</div>` : ''}
     ${ready.warnings?.length ? `<details class="iso-warn-box"><summary>${ready.warnings.length} input notices</summary><ul>${renderIsoSupportIssueList(ready.warnings,ready.supportLinks)}</ul></details>`:''}
     ${blockers.length ? `<details class="iso-warn-box"><summary>${blockers.length} issues block solving</summary><ul>${renderIsoSupportIssueList(blockers,ready.supportLinks)}</ul></details>` : ''}
+    ${(blockers.length||iso.job?.status==='ERROR'||iso.job?.raw?.contactFailure||['FAILED','PARTIAL'].includes(iso.job?.raw?.status))?'<button type="button" class="iso-mini-btn" data-engineering-repair>Resolve in Engineering Table</button>':''}
     ${renderIsoBulkFixPanel(iso)}
 
-    <div class="iso-solver-controls">
+    <div class="iso-solver-controls" role="group" aria-label="Analysis mode">
+      ${['AUTO','spatial-frame-3d'].map(id=>`<button type="button" data-analysis-mode="${id}" aria-pressed="${iso.solverMode===id}" class="${iso.solverMode===id?'iso-apply-btn':'iso-mini-btn'}">${ISO3D_UI_SOLVER_MODES.find(m=>m.id===id).label}</button>`).join('')}
+    </div>
+    ${spatial?`<label>Spatial load path <select data-spatial-path>${SPATIAL_PATHS.map(([id,label])=>`<option value="${id}" ${path===id?'selected':''}>${label}</option>`).join('')}</select></label>
+      <p>${path==='CYCLE'?'Thermal strain factors 0 → 1 → 0 → '+esc(iso.solverConfig?.reverseThermalFactor??-0.1)+' → 1. Mechanical loads held after SUS. Diagnostic only.':path==='REPLAY'?'Same case definitions, support history settings and companion checks as Auto.':'Single frame with the configured loads and any explicit load stages.'}</p>`:
+      iso.solverMode==='AUTO'?`<p>${ready.resolvedSolverId==='piping-load-cases'?'Combined check · '+(iso.solverConfig?.contactBasis==='INDEPENDENT'?'independent cases':'sustained to operating'):'Screening only · full frame needs stable supports'}</p>`:''}
+    ${ck.contactsCount?`<p>Friction ${iso.solverConfig?.contactFriction===false?'disabled':ready.baseSettings.contacts.filter(c=>c.frictionCoefficient>0).length+' / '+ck.contactsCount+' contacts with μ > 0'}${iso.solverConfig?.contactSustainedFriction===false&&(!spatial||path!=='STATIC')?' · disabled during initial SUS':''}</p>`:''}
+    <details ${!spatial&&iso.solverMode!=='AUTO'?'open':''}><summary>All methods and screening</summary>
       <select data-iso-solver-select aria-label="Select 3D Iso Solver">
         ${ISO3D_UI_SOLVER_MODES.map((m) => {
           const tag = ready.modeAvailability?.[m.id]?.tag;
           return `<option value="${m.id}" ${iso.solverMode === m.id ? 'selected' : ''}>${esc(tag ? m.label + ' [' + tag + ']' : m.label)}</option>`;
         }).join('')}
       </select>
+    </details>
+    <div class="iso-solver-controls">
       ${running
         ? `<button type="button" class="iso-cancel-btn" data-iso-cancel-solve>Cancel</button>`
         : `<button type="button" class="iso-apply-btn" data-iso-run-solve ${canSolve ? '' : 'disabled'}>Solve Isolated</button>`}
@@ -66,12 +78,15 @@ export function renderIsoSolverPanelHtml(iso) {
       <button type="button" class="iso-mini-btn" data-iso-cycle-scale title="Cycle deflection scale">${(iso.overlay.dispScaleMode ?? 'auto') === 'auto' ? '×Auto' : `×${iso.overlay.dispScaleMode}`}</button>
     </div>
     ${renderIsoContactSettings(iso)}${renderIsoCaseSelector(iso.job)}${renderIsoCaseInputViews(iso)}
+    ${fresh&&iso.job.raw?.contactAnalysis?`<div class="${failed?'iso-warn-box':'iso-solver-controls'}">
+      ${failed?'<b>Contact equilibrium incomplete</b>':''}
+      ${failed||iso.solverConfig?.contactFriction!==false?`<button type="button" class="iso-mini-btn" data-contact-review>${failed?'Review convergence':'Friction sensitivity'}</button>`:''}</div>`:''}
     ${res ? `<div class="iso-result-summary">
       <div role="status">${fresh ? `Current · ${esc(res.solverId??iso.job.solverId)} · ${esc(iso.job.identity?.inputFingerprint??'')}` : `STALE / ${esc(iso.job.status)} · prior result, not valid for current inputs`}</div>
       <div>${esc([caseBasis(iso.job),renderIsoContactBasis(iso.job)||res.contactBasis,res.governingSegmentId].filter(Boolean).join(' · '))}</div>
       ${renderIsoSolveInputBasis(iso.job)}
       <div class="iso-kpi-row">
-        <div><span>Status</span><strong>${fresh ? res.status==='PARTIAL' ? 'Partial results' : res.status==='SCREENING_ONLY' ? 'Screening only' : esc(res.status) : 'STALE'}</strong></div>
+        <div><span>Status</span><strong>${fresh ? res.status==='PARTIAL' ? (res.maxRatio>1?'Limit exceeded · partial coverage':'Partial results') : res.status==='SCREENING_ONLY' ? 'Screening only' : esc(res.status) : 'STALE'}</strong></div>
         <div><span>Max Disp</span><strong>${res.maxDispMm != null ? `${res.maxDispMm.toFixed(2)} mm` : '—'}</strong></div>
         <div><span>Max Stress</span><strong>${res.maxStressMPa != null ? `${res.maxStressMPa.toFixed(1)} MPa${res.governingSegmentId ? ` (${esc(res.governingSegmentId)})` : ''}` : '—'}</strong></div>
         <div><span>Ratio</span><strong>${res.maxRatio != null ? res.maxRatio.toFixed(3) : '—'}</strong></div>
@@ -116,6 +131,17 @@ export function downloadText(filename, content, mime) {
 export function bindIsoSolverPanel(host, state, rerender, onMutate) {
   bindIsoCaseControls(host,state,onMutate,rerender); bindIsoSupportIssueLinks(host,state,rerender);
   bindIsoContactSettings(host,state,rerender);
+  for(const button of host.querySelectorAll('[data-analysis-mode]'))button.onclick=()=>{
+    if(state.iso3d.solverMode===button.dataset.analysisMode)return;
+    invalidateIsoResults(state);
+    state.iso3d={...state.iso3d,solverMode:button.dataset.analysisMode,solverModeNotice:null};
+    rerender();
+  };
+  host.querySelector('[data-spatial-path]')?.addEventListener('change',e=>{
+    invalidateIsoResults(state);
+    state.iso3d={...state.iso3d,solverConfig:{...state.iso3d.solverConfig,spatialPath:e.target.value}};
+    rerender();
+  });
   host.querySelector('[data-iso-solver-select]')?.addEventListener('change', (e) => {
     if (!isIsoUiSolverMode(e.target.value)) return;
     invalidateIsoResults(state);
@@ -127,60 +153,7 @@ export function bindIsoSolverPanel(host, state, rerender, onMutate) {
     cancelIsoSolveJob(state);
     rerender();
   });
-  host.querySelectorAll('[data-iso-overlay]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const k = btn.dataset.isoOverlay;
-      state.iso3d = { ...state.iso3d, overlay: { ...state.iso3d.overlay, [k]: !state.iso3d.overlay[k] } };
-      rerender();
-    });
-  });
-  host.querySelector('[data-iso-cycle-scale]')?.addEventListener('click', () => {
-    const cur = state.iso3d.overlay.dispScaleMode ?? 'auto';
-    const next = SCALE_MODES[(SCALE_MODES.indexOf(cur) + 1) % SCALE_MODES.length];
-    state.iso3d = { ...state.iso3d, overlay: { ...state.iso3d.overlay, dispScaleMode: next } };
-    rerender();
-  });
-  const paintPhase = (phase) => {
-    state.iso3d = { ...state.iso3d, overlay: { ...state.iso3d.overlay, dispPhase: phase } };
-    const pct = host.querySelector('[data-iso-flex-pct]');
-    const sl = host.querySelector('[data-iso-flex-slider]');
-    if (pct) pct.textContent = `${Math.round(phase * 100)}%`;
-    if (sl) sl.value = String(Math.round(phase * 100));
-    const ch = document.getElementById('iso3d-canvas-host');
-    if (ch) ch._isoProj = renderIsoCanvasSvg(ch, state.iso3d);
-  };
-  host.querySelector('[data-iso-flex-slider]')?.addEventListener('input', (e) => {
-    if (flexAnimId) { cancelAnimationFrame(flexAnimId); flexAnimId = null; }
-    paintPhase(Number(e.target.value) / 100);
-  });
-  host.querySelector('[data-iso-animate-flex]')?.addEventListener('click', () => {
-    if (flexAnimId) { cancelAnimationFrame(flexAnimId); flexAnimId = null; rerender(); return; }
-    let t = 0;
-    const step = () => {
-      if (!document.querySelector('[data-iso-flex-slider]')) { flexAnimId = null; return; }
-      t += 0.05;
-      paintPhase(0.5 - 0.5 * Math.cos(t));
-      flexAnimId = requestAnimationFrame(step);
-    };
-    flexAnimId = requestAnimationFrame(step);
-  });
-  host.querySelectorAll('[data-iso-pick-seg]').forEach(row => {
-    const inspect = () => {
-      const iso=state.iso3d, seg=iso.doc.segments.find(s=>s.id===row.dataset.isoPickSeg);
-      if (!seg || iso.job?.status!=='DONE' || !iso.job.result?.ok) return;
-      const canvas=host.querySelector('#iso3d-canvas-host');
-      canvas?._isoCancelPointer?.();
-      state.iso3d=applyIsoCanvasAction(iso,{kind:'result',seg,mode:'stress'},'result',getIsoCanvasViewport(canvas));
-      rerender();
-      [...host.querySelectorAll('[data-iso-pick-seg]')].find(item=>item.dataset.isoPickSeg===seg.id)?.focus({preventScroll:true});
-    };
-    row.addEventListener('click',inspect);
-    row.addEventListener('keydown',event=>{
-      if (!['Enter',' '].includes(event.key)) return;
-      event.preventDefault();
-      inspect();
-    });
-  });
+  bindSolverOverlays(host,state,rerender);
   host.querySelectorAll('[data-iso-fix]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.isoFix;

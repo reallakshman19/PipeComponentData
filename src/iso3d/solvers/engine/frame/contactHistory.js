@@ -14,6 +14,7 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[],ada
  const convergence=[],records=[],seen=new Set();let state=new Map(),totalDissipationNmm=0,previous=null,acceptedFrame=null,acceptedKey=null,acceptedSpecs=null;
  const plan=adaptive && adaptiveContactSteps(steps,adaptive);
  const queue=plan?.queue??steps;
+ let thermal;
  for(let i=0;i<queue.length;i++){
   plan?.start(i);
   const step=queue[i];
@@ -32,7 +33,9 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[],ada
    const retained=key!==null&&key===acceptedKey?unchangedContactIncrement(acceptedFrame,mapped):null;
    const skipProbe=plan && !plan.allowWarm() && mapped.filter(c=>c.frictionCoefficient>0).length>2;
    const seed=plan && settings.contactWarmStart!==false && !retained && !skipProbe ? contactSeed(acceptedFrame,mapped,acceptedSpecs) : null;
-   const frame=retained??solveSpatialFrameKernel(geometry,{...settings,trackContactTrials:plan ? true : settings.trackContactTrials,contactSeed:seed,contacts:mapped,incrementalContact:true,modalAnalysis:false});
+   const thermalSpan=plan&&settings.contactSubsteps>1&&step.category==='OPERATING'&&acceptedFrame?
+     {from:acceptedFrame.results.caseThermalFactor,to:settings.caseThermalFactor,thermal}:null;
+   const frame=retained??solveSpatialFrameKernel(geometry,{...settings,thermalSpan,trackContactTrials:plan ? true : settings.trackContactTrials,contactSeed:seed,contacts:mapped,incrementalContact:true,modalAnalysis:false});
    const result=frame.results,converged=result.contact.converged&&frame.status!=='UNDEFINED',next=new Map(),transitions=[];
    if(plan)convergence.push(convergenceRow(step.id,previous,settings,frame,Boolean(retained)));
    if(frame.status!=='UNDEFINED' && plan?.finish(i,result.contact,previous)){
@@ -40,11 +43,13 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[],ada
     i--;
     continue;
    }
+   if(converged&&thermalSpan)thermal=thermalSpan.thermal;
    let incrementDissipation=0;
    for(const c of result.contact.records){
     const spec=specById.get(c.id),old=state.get(c.id),u=result.nodeResults[c.nodeId].displacement.slice(0,3),ref=mapped.find(x=>x.id===c.id).referenceDisplacementMm;
     const du=sub(u,ref),friction=c.frictionGlobalN??[0,0,0];
-    const dissipation=c.tangentialStiffnessNPerMm!=null?frictionIncrementWork(c):c.mode==='SLIP'?Math.max(0,-dot(friction,du)):0;
+    const dissipation=thermalSpan?(result.contact.priorWorkNmm?.[c.id]??0)+frictionIncrementWork(c):
+      c.tangentialStiffnessNPerMm!=null?frictionIncrementWork(c):c.mode==='SLIP'?Math.max(0,-dot(friction,du)):0;
     incrementDissipation+=dissipation;
     if(old?.mode==='OPEN'&&c.active)warnings.push(step.id+'/'+c.id+': recontact within increment; slip onset approximated at previous displacement.');
     transitions.push({id:c.id,nodeId:c.nodeId,from:old?.mode??'INITIAL',to:c.mode,normalReactionN:c.normalReactionN,frictionGlobalN:friction,displacementMm:u,incrementalDissipationNmm:dissipation,tangentialStiffnessNPerMm:c.tangentialStiffnessNPerMm??null,plasticReferenceMm:c.plasticReferenceMm??null,tangentialElasticDisplacementMm:c.tangentialElasticDisplacementMm??null,tangentialSpringEnergyNmm:c.tangentialSpringEnergyNmm??0});

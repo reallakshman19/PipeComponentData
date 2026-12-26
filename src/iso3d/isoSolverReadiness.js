@@ -1,13 +1,13 @@
 /** Pre-flight solver readiness & geometry compiler for 3D Iso Draw (isolated solvers). */
+import {engineeringReadiness} from './isoEngineeringReadiness.js';
+import {frameOptions} from './isoEngineeringSettings.js';
 import { classifyGeometryApplicability } from './solvers/validation/qualificationRouter.js';
 import { checkSpatialModelPrereqs, checkEffectiveWall } from './solvers/validation/preSolveChecks.js';
 import { validateIsoTopology } from './isoTopology.js';
 import { isoVerticalSupport } from './isoVerticalSupport.js';
-import { isoSupportIssues } from './isoSupportIssues.js';
-import { isoSupportStability } from './isoSupportStability.js';
 import { ISO_PROCESS_DEFAULTS } from './isoProcessDefaults.js';
-import { isoContactEngineSettings, isoModelContacts, validateIsoContactControls } from './isoContactControls.js';
-import { applyIsoMemberFrameSettings, validateIsoFrameSettings } from './isoFrameSettings.js';
+import { isoContactEngineSettings, isoModelContacts } from './isoContactControls.js';
+import { applyIsoMemberFrameSettings } from './isoFrameSettings.js';
 import { describeIsoOutletAttachment } from './isoOutletFitting.js';
 import { isoFittingRows } from './isoFittingRows.js';
 import { resolveIsoSourceRigids } from './isoSourceRigid.js';
@@ -59,7 +59,7 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
       meta: m,
     };
   });
-  const baseSettings = {...isoContactEngineSettings(solverConfig),isoMaterialMassScreening:true};
+  const baseSettings = {...frameOptions(solverConfig),...isoContactEngineSettings(solverConfig),isoMaterialMassScreening:true};
   const contacts = isoModelContacts(nodes,baseSettings);
   if (solverConfig.structuralWallBasis === 'NOMINAL') baseSettings.structuralWallBasis = 'NOMINAL';
   const registry=mergeIsoMaterialRegistry(doc?.caseInputs?.registry,solverConfig.bundledMaterialRegistry);
@@ -69,16 +69,13 @@ export function compileIsoToGeometry(doc, solverConfig = {}) {
   }
   if (contacts.length) baseSettings.contacts = contacts;
   if (solverConfig.accelerationMmS2) baseSettings.accelerationMmS2 = solverConfig.accelerationMmS2;
-
-  return { geometry: { unit: 'mm', nodes, segments }, baseSettings };
+  return { geometry: { unit: 'mm', nodes, segments, ...(Array.isArray(solverConfig.junctions)?{junctions:structuredClone(solverConfig.junctions)}:{}) }, baseSettings };
 }
-
 /** Check pre-flight readiness for every solver in the isolated mobile suite. */
 export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig = {}) {
   const { geometry, baseSettings } = compileIsoToGeometry(doc, solverConfig);
   const topo = classifyGeometryApplicability(geometry);
   const geomDiags = checkSpatialModelPrereqs(geometry, baseSettings);
-
   const missingSpecs = geometry.segments
     .filter((s) => s.meta?.rigid !== true && checkEffectiveWall({
       odMm: s.meta?.pipe?.od_mm ?? s.diameter,
@@ -88,19 +85,20 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
       entityId: s.id,
     }).length > 0)
     .map((s) => s.id);
-
   const missingThermal = geometry.segments.filter(s => !s.meta?.rigid && !['VALVE','FLANGE','RIGID','OLET'].includes(s.type) &&
     (!Number.isFinite(s.meta?.tOperate ?? baseSettings.tOperate) || !Number.isFinite(s.meta?.tInstall ?? baseSettings.tInstall)))
     .map(s => s.id);
   const hasPressure = geometry.segments.some((s) => Number(s.meta?.internalMPa) > 0);
   const hasAllowable = geometry.segments.some((s) => Number(s.meta?.allowableMPa) > 0) || Number(solverConfig.allowableMPa) > 0;
   const hasMass = geometry.segments.some((s) => (s.diameter > 0 && s.thickness > 0) || Number(s.meta?.densityKgM3) > 0);
-
   const hasEquipmentLoads = geometry.nodes.some((n) => Array.isArray(n.meta?.equipmentLoads) && n.meta.equipmentLoads.length > 0)
     || Boolean(solverConfig.equipmentLoads?.length);
   const unrestrainedOnly = geomDiags.some((d) => d.code === 'UNRESTRAINED_MECHANISM');
-
   let resolvedSolverId = requestedMode === 'ISO_CASES' ? 'piping-load-cases' : requestedMode;
+  if (requestedMode === 'spatial-frame-3d') {
+    if (solverConfig.spatialPath === 'REPLAY') resolvedSolverId = 'piping-load-cases';
+    if (solverConfig.spatialPath === 'CYCLE') resolvedSolverId = 'contact-history';
+  }
   if (requestedMode === 'AUTO') {
     if (unrestrainedOnly && missingSpecs.length === 0) {
       resolvedSolverId = topo.hasBranches ? 'branch-screening' : 'gc3d-cantilever';
@@ -110,7 +108,6 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   } else if (requestedMode === 'gc3d-cantilever' && topo.hasBranches) {
     resolvedSolverId = 'branch-screening';
   }
-
   const modeAvailability = {
     AUTO: { enabled: true, tag: null },
     'piping-load-cases': { enabled: true, tag: unrestrainedOnly ? 'Needs Support' : null },
@@ -131,32 +128,15 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
       ? { enabled: true, tag: null }
       : { enabled: false, tag: topo.hasBranches ? 'No Branches' : '2D Planar Only' },
   };
-
   const badReducers = geometry.segments
     .filter((s) => s.type === 'REDUCER' && !(s.meta?.outletOdMm > 0 && (s.meta?.outletWallMm > 0 || s.thickness > 0)))
     .map((s) => s.id);
-  const blockers = [...validateIsoContactControls(solverConfig), ...validateIsoFrameSettings(solverConfig)];
-  if (!geometry.segments.length) blockers.push('Draw at least one pipe segment.');
-  if (missingSpecs.length) blockers.push(`Missing OD/Wall on: ${missingSpecs.join(', ')} (tap element -> PipeSpec DB).`);
-  if (badReducers.length) blockers.push(`Reducer outlet size missing on: ${badReducers.join(', ')} (tap element -> Spec to pick Reducer).`);
-  const needsSupport = !['gc3d-cantilever', 'branch-screening', 'straight-pipe-pressure-design'].includes(resolvedSolverId);
-  const checkSourceSupports = needsSupport || requestedMode === 'AUTO';
-  const issues = isoSupportIssues(geometry.nodes, doc.importWarnings ?? [], checkSourceSupports);
-  blockers.push(...issues.blockers);
-  if (checkSourceSupports) blockers.push(...(doc.exchangeRestraintIssues ?? []));
-  for (const d of geomDiags) {
-    if (d.code !== 'EMPTY_FRAME_MODEL' && (needsSupport || d.code !== 'UNRESTRAINED_MECHANISM')) blockers.push(d.message);
-  }
-  const supportProblems = (requestedMode === 'AUTO' || requestedMode === 'contact-history') && needsSupport && !unrestrainedOnly
-    ? isoSupportStability(geometry, baseSettings) : [];
-  blockers.push(...supportProblems);
-  if (resolvedSolverId === 'modal-frame-3d' && !hasMass) blockers.push('Modal analysis requires non-zero pipe/fluid mass.');
-  if (resolvedSolverId === 'response-spectrum-3d' && !(solverConfig.responseSpectrum?.points?.length >= 2)) {
-    blockers.push('Response spectrum requires at least 2 [T, Sa] spectrum points.');
-  }
-
+  const {blockers,repairs,issues,review,supportProblems}=engineeringReadiness(doc,geometry,baseSettings,solverConfig,requestedMode,
+    resolvedSolverId,{missingSpecs,badReducers,geomDiags,unrestrainedOnly,hasMass});
   const audit=validateIsoTopology(doc);
-  const warnings = [...Object.values(solverConfig.bundledMaterialIssues??{}), ...(doc?.importWarnings ?? []).filter(message=>!issues.resolved.has(message)), ...issues.notices,
+  const retained=(doc?.importWarnings??[]).filter(message=>!issues.resolved.has(message)&&
+    (!doc.exchangeRestraintIssues?.includes(message)||review.pending.includes(message)));
+  const warnings = [...review.notes,...Object.values(solverConfig.bundledMaterialIssues??{}), ...retained, ...issues.notices,
     ...(baseSettings.structuralWallBasis === 'NOMINAL' ? ['Nominal wall used for frame stiffness, frame stress and pressure strain. Code wall checks retain the specified allowances.'] : []),
     ...geometry.segments.filter(s=>s.meta?.sourceRigidReview).map(s=>`${s.id}: ${s.meta.sourceRigidReview}`),
     ...audit.issues.filter(issue=>issue.code==='MISSING_ELBOW').map(issue=>issue.message),
@@ -172,13 +152,12 @@ export function evaluateIsoReadiness(doc, requestedMode = 'AUTO', solverConfig =
   if (hasPressure && !hasAllowable && requestedMode!=='ISO_CASES') warnings.push('Enter a sourced pressure design allowable to assess straight pipe walls.');
   const distinctTemps = new Set(geometry.segments.map((s) => s.meta?.tOperate).filter((v) => v != null));
   if (distinctTemps.size > 1) warnings.push(`Multiple operating temperatures across route (${[...distinctTemps].join(', ')}°).`);
-
   return {
     ready: blockers.length === 0,
     resolvedSolverId,
     topology: topo,
     modeAvailability,
-    blockers,
+    blockers,repairs,
     supportLinks:issues.links,
     warnings,
     checklist: {
