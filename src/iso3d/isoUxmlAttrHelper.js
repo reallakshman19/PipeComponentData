@@ -1,6 +1,7 @@
 /** Pure attribute, unit & dimension extraction helpers for external piping-adapter/v1 UXML files. */
 
 import { splitSegmentAtFraction } from './isoRouteModel.js';
+import { mapExactIsoSegmentType } from './isoUxmlDomain.js';
 
 export const BORE_TO_STD_SECTION = Object.freeze({
   15: [21.34, 2.77, '40S'], 20: [26.67, 2.87, '40S'], 25: [33.4, 3.38, '40'],
@@ -42,18 +43,7 @@ export function externalFittingMaterial(comp) {
   return material || materialBasis==='user' ? {material,meta:{rawMaterial,materialBasis,materialNumber,materialCode}} : null;
 }
 
-export function mapUxmlSegmentType(segType, compType) {
-  const t = String(compType || segType || 'PIPE').toUpperCase();
-  if (t==='RIGID') return 'RIGID';
-  if (t.includes('TEE')) return 'TEE';
-  if (t.includes('REDUCER')) return 'REDUCER';
-  if (t.includes('VALVE')) return 'VALVE';
-  if (t.includes('FLANGE')) return 'FLANGE';
-  if (t.includes('GASKET')) return 'GASKET';
-  if (t.includes('OLET')) return 'OLET';
-  if (t.includes('ELBOW') || t.includes('BEND')) return 'ELBOW';
-  return 'PIPE';
-}
+export const mapUxmlSegmentType = mapExactIsoSegmentType;
 
 export function resolveComponentOdWall(comp = {}, boreOverride = null) {
   const dims = comp.derived?.dimensions ?? {};

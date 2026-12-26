@@ -66,8 +66,9 @@ export function buildExternalUxmlDoc(g, { scale = 1, readPt, maxSeqFrom, schemaN
   for (const s of g.segments ?? []) {
     const sTypeUp = String(s.type ?? '').toUpperCase();
     if (sTypeUp === 'SUPPORT_ASSOCIATION') continue;
+    if (!s.startAnchorId || !s.endAnchorId || s.startAnchorId === s.endAnchorId) throw Error('UXML segment '+(s?.id??sIdx)+' has missing endpoint or zero 3D length.');
     const c = compById.get(s.componentId ?? s.id) ?? {};
-    const type = mapUxmlSegmentType(s.type, c.normalizedType ?? c.type);
+    const type = mapUxmlSegmentType(s.type, c.normalizedType ?? c.type, c);
     const { od, wall, sch, sectionBasis } = resolveComponentOdWall(c, s.bore);
     const { material, meta: pMeta } = extractExternalProcessMeta(c, units);
     const baseMeta = {
